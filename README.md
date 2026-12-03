@@ -8,10 +8,10 @@
 
 OUSIF (Open Unmanned Systems Interconnection Framework) is an open interconnection standard and connector hub for UAVs, UGVs, robots, USVs and urban infrastructure. Triple-helix model: standards organization + open-source community + commercial ecosystem.
 
-- International main site (GitHub): https://github.com/chinesecalvin8282
+- International main site (GitHub): https://github.com/OUSIF-ose
 - China mirror (Gitee): https://gitee.com/calvinusys
 
-> NOTE: Repositories currently live under personal accounts as a transitional step, to be transferred to the `ousif` organizations once created. See `ousif-docs` for the migration checklist.
+> Repositories are hosted under the `OUSIF-ose` organization. Gitee mirrors remain under `calvinusys` pending a Gitee organization.
 
 ## Role in the project group
 
