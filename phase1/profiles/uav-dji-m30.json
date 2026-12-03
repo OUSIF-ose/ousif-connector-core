@@ -1,0 +1,40 @@
+{
+  "profile_id": "uav-dji-m30",
+  "device_class": "UAV",
+  "vendor": "DJI",
+  "model": "M30T",
+  "schema_version": "1.0",
+  "protocol": "MAVLINK",
+  "capabilities": [
+    "TAKEOFF",
+    "LAND",
+    "RTL",
+    "GOTO.WAYPOINT",
+    "PATROL.START",
+    "PATROL.STOP",
+    "CAPTURE.IMAGE",
+    "CAPTURE.VIDEO",
+    "SENSE.SCAN",
+    "DELIVERY.DROPOFF",
+    "WORLD.UPDATE",
+    "STATUS.GET",
+    "EMERGENCY.STOP",
+    "COMM.RELAY",
+    "MOVE.TO",
+    "DELIVERY.PICKUP"
+  ],
+  "performance": {
+    "max_speed_ms": 23,
+    "endurance_min": 41,
+    "payload_kg": 1.0,
+    "wind_resistance_ms": 12,
+    "positioning_accuracy_m": 0.5,
+    "latency_p99_ms": 30
+  },
+  "limits": {
+    "max_altitude_m": 500,
+    "min_battery_pct": 20,
+    "geofence": "enabled",
+    "data_level": "D2"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "profile_id": "robotdog-unitree",
+  "device_class": "ROBOT_DOG",
+  "vendor": "Unitree",
+  "model": "B2",
+  "schema_version": "1.0",
+  "protocol": "ROS2",
+  "capabilities": [
+    "MOVE.TO",
+    "MOVE.STOP",
+    "PATROL.START",
+    "PATROL.STOP",
+    "SENSE.SCAN",
+    "INVOKE.FUNCTION",
+    "CAPTURE.VIDEO",
+    "STATUS.GET",
+    "EMERGENCY.STOP",
+    "WORLD.UPDATE",
+    "CAPTURE.IMAGE",
+    "DELIVERY.DROPOFF"
+  ],
+  "performance": {
+    "max_speed_ms": 6,
+    "endurance_min": 120,
+    "payload_kg": 20,
+    "ip_rating": "IP67",
+    "latency_p99_ms": 60
+  },
+  "limits": {
+    "min_battery_pct": 15,
+    "slope_deg": 30,
+    "data_level": "D2"
+  }
+}

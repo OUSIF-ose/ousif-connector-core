@@ -1,0 +1,35 @@
+{
+  "profile_id": "ugv-newstone",
+  "device_class": "UGV",
+  "vendor": "新石器",
+  "model": "Neolix X3",
+  "schema_version": "1.0",
+  "protocol": "VDA5050",
+  "capabilities": [
+    "MOVE.TO",
+    "MOVE.STOP",
+    "MOVE.PAUSE",
+    "MOVE.RESUME",
+    "PATROL.START",
+    "PATROL.STOP",
+    "DELIVERY.PICKUP",
+    "DELIVERY.DROPOFF",
+    "SENSE.SCAN",
+    "STATUS.GET",
+    "EMERGENCY.STOP",
+    "CONFIG.SET",
+    "CAPTURE.IMAGE"
+  ],
+  "performance": {
+    "max_speed_ms": 5,
+    "endurance_km": 100,
+    "payload_kg": 150,
+    "positioning_accuracy_m": 0.1,
+    "latency_p99_ms": 80
+  },
+  "limits": {
+    "max_slope_deg": 15,
+    "min_battery_pct": 15,
+    "data_level": "D1"
+  }
+}

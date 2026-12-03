@@ -1,0 +1,113 @@
+syntax = "proto3";
+package ousif.v1;
+
+// OUSIF Phase-1 contract. This file is the single source of truth (唯一真源):
+// normative text and generated bindings must be derived from this contract.
+option java_package = "org.ousif.v1";
+option go_package = "github.com/OUSIF-ose/ousif-connector-core/proto/ousif/v1;ousifv1";
+
+enum DeviceClass {
+  DEVICE_CLASS_UNSPECIFIED = 0;
+  UAV = 1;
+  UGV = 2;
+  ROBOT = 3;
+  ROBOT_DOG = 4;
+  USV = 5;
+  INFRA = 6;
+}
+
+enum TaskState {
+  TASK_STATE_UNSPECIFIED = 0;
+  CREATED = 1;
+  ACCEPTED = 2;
+  RUNNING = 3;
+  PAUSED = 4;
+  CANCELLED = 5;
+  COMPLETED = 6;
+  FAILED = 7;
+}
+
+enum RiskLevel { RISK_UNSPECIFIED = 0; L0 = 1; L1 = 2; L2 = 3; L3 = 4; }
+enum DataLevel { DATA_UNSPECIFIED = 0; D0 = 1; D1 = 2; D2 = 3; D3 = 4; }
+
+message DeviceProfile {
+  string profile_id = 1;
+  DeviceClass device_class = 2;
+  string vendor = 3;
+  string model = 4;
+  repeated string capabilities = 5;
+  map<string, double> performance = 6;
+  map<string, string> limits = 7;
+  string protocol = 8;
+  string schema_version = 9;
+}
+
+message Device {
+  string device_id = 1;
+  string name = 2;
+  DeviceClass device_class = 3;
+  string profile_id = 4;
+  string endpoint = 5;
+  string authority_level = 6;
+  DataLevel data_level = 7;
+  RiskLevel risk = 8;
+  repeated string tags = 9;
+}
+
+message Command {
+  string command_id = 1;
+  string verb = 2;
+  string target_id = 3;
+  map<string, string> payload = 4;
+  string issuer = 5;
+  string issued_at = 6;
+  int32 deadline_ms = 7;
+  string correlation_id = 8;
+}
+
+message CommandResult {
+  string command_id = 1;
+  TaskState state = 2;
+  bool accepted = 3;
+  string message = 4;
+  string evidence_id = 5;
+  string finished_at = 6;
+}
+
+message Event {
+  string event_id = 1;
+  string event_type = 2;
+  string source = 3;
+  string timestamp = 4;
+  bytes payload = 5;
+}
+
+message RiskDecision {
+  bool blocked = 1;
+  string reason = 2;
+  double score = 3;
+  repeated string mitigations = 4;
+}
+
+message Credential {
+  string serial = 1;
+  string device_id = 2;
+  string fingerprint = 3;
+  string issued_at = 4;
+  bool valid = 5;
+}
+
+message WorldPrediction {
+  float horizon_s = 1;
+  float confidence = 2;
+  repeated bytes frames = 3;
+  repeated string warnings = 4;
+  string backend = 5;
+}
+
+service ConnectorHubService {
+  rpc Register(Device) returns (CommandResult);
+  rpc Emit(Command) returns (CommandResult);
+  rpc Stop(Command) returns (CommandResult);
+  rpc StreamEvents(Device) returns (stream Event);
+}

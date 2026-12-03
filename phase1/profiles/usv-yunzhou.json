@@ -1,0 +1,32 @@
+{
+  "profile_id": "usv-yunzhou",
+  "device_class": "USV",
+  "vendor": "云洲智能",
+  "model": "MP40",
+  "schema_version": "1.0",
+  "protocol": "MAVLINK",
+  "capabilities": [
+    "MOVE.TO",
+    "MOVE.STOP",
+    "PATROL.START",
+    "PATROL.STOP",
+    "SENSE.SCAN",
+    "CAPTURE.IMAGE",
+    "DELIVERY.DROPOFF",
+    "STATUS.GET",
+    "EMERGENCY.STOP",
+    "WORLD.UPDATE"
+  ],
+  "performance": {
+    "max_speed_ms": 12,
+    "endurance_h": 24,
+    "payload_kg": 50,
+    "wind_resistance_ms": 17,
+    "latency_p99_ms": 120
+  },
+  "limits": {
+    "min_battery_pct": 20,
+    "wave_height_m": 2.5,
+    "data_level": "D2"
+  }
+}

@@ -1,0 +1,2 @@
+# OUSIF Phase-1 reference implementation uses Python standard library only.
+# Python >= 3.10

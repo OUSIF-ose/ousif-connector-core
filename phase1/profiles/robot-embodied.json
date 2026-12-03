@@ -1,0 +1,33 @@
+{
+  "profile_id": "robot-embodied",
+  "device_class": "ROBOT",
+  "vendor": "优必选",
+  "model": "Walker S",
+  "schema_version": "1.0",
+  "protocol": "ROS2",
+  "capabilities": [
+    "MOVE.TO",
+    "MOVE.STOP",
+    "SENSE.SCAN",
+    "INVOKE.FUNCTION",
+    "CAPTURE.IMAGE",
+    "DELIVERY.PICKUP",
+    "DELIVERY.DROPOFF",
+    "STATUS.GET",
+    "EMERGENCY.STOP",
+    "WORLD.UPDATE",
+    "CONFIG.SET"
+  ],
+  "performance": {
+    "max_speed_ms": 1.5,
+    "endurance_min": 120,
+    "payload_kg": 10,
+    "dof": 41,
+    "latency_p99_ms": 50
+  },
+  "limits": {
+    "min_battery_pct": 15,
+    "workspace_m": 50,
+    "data_level": "D3"
+  }
+}
