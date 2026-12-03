@@ -1,0 +1,25 @@
+name: Mirror to Gitee
+
+on:
+  push:
+    branches: ['main']
+  create:
+  workflow_dispatch:
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Push to Gitee mirror
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          set -e
+          if [ -z "$GITEE_TOKEN" ]; then echo "GITEE_TOKEN not set, skip"; exit 0; fi
+          REPO=${GITHUB_REPOSITORY#*/}
+          git remote add gitee "https://calvinusys:${GITEE_TOKEN}@gitee.com/calvinusys/${REPO}.git"
+          git push gitee --force "HEAD:refs/heads/master"
+          git push gitee --force --tags
