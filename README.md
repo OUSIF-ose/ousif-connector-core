@@ -38,7 +38,7 @@ OUSIF 用适配器把厂商私有协议翻译为统一开放标准，让设备�
 
 ## 参与共建
 
-CLA/DCO 双轨；基础设施变更需附部署验证记录。工具包与共建任务见 https://152.136.39.242/ousif/ousif-adapter-kit.zip 和 https://152.136.39.242/ousif/#adapters 。GitHub/Gitee 通过镜像工作流对齐。
+CLA/DCO 双轨；基础设施变更需附部署验证记录。工具包与共建任务见 https://github.com/OUSIF-ose/ousif-cli/releases/download/adapter-kit-v0.6.0/ousif-adapter-kit.zip 和 https://152.136.39.242/ousif/#adapters 。GitHub/Gitee 通过镜像工作流对齐。
 
 ## 许可
 
