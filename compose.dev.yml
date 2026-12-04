@@ -11,6 +11,7 @@ services:
       OUSIF_SIMULATION_DELAY_MS: "800"
       OUSIF_API_KEY: "${OUSIF_API_KEY:-}"
       OUSIF_SQLITE_JOURNAL: "${OUSIF_SQLITE_JOURNAL:-DELETE}"
+      OUSIF_STORAGE_MODE: "${OUSIF_STORAGE_MODE:-json-snapshot}"
     volumes:
       - ousif-data:/app/data
     ports:

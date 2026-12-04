@@ -2,7 +2,7 @@
 
 > OUSIF 连接器初稿的本地、腾讯轻量云和群晖 NAS 容器化部署基线。
 
-当前提供单节点联调环境：Node.js 24＋SQLite＋预构建 React 控制台。容器默认显式使用经验证的 DELETE 日志模式，本地支持 WAL；实际模式由 `/healthz` 返回。Kubernetes、EMQX、PostgreSQL、Sidecar 沙箱、多副本与万级压测是后续迁移目标，不属于当前已验收能力。
+当前提供单节点联调环境：Node.js 24＋预构建 React 控制台。云端与 NAS 默认使用“内存 SQL＋JSON 快照”，并在 `/healthz` 返回 `storage_mode=json-snapshot`；本地可使用 SQLite WAL。快照模式仅用于模拟联调，不提供生产级事务、并发写入或高可用保证。Kubernetes、EMQX、PostgreSQL、Sidecar 沙箱、多副本与万级压测是后续迁移目标，不属于当前已验收能力。
 
 ## 目录约定
 
