@@ -1,5 +1,5 @@
-FROM node:24-bookworm-slim
-RUN groupadd --system ousif && useradd --system --gid ousif ousif
+FROM node:24-alpine
+RUN addgroup -S ousif && adduser -S -G ousif ousif
 WORKDIR /app
 COPY package.json ./
 COPY src ./src

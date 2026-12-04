@@ -10,7 +10,7 @@
 
 | 能力 | 当前状态 |
 |---|---|
-| Node.js 24＋SQLite 单节点服务（WAL／显式 DELETE） | 已实现 |
+| Node.js 24＋SQLite／显式 JSON 快照单节点服务 | 已实现；快照模式仅用于模拟联调 |
 | 统一信封字段与时间／过期校验 | 已实现 |
 | 遥测 `message_id` 去重 | 已实现 |
 | 控制租约、持久化代次与旧租约拒绝 | 已实现 |
@@ -24,7 +24,7 @@
 要求 Node.js 24 或更高版本，无第三方运行依赖。
 
 ```bash
-npm test          # 24 项核心一致性与负向测试
+npm test          # 26 项核心一致性、负向与快照恢复测试
 npm start         # 默认 8080，仅内置通用模拟器
 curl http://localhost:8080/healthz
 ```
@@ -58,16 +58,19 @@ npm run dev
 ## 目录
 
 - `src/contract.js`：信封、枚举、规范化摘要和校验。
-- `src/store.js`：SQLite 持久化、设备、遥测、事务、租约和审计。
+- `src/store.js`：SQLite／JSON 快照、设备、遥测、事务、租约和审计。
 - `src/adapters.js`：适配器 SPI、动态加载和通用模拟器。
 - `src/service.js`：授权边界、幂等、租约、两阶段事务和场景编排。
 - `src/server.js`：HTTP API、安全头、读写分桶限流和静态控制台托管。
 - `test/conformance.test.js`：核心测试与真实缺陷回归。
+- `test/snapshot.test.js`：快照恢复、损坏快照拒绝与重启持久化。
 - `phase1/`：早期零依赖 Python 模拟器，保留作历史对照；其中的 D0–D3、COMPLETED 等旧口径不是新版契约基线。
 
 ## 安全与证据
 
 默认 `OUSIF_ALLOW_LIVE=false`，真实设备注册被拒绝。`simulation=true` 只表示模拟链运行，不代表厂商兼容。厂商服务受理、模拟执行和真机终态分别记录。公开部署还应设置 `OUSIF_API_KEY`、TLS 和适当访问控制；生产环境需另行完成安全评审与现场验证。
+
+`OUSIF_STORAGE_MODE=json-snapshot` 用于文件级 SQLite 不可用时的模拟联调，并在 `/healthz` 公开 `storage_mode`。JSON 快照不是生产数据库，不提供多副本一致性、容灾或高并发事务保证；生产版本应切换到经过验证的正式存储。
 
 ## 部署
 

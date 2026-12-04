@@ -12,24 +12,45 @@ const DEMO_DEVICES = [
 ];
 
 export class Store {
-  constructor(filename) {
+  constructor(filename, options = {}) {
     const file = filename || process.env.OUSIF_DB || path.resolve('data/ousif.db');
     if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
+    this.snapshotFile = file === ':memory:' ? null : `${file}.snapshot.json`;
+    this.storageMode = 'sqlite';
+    const forceSnapshot = options.snapshot === true || process.env.OUSIF_STORAGE_MODE === 'json-snapshot';
+    if (forceSnapshot) {
+      this.useSnapshotStore();
+      this.migrate();
+      this.restoreSnapshot();
+      this.seed();
+      this.persist();
+      return;
+    }
     this.db = new DatabaseSync(file);
     const requestedMode = (process.env.OUSIF_SQLITE_JOURNAL || 'WAL').toUpperCase();
     if (!['WAL', 'DELETE'].includes(requestedMode)) throw new Error('OUSIF_SQLITE_JOURNAL must be WAL or DELETE');
     this.journalMode = requestedMode;
     try {
       this.db.exec(`PRAGMA journal_mode=${requestedMode};`);
+      this.db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
+      this.migrate();
+      this.seed();
     } catch (error) {
-      if (requestedMode !== 'WAL' || !/disk I\/O error/i.test(error.message)) throw error;
-      this.journalMode = 'DELETE';
-      console.warn('SQLite WAL is unavailable in this runtime; using DELETE journaling explicitly.');
-      this.db.exec('PRAGMA journal_mode=DELETE;');
+      if (file === ':memory:' || !/disk I\/O error/i.test(error.message)) throw error;
+      try { this.db.close(); } catch {}
+      console.warn('File-backed SQLite is unavailable in this runtime; using explicit JSON snapshot storage for the simulator.');
+      this.useSnapshotStore();
+      this.migrate();
+      this.restoreSnapshot();
+      this.seed();
+      this.persist();
     }
+  }
+  useSnapshotStore() {
+    this.db = new DatabaseSync(':memory:');
+    this.journalMode = 'MEMORY';
+    this.storageMode = 'json-snapshot';
     this.db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
-    this.migrate();
-    this.seed();
   }
   migrate() {
     this.db.exec(`
@@ -157,10 +178,38 @@ export class Store {
   audit(tenant, eventType, entityId, transactionId, payload) {
     this.db.prepare('INSERT INTO audit (tenant_id, event_type, entity_id, transaction_id, payload, created_at) VALUES (?, ?, ?, ?, ?, ?)')
       .run(tenant, eventType, entityId, transactionId, json(payload), nowIso());
+    this.persist();
   }
   listAudit(tenant, limit = 100) {
     return this.db.prepare('SELECT * FROM audit WHERE tenant_id = ? ORDER BY id DESC LIMIT ?').all(tenant, limit)
       .map((row) => ({ ...row, payload: parseJson(row.payload, {}) }));
   }
-  close() { this.db.close(); }
+  persist() {
+    if (this.storageMode !== 'json-snapshot' || !this.snapshotFile) return;
+    const tables = {};
+    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'audit']) {
+      tables[table] = this.db.prepare(`SELECT * FROM ${table}`).all();
+    }
+    const temporary = `${this.snapshotFile}.tmp`;
+    fs.writeFileSync(temporary, JSON.stringify({ version: 1, saved_at: nowIso(), tables }), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(temporary, this.snapshotFile);
+  }
+  restoreSnapshot() {
+    if (!this.snapshotFile || !fs.existsSync(this.snapshotFile)) return;
+    const snapshot = JSON.parse(fs.readFileSync(this.snapshotFile, 'utf8'));
+    if (snapshot.version !== 1 || !snapshot.tables) throw new Error('Invalid OUSIF JSON snapshot');
+    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'audit']) {
+      for (const row of snapshot.tables[table] || []) {
+        const columns = Object.keys(row);
+        const placeholders = columns.map(() => '?').join(', ');
+        this.db.prepare(`INSERT OR REPLACE INTO ${table} (${columns.join(', ')}) VALUES (${placeholders})`).run(...columns.map((column) => row[column]));
+      }
+    }
+  }
+  close() {
+    if (this.closed) return;
+    this.persist();
+    this.db.close();
+    this.closed = true;
+  }
 }
