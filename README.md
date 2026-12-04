@@ -1,54 +1,58 @@
 # ousif-connector-core
 
-> OUSIF Connector Hub Core - device connection, protocol translation, message routing, data cache, security authentication.
+> OUSIF 连接器中台核心：设备接入、协议翻译、消息路由、幂等事务与控制租约。
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
-## About OUSIF
+## 关于 OUSIF
 
-OUSIF (Open Unmanned Systems Interconnection Framework) is an open interconnection standard and connector hub for UAVs, UGVs, robots, USVs and urban infrastructure. Triple-helix model: standards organization + open-source community + commercial ecosystem.
+OUSIF（开放式无人系统接口标准体系）用适配器把厂商私有协议统一翻译为开放标准：设备一次接入、全域互联，平台一次开发、多品牌即插即用。对接成本从 M×N 套降为 M+N。
 
-- International main site (GitHub): https://github.com/OUSIF-ose
-- China mirror (Gitee): https://gitee.com/calvinusys
+- GitHub 国际主站：https://github.com/OUSIF-ose
+- Gitee 国内镜像：https://gitee.com/calvinusys
+- 运行参考站点：https://152.136.39.242/ousif/ （控制台 v0.6.0）
+- 交流与调研演示：http://43.136.64.97/
 
-> Repositories are hosted under the `OUSIF-ose` organization. Gitee mirrors remain under `calvinusys` pending a Gitee organization.
+## 本仓库定位
 
-## Role in the project group
-
-| Item | Value |
+| 项目 | 内容 |
 |---|---|
-| Layer | Core framework |
-| Language | Go |
-| Owner SIG | Protocol SIG / Adapter SIG |
-| License | Apache 2.0 |
+| 层级 | 核心框架 / 连接器中台 |
+| 责任 SIG | Protocol SIG / Adapter SIG |
+| 许可 | Apache-2.0 |
+| 成熟度 | 参考实现可运行；Go 核心与集群化仍在规划 |
 
-## Roadmap
+## 与运行中台的对应关系
 
-- [ ] v0.1.0-alpha - end-to-end physical device integration (M4)
-- [ ] v0.9.0-beta - four-category device interoperability (M7)
-- [ ] v1.0 - open-source release, dual-platform (M10)
+站点 `https://152.136.39.242/ousif/` 的 v0.6.0 参考实现运行于 Node.js 24 + React + SQLite WAL 单节点，已提供：
 
-## Contributing
+- 四种接入通道：HTTPS JSON、WebSocket JSON、MQTT 5.0 桥、Modbus TCP 只读桥
+- 消息契约：`message_id` 唯一、`boot_id` + 递增 `sequence`、UTC ISO 8601 时间
+- 两阶段回执：`ACCEPTED` → `SUCCEEDED` / `FAILED`；无法确认时记 `UNKNOWN` 并保留资源占用，不自动重发
+- 幂等事务、控制租约代次、独占预留、任务时间窗、告警与审计
+- 适配器目录当前 3 条可用通道（HTTP / WebSocket / MQTT 5.0），2 个待共建方向（DJI Cloud、Unitree）
 
-Contributions follow the CLA/DCO dual-track agreement. Code must pass unit tests (coverage gate), static analysis and security scanning before merge.
+本仓库是上述能力的开放实现基线；`phase1/` 另附零第三方依赖的 Python 示范代码，`python conformance.py` 与 `python cli.py run` 可做本地一致性自检。
 
-## Phase 1 参考实现（已发布）
+## 协议口径（V1.0 草案）
 
-第一期示范代码位于 [`phase1/`](phase1/README.md)，覆盖连接器中台、5 类协议适配器、通用指令集、功能池、风险减量中台 RDP、可信安全 TISA、物理 AI/世界模型桥，以及 4 个示范场景接口。零第三方依赖，本地运行一致性自检：
+- 物模型三要素：属性 / 事件 / 服务，能力可自动发现
+- 能力分级 L1–L5：V1.0 实现到 L4，小设备 L1–L2 即可接入，L5 保留等级号
+- 六级 Topic 七通道：遥测 / 指令 / 事件 / 请求 / 状态 / 实时遥控
+- 18 位设备编码：2 位类型 + 4 位厂商 + 12 位序列，厂商 SN 作别名映射
+- 已发布标准：T/SZUIA 090-2025、T/SSCIA 001-2023（第一阶段覆盖低速无人车）；V1.0 在编并内置新老标准桥接
 
-```bash
-cd phase1
-python conformance.py
-python cli.py run
-```
+## 成熟度与边界
 
-社区说明书与开发者指南见 [`ousif-docs`](https://github.com/OUSIF-ose/ousif-docs)，协议唯一真源见 [`ousif-protocol-spec`](https://github.com/OUSIF-ose/ousif-protocol-spec)。
+当前为可运行的协议联调底座，不等于全体系认证或生产验收。mTLS/PKI、法定前置与信息域、完整 SOL/MRC、物理交接和高风险场景能力尚未实现；真实设备进场前须完成厂商适配、设备侧本地联锁与现场验证。
 
-## 一页纸简介
+## 参与共建
 
-- [调用库简介](LIBRARY_OVERVIEW.md) — 能力地图、最小调用示例、调用链与验证结果。
-- [社区简介](https://github.com/OUSIF-ose/ousif-docs/blob/main/COMMUNITY_OVERVIEW.md) — 社区定位、仓库地图与参与方式。
+- CLA/DCO 双轨；代码变更需单测、静态分析与安全扫描，协议变更需附 `ousif-conformance-suite` 用例。
+- 开发者指南与接入工具包：https://152.136.39.242/ousif/ousif-adapter-kit.zip
+- 适配器目录与共建任务：https://152.136.39.242/ousif/#adapters
+- GitHub/Gitee 通过 `.github/workflows/mirror-to-gitee.yml` 对齐。
 
-## License
+## 许可
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Apache-2.0。规范文档见 `ousif-protocol-spec`（CC-BY-4.0）。
