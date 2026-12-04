@@ -6,14 +6,15 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const coreRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.dirname(coreRoot);
 const port = 19091;
 const apiRoot = `http://127.0.0.1:${port}/connector/v1/demo`;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 test('D1 and X2 example clients run against the real HTTP API', async (t) => {
   const server = spawn(process.execPath, ['src/server.js'], {
-    cwd: path.join(root, 'ousif-connector-core'),
+    cwd: coreRoot,
     env: {
       ...process.env, PORT: String(port), OUSIF_DB: ':memory:', OUSIF_SIMULATION_DELAY_MS: '50',
       OUSIF_ADAPTER_PATHS: [
