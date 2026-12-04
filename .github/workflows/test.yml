@@ -13,8 +13,28 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out connector core
+        uses: actions/checkout@v4
+        with:
+          path: core
+      - name: Check out DJI adapter
+        uses: actions/checkout@v4
+        with:
+          repository: OUSIF-ose/ousif-adapter-dji
+          path: ousif-adapter-dji
+      - name: Check out delivery adapter
+        uses: actions/checkout@v4
+        with:
+          repository: OUSIF-ose/ousif-adapter-ugv
+          path: ousif-adapter-ugv
+      - name: Check out robot adapter
+        uses: actions/checkout@v4
+        with:
+          repository: OUSIF-ose/ousif-adapter-robot
+          path: ousif-adapter-robot
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm test
+      - name: Run core and adapter integration tests
+        working-directory: core
+        run: npm test
