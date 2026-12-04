@@ -141,10 +141,10 @@ test('DJI OSD fixture enters through the adapter boundary', async (t) => {
   assert.equal(result.parsed.kind, 'telemetry');
   assert.equal(result.parsed.battery_percent, 90);
 });
-test('delivery workflow rejects an incomplete handoff', async (t) => {
-  const { service } = await setup(t);
-  const result = service.ingestVendor('demo', 'meituan-delivery', { device_id: 'sim-meituan-delivery-01', message: { state: 'IN_TRANSIT' } });
-  assert.equal(result.parsed.kind, 'invalid');
+test('delivery workflow rejects an incomplete handoff before valid telemetry storage', async (t) => {
+  const { service, store } = await setup(t);
+  assert.throws(() => service.ingestVendor('demo', 'meituan-delivery', { device_id: 'sim-meituan-delivery-01', message: { state: 'IN_TRANSIT' } }), (error) => error.code === 'VENDOR_MESSAGE_UNSUPPORTED');
+  assert.ok(store.listAudit('demo').some((item) => item.event_type === 'VENDOR_MESSAGE_REJECTED'));
 });
 test('robot boundary does not invent a vendor method', async (t) => {
   const { service, registry } = await setup(t);

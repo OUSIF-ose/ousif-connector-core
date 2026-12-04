@@ -50,6 +50,10 @@ export class ConnectorService {
     const adapter = this.registry.get(adapterId);
     if (!adapter.parseMessage) throw new HttpError(400, 'INGEST_NOT_SUPPORTED', '该适配器未实现报文解析');
     const parsed = adapter.parseMessage(input);
+    if (['invalid', 'unsupported'].includes(parsed?.kind)) {
+      this.store.audit(tenant, 'VENDOR_MESSAGE_REJECTED', input.device_id, input.transaction_id || null, { adapter_id: adapterId, kind: parsed.kind, notice: parsed.notice || 'unsupported message' });
+      throw new HttpError(400, 'VENDOR_MESSAGE_UNSUPPORTED', parsed.notice || '厂商报文未通过适配器校验');
+    }
     const result = this.reportTelemetry(tenant, {
       device_id: input.device_id, message_id: input.message_id || uuid(), sequence: input.sequence || 0,
       occurred_at: parsed.occurred_at || nowIso(), transaction_id: input.transaction_id,
