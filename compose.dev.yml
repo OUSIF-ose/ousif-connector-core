@@ -2,12 +2,13 @@ services:
   ousif-connector:
     build:
       context: ./.build
-    image: ousif-connector:0.7.0-draft.0
+    image: ousif-connector:0.7.0-draft.1
     restart: unless-stopped
     environment:
       NODE_ENV: production
       OUSIF_ALLOW_LIVE: "false"
       OUSIF_RATE_LIMIT: "600"
+      OUSIF_TELEOP_RATE_LIMIT: "1800"
       OUSIF_SIMULATION_DELAY_MS: "800"
       OUSIF_API_KEY: "${OUSIF_API_KEY:-}"
       OUSIF_SQLITE_JOURNAL: "${OUSIF_SQLITE_JOURNAL:-DELETE}"
