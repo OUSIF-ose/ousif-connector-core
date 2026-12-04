@@ -1,45 +1,56 @@
-# ousif-manifests
+# OUSIF Deployment Manifests
 
-> OUSIF 部署清单与 Helm Charts：面向集群化阶段的编排配置。
+> OUSIF 连接器初稿的本地、腾讯轻量云和群晖 NAS 容器化部署基线。
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+当前提供单节点联调环境：Node.js 24＋SQLite＋预构建 React 控制台。容器默认显式使用经验证的 DELETE 日志模式，本地支持 WAL；实际模式由 `/healthz` 返回。Kubernetes、EMQX、PostgreSQL、Sidecar 沙箱、多副本与万级压测是后续迁移目标，不属于当前已验收能力。
 
-## 关于 OUSIF
+## 目录约定
 
-OUSIF 用适配器把厂商私有协议翻译为统一开放标准，让设备一次接入、全域互联，平台一次开发、多品牌即插即用。
+以下仓库应位于同一父目录：
 
-- GitHub: https://github.com/OUSIF-ose ｜ Gitee: https://gitee.com/ousif
-- 运行参考站点：https://152.136.39.242/ousif/
-- 交流与调研演示：http://43.136.64.97/
+- `ousif-connector-core`
+- `ousif-console`
+- `ousif-adapter-dji`
+- `ousif-adapter-ugv`
+- `ousif-adapter-robot`
+- `ousif-manifests`
 
-## 本仓库定位
+先在开发机完成控制台的 `npm ci` 和 `npm run build`；云端／NAS 主机只需 Docker，不需要安装 Node.js。
 
-| 项目 | 内容 |
-|---|---|
-| 层级 | 部署与编排 |
-| 格式 | Kubernetes YAML / Helm |
-| 责任 SIG | Infra SIG |
-| 许可 | Apache-2.0 |
-| 成熟度 | 规划中；站点当前为单节点 SQLite WAL |
+## 构建与启动
 
-## 与站点部署现状的对应
+```bash
+cd ousif-manifests
+bash build-local.sh
+docker compose -f compose.dev.yml up -d --build
+```
 
-站点 v0.6.0 的运行环境为 Node.js 24 + React + SQLite WAL，适用于单节点联调。系统设置页明确列出后续建设：Go 核心、PostgreSQL、EMQX、Kubernetes 与多租户集群，需要后续工程迁移与容量验收。
+旧版群晖 Container Manager 可使用等价的 `/usr/local/bin/docker-compose -f compose.dev.yml up -d --build`。
 
-本仓库承载上述迁移目标的清单基线：
+容器使用非 root 用户、删除全部 capabilities、启用 `no-new-privileges`，并通过 `/app/data` 持久化 SQLite。`OUSIF_ALLOW_LIVE=false` 固定为模拟环境。
 
-- 中台服务与控制台的容器化描述
-- 消息中间件（EMQX / MQTT 5.0 桥）与持久化（PostgreSQL）配置
-- 多租户工作空间隔离与密钥注入（含 GITEE_TOKEN 一类 Secret 的部署约定）
+## 端口与代理
 
-## 边界
+默认 `OUSIF_BIND_HOST=127.0.0.1`、`OUSIF_BIND_PORT=18080`，仅允许宿主机 Nginx 回环代理。腾讯云在现有站点 server 块中引用 `nginx/ousif-lab.conf.example` 的 location 内容，公开入口为 `/ousif-lab/`，不覆盖原首页。
 
-当前清单不代表已完成集群高可用、万级压测或生产验收；落地前须完成容量验证与安全评审。
+NAS 局域网调试可在 `.env` 设置：
 
-## 参与共建
+```dotenv
+OUSIF_BIND_HOST=0.0.0.0
+OUSIF_BIND_PORT=18080
+```
 
-CLA/DCO 双轨；基础设施变更需附部署验证记录。工具包与共建任务见 https://github.com/OUSIF-ose/ousif-cli/releases/download/adapter-kit-v0.6.0/ousif-adapter-kit.zip 和 https://152.136.39.242/ousif/#adapters 。GitHub/Gitee 通过镜像工作流对齐。
+随后通过 `http://192.168.3.71:18080/ousif-lab/` 访问。仅在可信局域网开放；公网暴露必须另行配置 TLS、访问控制和安全评审。
 
-## 许可
+`OUSIF_API_KEY` 可用于保护北向 API；若启用，调用方需发送 `X-API-Key`。当前公开页面未内置账号系统，因此云端公开模拟入口不应放置任何敏感或真实设备数据。
 
-Apache-2.0，见 [LICENSE](LICENSE)。
+## 验证与回滚
+
+```bash
+curl http://127.0.0.1:18080/healthz
+curl http://127.0.0.1:18080/connector/v1/demo/system
+```
+
+升级前备份 `/app/data` 对应卷和现有 Nginx 配置。新版本先构建、通过健康检查，再切换代理；回滚时恢复旧镜像与配置。不得用强制推送或未验证镜像覆盖另一环境。
+
+许可：Apache-2.0。GitHub：[OUSIF-ose](https://github.com/OUSIF-ose)；Gitee：[ousif](https://gitee.com/ousif)。

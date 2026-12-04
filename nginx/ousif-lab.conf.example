@@ -1,0 +1,23 @@
+# Insert these locations inside the existing server block after backing up and testing.
+location = /ousif-lab {
+    return 308 /ousif-lab/;
+}
+location /ousif-lab/ {
+    proxy_pass http://127.0.0.1:18080/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 30s;
+}
+location = /ousif-lab/healthz {
+    proxy_pass http://127.0.0.1:18080/healthz;
+    proxy_set_header Host $host;
+}
+location /connector/ {
+    proxy_pass http://127.0.0.1:18080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 30s;
+    client_max_body_size 1m;
+}
