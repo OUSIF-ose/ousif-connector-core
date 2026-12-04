@@ -9,7 +9,7 @@
 OUSIF（开放式无人系统接口标准体系）用适配器把厂商私有协议统一翻译为开放标准：设备一次接入、全域互联，平台一次开发、多品牌即插即用。对接成本从 M×N 套降为 M+N。
 
 - GitHub 国际主站：https://github.com/OUSIF-ose
-- Gitee 国内镜像：https://gitee.com/calvinusys
+- Gitee 国内镜像：https://gitee.com/ousif
 - 运行参考站点：https://152.136.39.242/ousif/ （控制台 v0.6.0）
 - 交流与调研演示：http://43.136.64.97/
 
