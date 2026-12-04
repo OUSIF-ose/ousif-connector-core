@@ -29,9 +29,12 @@ function secureHeaders(res) {
   if (process.env.OUSIF_CORS_ORIGIN) res.setHeader('Access-Control-Allow-Origin', process.env.OUSIF_CORS_ORIGIN);
 }
 function rateLimit(req) {
-  const group = ['GET', 'OPTIONS'].includes(req.method) ? 'read' : 'write';
+  const isHeartbeat = req.method === 'POST' && /\/teleop\/sessions\/[^/]+\/heartbeat\/?$/.test(req.url || '');
+  const group = isHeartbeat ? 'teleop' : (['GET', 'OPTIONS'].includes(req.method) ? 'read' : 'write');
   const key = `${req.socket.remoteAddress || 'unknown'}:${group}`;
-  const limit = Number(process.env.OUSIF_RATE_LIMIT || (group === 'read' ? 600 : 120));
+  const defaultLimit = group === 'read' ? 600 : (group === 'teleop' ? 1800 : 120);
+  const configuredLimit = group === 'teleop' ? process.env.OUSIF_TELEOP_RATE_LIMIT : process.env.OUSIF_RATE_LIMIT;
+  const limit = Number(configuredLimit || defaultLimit);
   const now = Date.now();
   const current = rate.get(key);
   if (!current || current.reset < now) { rate.set(key, { count: 1, reset: now + 60_000 }); return; }
@@ -109,7 +112,7 @@ async function handle(req, res) {
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   rateLimit(req);
   const pathname = new URL(req.url, 'http://localhost').pathname.replace(/\/$/, '') || '/';
-  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: '0.7.0-draft.0', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode, storage_mode: store.storageMode }); return; }
+  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: '0.7.0-draft.1', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode, storage_mode: store.storageMode }); return; }
   if (!pathname.startsWith('/connector/v1/')) {
     if (serveStatic(req, res)) return;
     throw new HttpError(404, 'NOT_FOUND', '资源不存在');
@@ -127,6 +130,11 @@ async function handle(req, res) {
     ['POST', '/connector/v1/:tenant/tasks/:transaction/results', ({ tenant, transaction }, input) => service.reportResult(tenant, { ...input, transaction_id: transaction })],
     ['POST', '/connector/v1/:tenant/leases', ({ tenant }, input) => service.acquireLease(tenant, input)],
     ['DELETE', '/connector/v1/:tenant/leases/:lease', ({ tenant, lease }, input) => service.releaseLease(tenant, { ...input, lease_id: lease })],
+    ['POST', '/connector/v1/:tenant/teleop/sessions', ({ tenant }, input) => service.createTeleopSession(tenant, input)],
+    ['POST', '/connector/v1/:tenant/teleop/sessions/:session/heartbeat', ({ tenant, session }, input) => service.heartbeatTeleopSession(tenant, session, input)],
+    ['POST', '/connector/v1/:tenant/teleop/sessions/:session/action', ({ tenant, session }, input) => service.dispatchTeleopAction(tenant, session, input)],
+    ['POST', '/connector/v1/:tenant/teleop/sessions/:session/stop', ({ tenant, session }, input) => service.stopTeleopSession(tenant, session, input)],
+    ['DELETE', '/connector/v1/:tenant/teleop/sessions/:session', ({ tenant, session }) => service.endTeleopSession(tenant, session)],
     ['GET', '/connector/v1/:tenant/audit', ({ tenant }) => service.audit(tenant)],
     ['POST', '/connector/v1/:tenant/scenarios/:scene/run', ({ tenant, scene }) => service.runScenario(tenant, scene)],
   ];
@@ -154,6 +162,7 @@ const server = http.createServer((req, res) => {
 server.listen(port, host, () => console.log(`OUSIF connector draft listening on http://${host}:${port}; adapters=${registry.list().map((item) => item.id).join(',')}`));
 function shutdown() {
   for (const timer of timers) clearTimeout(timer);
+  service.close();
   server.close(() => { store.close(); process.exit(0); });
   setTimeout(() => process.exit(1), 5000).unref();
 }

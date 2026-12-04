@@ -1,19 +1,30 @@
 import {
   assertAction, assertDevice, assertTenant, canonical, DATA_LEVELS, digest,
-  HttpError, makeEnvelope, newId, nowIso, parseTime, TASK_STATES, TERMINAL_STATES, uuid,
+  HttpError, makeEnvelope, newId, nowIso, parseTime, TERMINAL_STATES, uuid,
 } from './contract.js';
+import { TeleopManager } from './teleop.js';
 
-const CONTROL_ACTIONS = new Set(['patrol.start', 'inspection.start', 'delivery.start', 'guide.start', 'safety.stop']);
+const CONTROL_ACTIONS = new Set(['patrol.start', 'inspection.start', 'delivery.start', 'guide.start', 'guide.pause', 'guide.resume', 'guide.stop', 'speech.play', 'robot.stand', 'robot.lie', 'robot.stop', 'safety.stop']);
 const VALID_RESULT_STATES = new Set(['RUNNING', 'PAUSED', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'ABORTED', 'EXPIRED', 'UNKNOWN']);
 
 export class ConnectorService {
-  constructor(store, registry) { this.store = store; this.registry = registry; }
+  constructor(store, registry) {
+    this.store = store;
+    this.registry = registry;
+    this.teleop = new TeleopManager(store, registry);
+  }
+  createTeleopSession(tenant, input) { return this.teleop.create(tenant, input); }
+  heartbeatTeleopSession(tenant, id, input) { return this.teleop.heartbeat(tenant, id, input); }
+  dispatchTeleopAction(tenant, id, input) { return this.teleop.action(tenant, id, input); }
+  stopTeleopSession(tenant, id, input) { return this.teleop.stop(tenant, id, input); }
+  endTeleopSession(tenant, id) { return this.teleop.end(tenant, id); }
+  close() { this.teleop.close(); }
   system(tenant = 'demo') {
     assertTenant(tenant);
     const devices = this.store.listDevices(tenant);
     const tasks = this.store.listTasks(tenant, 1000);
     return {
-      name: 'OUSIF 连接器中台初稿', version: '0.7.0-draft.0', runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
+      name: 'OUSIF 连接器中台初稿', version: '0.7.0-draft.1', runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
       workspace: tenant, environment: process.env.NODE_ENV || 'development', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true',
       repository: 'https://github.com/OUSIF-ose', mirror: 'https://gitee.com/ousif',
       contract: { spec_version: '1.0', envelope: 'GEN-MSG-001', idempotency: 'GEN-MSG-002', lease: 'GEN-CTL-001' },

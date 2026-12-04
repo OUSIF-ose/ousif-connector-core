@@ -1,6 +1,6 @@
 {
   "name": "@ousif/connector-core",
-  "version": "0.7.0-draft.0",
+  "version": "0.7.0-draft.1",
   "private": true,
   "type": "module",
   "description": "OUSIF connector middleware reference implementation: contracts, adapters, leases, tasks and audit.",

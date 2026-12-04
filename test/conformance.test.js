@@ -12,6 +12,7 @@ const adapterPaths = [
   path.join(root, 'ousif-adapter-dji/src/index.js'),
   path.join(root, 'ousif-adapter-ugv/src/index.js'),
   path.join(root, 'ousif-adapter-robot/src/index.js'),
+  path.join(root, 'ousif-adapter-robot/src/agibot-d1-ultra.js'),
 ];
 async function setup(t) {
   const store = new Store(':memory:');
@@ -20,7 +21,7 @@ async function setup(t) {
   await registry.loadExternal(adapterPaths);
   await registry.initializeAll();
   const service = new ConnectorService(store, registry);
-  t.after(() => store.close());
+  t.after(() => { service.close(); store.close(); });
   return { store, registry, service };
 }
 async function dispatchWithLease(service, input = {}) {
@@ -29,10 +30,11 @@ async function dispatchWithLease(service, input = {}) {
   return service.dispatch('demo', { device_id: deviceId, action: 'inspection.start', issuer: 'test-operator', lease_id: lease.lease_id, lease_generation: lease.generation, ...input });
 }
 
-test('demo registry contains five explicitly simulated devices', async (t) => {
+test('demo registry contains six explicitly simulated devices', async (t) => {
   const { service } = await setup(t);
   const devices = service.devices('demo');
-  assert.equal(devices.length, 5);
+  assert.equal(devices.length, 6);
+  assert.ok(devices.some((device) => device.device_id === 'sim-agibot-d1-ultra-01'));
   assert.ok(devices.every((device) => device.simulation === true));
   assert.equal(service.system('demo').simulation_only, true);
 });
@@ -161,7 +163,7 @@ test('envelope validation catches missing fields and expiry', () => {
 });
 test('all external demo adapters explicitly disable live operation', async (t) => {
   const { registry } = await setup(t);
-  for (const id of ['dji-cloud', 'meituan-delivery', 'agibot-aimrt']) {
+  for (const id of ['dji-cloud', 'meituan-delivery', 'agibot-aimrt', 'agibot-d1-ultra']) {
     assert.equal(registry.get(id).manifest.live, false);
     assert.equal(registry.get(id).manifest.status, 'simulation-ready');
   }
@@ -173,5 +175,5 @@ test('explicit DELETE journaling works for restricted container runtimes', (t) =
   const store = new Store(':memory:');
   t.after(() => store.close());
   assert.equal(store.journalMode, 'DELETE');
-  assert.equal(store.listDevices('demo').length, 5);
+  assert.equal(store.listDevices('demo').length, 6);
 });

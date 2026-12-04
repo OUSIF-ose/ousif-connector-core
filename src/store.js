@@ -6,7 +6,8 @@ import { json, newId, nowIso, parseJson } from './contract.js';
 const DEMO_DEVICES = [
   { device_id: 'sim-dji-m30-01', name: '大疆 M30 · 只读接入演示', device_class: 'UAV', profile_id: 'dji-cloud-readonly', adapter_id: 'dji-cloud', position: { latitude: 22.5431, longitude: 114.0579, altitude_m: 0 }, battery_percent: 92, capabilities: ['拓扑发现', 'OSD 遥测', 'HMS 告警'] },
   { device_id: 'sim-meituan-delivery-01', name: '美团物流 · 交接流程演示', device_class: 'UAV', profile_id: 'meituan-delivery-workflow', adapter_id: 'meituan-delivery', position: { latitude: 22.5452, longitude: 114.0612, altitude_m: 0 }, battery_percent: 88, capabilities: ['订单任务', '运输段', '交接追溯'] },
-  { device_id: 'sim-agibot-x2-01', name: '智元 X2 · AimDK 接口演示', device_class: 'ROBOT', profile_id: 'agibot-aimdk-readonly', adapter_id: 'agibot-aimrt', position: { latitude: 22.5418, longitude: 114.0601, altitude_m: 0 }, battery_percent: 95, capabilities: ['状态读取', '能力发现', '任务回执'] },
+  { device_id: 'sim-agibot-x2-01', name: '智元灵犀 X2 · 远程导览演示', device_class: 'ROBOT', profile_id: 'agibot-x2-remote-guide', adapter_id: 'agibot-aimrt', position: { latitude: 22.5418, longitude: 114.0601, altitude_m: 0 }, battery_percent: 95, capabilities: ['RPC 状态读取', '导览启停', '暂停／继续', '讲解调度', '按需状态感知'] },
+  { device_id: 'sim-agibot-d1-ultra-01', name: '智元 D1 Ultra · HighLevel 远遥演示', device_class: 'ROBOT_DOG', profile_id: 'agibot-d1-ultra-highlevel', adapter_id: 'agibot-d1-ultra', position: { latitude: 22.5424, longitude: 114.0592, altitude_m: 0 }, battery_percent: 90, capabilities: ['HighLevel 状态', '站立／趴下', '20 Hz 限速远遥', '250 ms 指令有效期', '超时零速度'] },
   { device_id: 'sim-ugv-01', name: '园区配送车 · 通用模拟器', device_class: 'UGV', profile_id: 'generic-ugv', adapter_id: 'ousif-simulator', position: { latitude: 22.5405, longitude: 114.0586, altitude_m: 0 }, battery_percent: 81, capabilities: ['区域巡逻', '运输段', '安全停止'] },
   { device_id: 'sim-dock-01', name: '自动机场 · 设施联动演示', device_class: 'INFRA', profile_id: 'generic-dock', adapter_id: 'ousif-simulator', position: { latitude: 22.5434, longitude: 114.0582, altitude_m: 0 }, battery_percent: 100, capabilities: ['在线状态', '联锁状态', '事件审计'] },
 ];
@@ -88,13 +89,11 @@ export class Store {
     `);
   }
   seed() {
-    const exists = this.db.prepare('SELECT COUNT(*) AS count FROM devices WHERE tenant_id = ?').get('demo');
-    if (exists.count) return;
     this.db.exec('BEGIN');
     try {
       for (const item of DEMO_DEVICES) {
         const device = { ...item, tenant_id: 'demo', profile_version: '1.0.0-draft', simulation: true, gate_state: 'OPERATION_READY', data_level: 'L1', health: 'ONLINE', aliases: {}, unsupported: ['真实设备控制（未授权）'] };
-        this.db.prepare('INSERT INTO devices (tenant_id, device_id, adapter_id, profile_id, data, telemetry, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        this.db.prepare('INSERT OR IGNORE INTO devices (tenant_id, device_id, adapter_id, profile_id, data, telemetry, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
           .run('demo', device.device_id, device.adapter_id, device.profile_id, json(device), json({ position: item.position, battery_percent: item.battery_percent, observed_at: nowIso() }), nowIso());
       }
       this.db.exec('COMMIT');
