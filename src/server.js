@@ -1,0 +1,163 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { AdapterRegistry, createDefaultRegistry } from './adapters.js';
+import { HttpError, uuid } from './contract.js';
+import { ConnectorService } from './service.js';
+import { Store } from './store.js';
+
+const port = Number(process.env.PORT || 8080);
+const host = process.env.HOST || '0.0.0.0';
+const publicDir = process.env.OUSIF_CONSOLE_DIST ? path.resolve(process.env.OUSIF_CONSOLE_DIST) : null;
+const rate = new Map();
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+
+function send(res, status, payload, headers = {}) {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body), ...headers });
+  res.end(body);
+}
+function secureHeaders(res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-API-Key, X-Request-Id');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  if (process.env.OUSIF_CORS_ORIGIN) res.setHeader('Access-Control-Allow-Origin', process.env.OUSIF_CORS_ORIGIN);
+}
+function rateLimit(req) {
+  const group = ['GET', 'OPTIONS'].includes(req.method) ? 'read' : 'write';
+  const key = `${req.socket.remoteAddress || 'unknown'}:${group}`;
+  const limit = Number(process.env.OUSIF_RATE_LIMIT || (group === 'read' ? 600 : 120));
+  const now = Date.now();
+  const current = rate.get(key);
+  if (!current || current.reset < now) { rate.set(key, { count: 1, reset: now + 60_000 }); return; }
+  current.count += 1;
+  if (current.count > limit) throw new HttpError(429, 'RATE_LIMITED', '请求过于频繁，请稍后重试');
+}
+function authorize(req) {
+  const expected = process.env.OUSIF_API_KEY;
+  if (!expected) return;
+  const provided = req.headers['x-api-key'] || '';
+  const a = Buffer.from(String(provided));
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new HttpError(401, 'UNAUTHORIZED', 'X-API-Key 无效');
+}
+async function body(req) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 1_048_576) throw new HttpError(413, 'BODY_TOO_LARGE', '请求体不得超过 1 MB');
+    chunks.push(chunk);
+  }
+  if (!size) return {};
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+  catch { throw new HttpError(400, 'INVALID_JSON', '请求体必须是有效 JSON'); }
+}
+function match(pathname, pattern) {
+  const a = pathname.split('/').filter(Boolean);
+  const b = pattern.split('/').filter(Boolean);
+  if (a.length !== b.length) return null;
+  const params = {};
+  for (let i = 0; i < b.length; i += 1) {
+    if (b[i].startsWith(':')) params[b[i].slice(1)] = decodeURIComponent(a[i]);
+    else if (a[i] !== b[i]) return null;
+  }
+  return params;
+}
+function serveStatic(req, res) {
+  if (!publicDir || !fs.existsSync(publicDir)) return false;
+  let pathname = new URL(req.url, 'http://localhost').pathname;
+  if (pathname.startsWith('/ousif-lab/')) pathname = pathname.slice('/ousif-lab'.length);
+  if (pathname === '/ousif-lab') pathname = '/';
+  const relative = decodeURIComponent(pathname).replace(/^\/+/, '');
+  let file = path.resolve(publicDir, relative || 'index.html');
+  if (!file.startsWith(`${publicDir}${path.sep}`) && file !== path.join(publicDir, 'index.html')) return false;
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(publicDir, 'index.html');
+  if (!fs.existsSync(file)) return false;
+  res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream', 'Cache-Control': path.extname(file) === '.html' ? 'no-cache' : 'public, max-age=3600' });
+  fs.createReadStream(file).pipe(res);
+  return true;
+}
+
+const store = new Store();
+const registry = await createDefaultRegistry();
+const service = new ConnectorService(store, registry);
+const timers = new Set();
+function completeSimulation(task) {
+  if (!task?.simulation || task.state !== 'ACCEPTED') return;
+  const timer = setTimeout(() => {
+    timers.delete(timer);
+    try {
+      service.reportResult(task.tenant_id, {
+        transaction_id: task.transaction_id, state: 'SUCCEEDED', evidence_id: `sim_evidence_${task.transaction_id}`,
+        result: { simulated_execution: true, notice: '该终态由模拟器产生，不是实机证据。' },
+      });
+    } catch (error) { if (error.code !== 'TASK_ALREADY_TERMINAL') console.error('simulation completion failed', error.message); }
+  }, Number(process.env.OUSIF_SIMULATION_DELAY_MS || 800));
+  timer.unref();
+  timers.add(timer);
+}
+
+async function handle(req, res) {
+  secureHeaders(res);
+  res.setHeader('X-Request-Id', req.headers['x-request-id'] || uuid());
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+  rateLimit(req);
+  const pathname = new URL(req.url, 'http://localhost').pathname.replace(/\/$/, '') || '/';
+  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: '0.7.0-draft.0', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode }); return; }
+  if (!pathname.startsWith('/connector/v1/')) {
+    if (serveStatic(req, res)) return;
+    throw new HttpError(404, 'NOT_FOUND', '资源不存在');
+  }
+  authorize(req);
+  const routes = [
+    ['GET', '/connector/v1/:tenant/system', ({ tenant }) => service.system(tenant)],
+    ['GET', '/connector/v1/:tenant/devices', ({ tenant }) => service.devices(tenant)],
+    ['POST', '/connector/v1/:tenant/devices', ({ tenant }, input) => service.register(tenant, input)],
+    ['POST', '/connector/v1/:tenant/telemetry', ({ tenant }, input) => service.reportTelemetry(tenant, input)],
+    ['GET', '/connector/v1/:tenant/adapters', () => service.adapters()],
+    ['POST', '/connector/v1/:tenant/adapters/:adapter/ingest', ({ tenant, adapter }, input) => service.ingestVendor(tenant, adapter, input)],
+    ['GET', '/connector/v1/:tenant/tasks', ({ tenant }) => service.tasks(tenant)],
+    ['POST', '/connector/v1/:tenant/tasks', ({ tenant }, input) => service.dispatch(tenant, input)],
+    ['POST', '/connector/v1/:tenant/tasks/:transaction/results', ({ tenant, transaction }, input) => service.reportResult(tenant, { ...input, transaction_id: transaction })],
+    ['POST', '/connector/v1/:tenant/leases', ({ tenant }, input) => service.acquireLease(tenant, input)],
+    ['DELETE', '/connector/v1/:tenant/leases/:lease', ({ tenant, lease }, input) => service.releaseLease(tenant, { ...input, lease_id: lease })],
+    ['GET', '/connector/v1/:tenant/audit', ({ tenant }) => service.audit(tenant)],
+    ['POST', '/connector/v1/:tenant/scenarios/:scene/run', ({ tenant, scene }) => service.runScenario(tenant, scene)],
+  ];
+  for (const [method, pattern, handler] of routes) {
+    if (req.method !== method) continue;
+    const params = match(pathname, pattern);
+    if (!params) continue;
+    const input = ['POST', 'DELETE'].includes(req.method) ? await body(req) : {};
+    const result = await handler(params, input);
+    if (req.method === 'POST' && pattern === '/connector/v1/:tenant/tasks') completeSimulation(result);
+    if (req.method === 'POST' && pattern.includes('/scenarios/')) result.tasks.forEach(completeSimulation);
+    send(res, req.method === 'POST' && pattern === '/connector/v1/:tenant/devices' ? 201 : 200, { data: result, request_id: res.getHeader('X-Request-Id') });
+    return;
+  }
+  throw new HttpError(404, 'API_NOT_FOUND', '接口不存在');
+}
+
+const server = http.createServer((req, res) => {
+  handle(req, res).catch((error) => {
+    const status = error.status || 500;
+    if (status >= 500) console.error(error);
+    if (!res.headersSent) send(res, status, { error: { code: error.code || 'INTERNAL_ERROR', message: error.message || '服务器内部错误', details: error.details }, request_id: res.getHeader('X-Request-Id') }, status === 429 ? { 'Retry-After': '60' } : {});
+  });
+});
+server.listen(port, host, () => console.log(`OUSIF connector draft listening on http://${host}:${port}; adapters=${registry.list().map((item) => item.id).join(',')}`));
+function shutdown() {
+  for (const timer of timers) clearTimeout(timer);
+  server.close(() => { store.close(); process.exit(0); });
+  setTimeout(() => process.exit(1), 5000).unref();
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
+
+export { server, service };

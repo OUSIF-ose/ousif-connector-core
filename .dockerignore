@@ -1,0 +1,7 @@
+node_modules
+.git
+.dev-data
+data
+phase1
+test
+*.log

@@ -1,0 +1,165 @@
+import {
+  assertAction, assertDevice, assertTenant, canonical, DATA_LEVELS, digest,
+  HttpError, makeEnvelope, newId, nowIso, parseTime, TASK_STATES, TERMINAL_STATES, uuid,
+} from './contract.js';
+
+const CONTROL_ACTIONS = new Set(['patrol.start', 'inspection.start', 'delivery.start', 'guide.start', 'safety.stop']);
+const VALID_RESULT_STATES = new Set(['RUNNING', 'PAUSED', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'ABORTED', 'EXPIRED', 'UNKNOWN']);
+
+export class ConnectorService {
+  constructor(store, registry) { this.store = store; this.registry = registry; }
+  system(tenant = 'demo') {
+    assertTenant(tenant);
+    const devices = this.store.listDevices(tenant);
+    const tasks = this.store.listTasks(tenant, 1000);
+    return {
+      name: 'OUSIF 连接器中台初稿', version: '0.7.0-draft.0', runtime: `Node.js ${process.versions.node} + SQLite ${this.store.journalMode}`,
+      workspace: tenant, environment: process.env.NODE_ENV || 'development', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true',
+      repository: 'https://github.com/OUSIF-ose', mirror: 'https://gitee.com/ousif',
+      contract: { spec_version: '1.0', envelope: 'GEN-MSG-001', idempotency: 'GEN-MSG-002', lease: 'GEN-CTL-001' },
+      metrics: {
+        devices: devices.length, online: devices.filter((item) => item.health === 'ONLINE').length,
+        simulations: devices.filter((item) => item.simulation).length,
+        tasks: tasks.length, running: tasks.filter((item) => !TERMINAL_STATES.has(item.state) && item.state !== 'UNKNOWN').length,
+        unknown: tasks.filter((item) => item.state === 'UNKNOWN').length,
+      },
+      boundaries: ['当前公开环境仅用于模拟联调', '厂商映射不等于实机兼容', '软件自检不等于正式认证', '本地安全面优先于平台指令'],
+    };
+  }
+  devices(tenant) { assertTenant(tenant); return this.store.listDevices(tenant); }
+  adapters() { return this.registry.list(); }
+  tasks(tenant) { assertTenant(tenant); return this.store.listTasks(tenant); }
+  audit(tenant) { assertTenant(tenant); return this.store.listAudit(tenant); }
+  register(tenant, input) {
+    assertTenant(tenant); assertDevice(input.device_id);
+    if (!input.profile_id || !input.adapter_id || !input.name) throw new HttpError(400, 'MISSING_DEVICE_FIELDS', '设备名称、profile_id 和 adapter_id 为必填项');
+    if (!DATA_LEVELS.has(input.data_level || 'L1')) throw new HttpError(400, 'INVALID_DATA_LEVEL', '数据保护级别必须为 L0–L3');
+    this.registry.get(input.adapter_id);
+    if (input.simulation === false && process.env.OUSIF_ALLOW_LIVE !== 'true') throw new HttpError(403, 'LIVE_DEVICE_DISABLED', '公开环境不允许注册真实设备');
+    return this.store.registerDevice(tenant, input);
+  }
+  reportTelemetry(tenant, input) {
+    assertTenant(tenant); assertDevice(input.device_id);
+    if (!input.message_id) throw new HttpError(400, 'MESSAGE_ID_REQUIRED', '遥测必须携带唯一 message_id');
+    if (!this.store.getDevice(tenant, input.device_id)) throw new HttpError(404, 'DEVICE_NOT_FOUND', '设备未注册');
+    parseTime(input.occurred_at || nowIso(), 'occurred_at');
+    return this.store.recordTelemetry(tenant, { ...input, occurred_at: input.occurred_at || nowIso(), sequence: input.sequence || 0, payload: input.payload || {} });
+  }
+  ingestVendor(tenant, adapterId, input) {
+    assertTenant(tenant); assertDevice(input.device_id);
+    const adapter = this.registry.get(adapterId);
+    if (!adapter.parseMessage) throw new HttpError(400, 'INGEST_NOT_SUPPORTED', '该适配器未实现报文解析');
+    const parsed = adapter.parseMessage(input);
+    const result = this.reportTelemetry(tenant, {
+      device_id: input.device_id, message_id: input.message_id || uuid(), sequence: input.sequence || 0,
+      occurred_at: parsed.occurred_at || nowIso(), transaction_id: input.transaction_id,
+      payload: { ...parsed, vendor: adapter.manifest.vendor, adapter_id: adapterId, simulation: true },
+    });
+    return { ...result, parsed };
+  }
+  acquireLease(tenant, input) {
+    assertTenant(tenant); assertDevice(input.device_id);
+    if (!this.store.getDevice(tenant, input.device_id)) throw new HttpError(404, 'DEVICE_NOT_FOUND', '设备未注册');
+    const owner = String(input.owner || '').trim();
+    if (!/^[A-Za-z0-9_.:@-]{2,128}$/.test(owner)) throw new HttpError(400, 'INVALID_OWNER', '租约 owner 格式无效');
+    const ttl = Math.min(Math.max(Number(input.ttl_seconds) || 60, 5), 300);
+    const current = this.store.getLatestLease(tenant, input.device_id);
+    const active = current?.state === 'ACTIVE' && parseTime(current.expires_at, 'expires_at') > Date.now();
+    if (active && current.owner !== owner) throw new HttpError(409, 'LEASE_HELD_BY_OTHER', '设备已由其他控制主体持有有效租约', { lease: { lease_id: current.lease_id, owner: current.owner, generation: current.generation, expires_at: current.expires_at } });
+    const lease = {
+      tenant_id: tenant, device_id: input.device_id,
+      lease_id: active ? current.lease_id : newId('lease'), owner,
+      generation: active ? current.generation : (current?.generation || 0) + 1,
+      expires_at: new Date(Date.now() + ttl * 1000).toISOString(),
+      scopes: input.scopes || [...CONTROL_ACTIONS],
+    };
+    const saved = this.store.saveLease(lease);
+    this.store.audit(tenant, active ? 'LEASE_RENEWED' : 'LEASE_ACQUIRED', input.device_id, null, { lease_id: saved.lease_id, generation: saved.generation, owner });
+    return saved;
+  }
+  releaseLease(tenant, input) {
+    assertTenant(tenant);
+    if (!input.lease_id) throw new HttpError(400, 'LEASE_ID_REQUIRED', 'lease_id 为必填项');
+    if (!this.store.releaseLease(tenant, input.lease_id, input.owner || null)) throw new HttpError(404, 'ACTIVE_LEASE_NOT_FOUND', '有效租约不存在或 owner 不匹配');
+    this.store.audit(tenant, 'LEASE_RELEASED', input.device_id || 'unknown', null, { lease_id: input.lease_id, owner: input.owner });
+    return { released: true };
+  }
+  async dispatch(tenant, input) {
+    assertTenant(tenant); assertDevice(input.device_id); assertAction(input.action);
+    const transactionId = input.transaction_id || uuid();
+    const source = input.issuer || 'demo-operator';
+    const request = {
+      device_id: input.device_id, action: input.action, payload: input.payload || {},
+      issuer: source, expires_at: input.expires_at || new Date(Date.now() + 60_000).toISOString(),
+      lease_id: input.lease_id || null, lease_generation: input.lease_generation || 0,
+    };
+    const requestHash = digest({ ...request, expires_at: input.expires_at || null });
+    const existing = this.store.findTask(tenant, source, transactionId, input.action);
+    if (existing) {
+      if (existing.request_hash !== requestHash) throw new HttpError(409, 'CONFLICTING_RETRY', '相同事务标识对应不同请求内容，已拒绝');
+      return { ...existing, duplicate: true };
+    }
+    if (parseTime(request.expires_at, 'expires_at') <= Date.now()) throw new HttpError(410, 'COMMAND_EXPIRED', '指令已超过执行期限');
+    const device = this.store.getDevice(tenant, input.device_id);
+    if (!device) throw new HttpError(404, 'DEVICE_NOT_FOUND', '设备未注册');
+    const adapter = this.registry.get(device.adapter_id);
+    if (!adapter.supports(input.action)) throw new HttpError(400, 'ACTION_NOT_SUPPORTED', '设备定义或适配器未声明该动作', { action: input.action, adapter_id: device.adapter_id });
+    if (device.gate_state !== 'OPERATION_READY' && input.action !== 'safety.stop' && input.action !== 'status.query') throw new HttpError(409, 'OPERATION_NOT_READY', `当前门禁状态为 ${device.gate_state}，不得下发该动作`);
+    let lease = null;
+    if (CONTROL_ACTIONS.has(input.action) && input.action !== 'safety.stop') {
+      lease = this.store.getLease(tenant, input.device_id);
+      if (!lease || parseTime(lease.expires_at, 'expires_at') <= Date.now()) throw new HttpError(409, 'VALID_LEASE_REQUIRED', '控制动作需要有效租约');
+      if (request.lease_id !== lease.lease_id || Number(request.lease_generation) !== lease.generation) throw new HttpError(409, 'STALE_LEASE', '租约标识或代次不匹配', { current: { lease_id: lease.lease_id, generation: lease.generation } });
+    }
+    const envelope = makeEnvelope({
+      name: input.action, transactionId, source: { id: source, tenant_id: tenant, kind: 'operator' },
+      target: { id: input.device_id, tenant_id: tenant, kind: 'device' }, payload: request.payload,
+      expiresAt: request.expires_at,
+      authContext: { subject: source, lease_id: lease?.lease_id || null, lease_generation: lease?.generation || 0, scopes: lease?.scopes || ['safety.stop'] },
+    });
+    const accepted = await adapter.dispatch(envelope);
+    if (!accepted?.accepted) throw new HttpError(502, 'ADAPTER_REJECTED', '适配器未受理指令', accepted);
+    const task = this.store.createTask({
+      tenant_id: tenant, transaction_id: transactionId, source, action: input.action,
+      device_id: input.device_id, request_hash: requestHash, state: 'ACCEPTED', request,
+      result: { acceptance: accepted, envelope, evidence_type: accepted.simulation ? 'SIMULATED_ACCEPTANCE' : 'VENDOR_ACCEPTANCE' },
+      adapter_id: device.adapter_id, simulation: !!accepted.simulation, created_at: nowIso(),
+    });
+    this.store.audit(tenant, 'COMMAND_ACCEPTED', input.device_id, transactionId, { action: input.action, adapter_id: device.adapter_id, simulation: task.simulation, lease_generation: lease?.generation || 0 });
+    return task;
+  }
+  reportResult(tenant, input) {
+    assertTenant(tenant);
+    if (!VALID_RESULT_STATES.has(input.state)) throw new HttpError(400, 'INVALID_TASK_STATE', '无效结果状态', { allowed: [...VALID_RESULT_STATES] });
+    const task = this.store.getTask(tenant, input.transaction_id);
+    if (!task) throw new HttpError(404, 'TASK_NOT_FOUND', '任务不存在');
+    if (TERMINAL_STATES.has(task.state)) {
+      if (task.state === input.state && canonical(task.result?.final || null) === canonical(input.result || null)) return { ...task, duplicate: true };
+      throw new HttpError(409, 'TASK_ALREADY_TERMINAL', '终态任务不得再次改变', { state: task.state });
+    }
+    const result = {
+      ...(task.result || {}), final: input.result || null, error_code: input.error_code || null,
+      evidence_id: input.evidence_id || newId('evidence'), evidence_type: task.simulation ? 'SIMULATED_RESULT' : 'VENDOR_RESULT',
+      finished_at: nowIso(), state_before: task.state,
+    };
+    const updated = this.store.updateTask(tenant, input.transaction_id, input.state, result);
+    this.store.audit(tenant, input.state === 'UNKNOWN' ? 'COMMAND_RESULT_UNKNOWN' : 'COMMAND_RESULT', task.device_id, input.transaction_id, { state: input.state, evidence_id: result.evidence_id, simulation: task.simulation });
+    if (TERMINAL_STATES.has(input.state) && task.request?.lease_id) this.store.releaseLease(tenant, task.request.lease_id, task.source);
+    return updated;
+  }
+  async runScenario(tenant, scene) {
+    const scenes = {
+      S1: { name: '城市巡防：空中巡查＋地面核查', steps: [['sim-dji-m30-01', 'patrol.start', { zone: 'demo-zone-a' }], ['sim-ugv-01', 'inspection.start', { zone: 'demo-zone-a' }]] },
+      S2: { name: '物流配送：运输段＋交接记录', steps: [['sim-meituan-delivery-01', 'delivery.start', { order_ref: 'DEMO-ORDER-001' }], ['sim-ugv-01', 'delivery.start', { handoff_ref: 'DEMO-HANDOFF-001' }]] },
+      S3: { name: '文旅服务：导览＋区域巡查', steps: [['sim-agibot-x2-01', 'guide.start', { route: 'demo-guide' }], ['sim-ugv-01', 'inspection.start', { zone: 'demo-mall' }]] },
+    };
+    const selected = scenes[scene];
+    if (!selected) throw new HttpError(400, 'UNKNOWN_SCENE', '场景必须为 S1、S2 或 S3');
+    const tasks = [];
+    for (const [deviceId, action, payload] of selected.steps) {
+      const lease = this.acquireLease(tenant, { device_id: deviceId, owner: 'scenario-demo', ttl_seconds: 120 });
+      tasks.push(await this.dispatch(tenant, { device_id: deviceId, action, payload, issuer: 'scenario-demo', lease_id: lease.lease_id, lease_generation: lease.generation }));
+    }
+    return { scene, name: selected.name, simulation: true, tasks };
+  }
+}

@@ -1,0 +1,166 @@
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { json, newId, nowIso, parseJson } from './contract.js';
+
+const DEMO_DEVICES = [
+  { device_id: 'sim-dji-m30-01', name: '大疆 M30 · 只读接入演示', device_class: 'UAV', profile_id: 'dji-cloud-readonly', adapter_id: 'dji-cloud', position: { latitude: 22.5431, longitude: 114.0579, altitude_m: 0 }, battery_percent: 92, capabilities: ['拓扑发现', 'OSD 遥测', 'HMS 告警'] },
+  { device_id: 'sim-meituan-delivery-01', name: '美团物流 · 交接流程演示', device_class: 'UAV', profile_id: 'meituan-delivery-workflow', adapter_id: 'meituan-delivery', position: { latitude: 22.5452, longitude: 114.0612, altitude_m: 0 }, battery_percent: 88, capabilities: ['订单任务', '运输段', '交接追溯'] },
+  { device_id: 'sim-agibot-x2-01', name: '智元 X2 · AimDK 接口演示', device_class: 'ROBOT', profile_id: 'agibot-aimdk-readonly', adapter_id: 'agibot-aimrt', position: { latitude: 22.5418, longitude: 114.0601, altitude_m: 0 }, battery_percent: 95, capabilities: ['状态读取', '能力发现', '任务回执'] },
+  { device_id: 'sim-ugv-01', name: '园区配送车 · 通用模拟器', device_class: 'UGV', profile_id: 'generic-ugv', adapter_id: 'ousif-simulator', position: { latitude: 22.5405, longitude: 114.0586, altitude_m: 0 }, battery_percent: 81, capabilities: ['区域巡逻', '运输段', '安全停止'] },
+  { device_id: 'sim-dock-01', name: '自动机场 · 设施联动演示', device_class: 'INFRA', profile_id: 'generic-dock', adapter_id: 'ousif-simulator', position: { latitude: 22.5434, longitude: 114.0582, altitude_m: 0 }, battery_percent: 100, capabilities: ['在线状态', '联锁状态', '事件审计'] },
+];
+
+export class Store {
+  constructor(filename) {
+    const file = filename || process.env.OUSIF_DB || path.resolve('data/ousif.db');
+    if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
+    this.db = new DatabaseSync(file);
+    const requestedMode = (process.env.OUSIF_SQLITE_JOURNAL || 'WAL').toUpperCase();
+    if (!['WAL', 'DELETE'].includes(requestedMode)) throw new Error('OUSIF_SQLITE_JOURNAL must be WAL or DELETE');
+    this.journalMode = requestedMode;
+    try {
+      this.db.exec(`PRAGMA journal_mode=${requestedMode};`);
+    } catch (error) {
+      if (requestedMode !== 'WAL' || !/disk I\/O error/i.test(error.message)) throw error;
+      this.journalMode = 'DELETE';
+      console.warn('SQLite WAL is unavailable in this runtime; using DELETE journaling explicitly.');
+      this.db.exec('PRAGMA journal_mode=DELETE;');
+    }
+    this.db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
+    this.migrate();
+    this.seed();
+  }
+  migrate() {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS devices (
+        tenant_id TEXT NOT NULL, device_id TEXT NOT NULL, adapter_id TEXT NOT NULL,
+        profile_id TEXT NOT NULL, data TEXT NOT NULL, telemetry TEXT,
+        updated_at TEXT NOT NULL, PRIMARY KEY (tenant_id, device_id)
+      );
+      CREATE TABLE IF NOT EXISTS telemetry (
+        tenant_id TEXT NOT NULL, message_id TEXT NOT NULL, device_id TEXT NOT NULL,
+        sequence INTEGER NOT NULL, payload TEXT NOT NULL, occurred_at TEXT NOT NULL,
+        PRIMARY KEY (tenant_id, message_id)
+      );
+      CREATE INDEX IF NOT EXISTS telemetry_device ON telemetry(tenant_id, device_id, sequence);
+      CREATE TABLE IF NOT EXISTS tasks (
+        tenant_id TEXT NOT NULL, transaction_id TEXT NOT NULL, source TEXT NOT NULL,
+        action TEXT NOT NULL, device_id TEXT NOT NULL, request_hash TEXT NOT NULL,
+        state TEXT NOT NULL, request TEXT NOT NULL, result TEXT, adapter_id TEXT NOT NULL,
+        simulation INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        PRIMARY KEY (tenant_id, source, transaction_id, action)
+      );
+      CREATE INDEX IF NOT EXISTS tasks_tenant ON tasks(tenant_id, created_at DESC);
+      CREATE TABLE IF NOT EXISTS leases (
+        tenant_id TEXT NOT NULL, device_id TEXT NOT NULL, lease_id TEXT NOT NULL,
+        owner TEXT NOT NULL, generation INTEGER NOT NULL, expires_at TEXT NOT NULL,
+        scopes TEXT NOT NULL, state TEXT NOT NULL, updated_at TEXT NOT NULL,
+        PRIMARY KEY (tenant_id, device_id)
+      );
+      CREATE TABLE IF NOT EXISTS audit (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id TEXT NOT NULL,
+        event_type TEXT NOT NULL, entity_id TEXT NOT NULL, transaction_id TEXT,
+        payload TEXT NOT NULL, created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS audit_tenant ON audit(tenant_id, id DESC);
+    `);
+  }
+  seed() {
+    const exists = this.db.prepare('SELECT COUNT(*) AS count FROM devices WHERE tenant_id = ?').get('demo');
+    if (exists.count) return;
+    this.db.exec('BEGIN');
+    try {
+      for (const item of DEMO_DEVICES) {
+        const device = { ...item, tenant_id: 'demo', profile_version: '1.0.0-draft', simulation: true, gate_state: 'OPERATION_READY', data_level: 'L1', health: 'ONLINE', aliases: {}, unsupported: ['真实设备控制（未授权）'] };
+        this.db.prepare('INSERT INTO devices (tenant_id, device_id, adapter_id, profile_id, data, telemetry, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .run('demo', device.device_id, device.adapter_id, device.profile_id, json(device), json({ position: item.position, battery_percent: item.battery_percent, observed_at: nowIso() }), nowIso());
+      }
+      this.db.exec('COMMIT');
+    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+  getDevice(tenant, id) {
+    const row = this.db.prepare('SELECT * FROM devices WHERE tenant_id = ? AND device_id = ?').get(tenant, id);
+    return row ? { ...parseJson(row.data, {}), telemetry: parseJson(row.telemetry, null), updated_at: row.updated_at } : null;
+  }
+  listDevices(tenant) {
+    return this.db.prepare('SELECT * FROM devices WHERE tenant_id = ? ORDER BY device_id').all(tenant)
+      .map((row) => ({ ...parseJson(row.data, {}), telemetry: parseJson(row.telemetry, null), updated_at: row.updated_at }));
+  }
+  registerDevice(tenant, input) {
+    const now = nowIso();
+    const device = { ...input, tenant_id: tenant, simulation: input.simulation !== false, gate_state: input.gate_state || 'TECH_IDENTIFIED', health: input.health || 'ONLINE', data_level: input.data_level || 'L1', aliases: input.aliases || {} };
+    this.db.prepare(`INSERT INTO devices (tenant_id, device_id, adapter_id, profile_id, data, telemetry, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(tenant_id, device_id) DO UPDATE SET
+      adapter_id=excluded.adapter_id, profile_id=excluded.profile_id, data=excluded.data, updated_at=excluded.updated_at`)
+      .run(tenant, device.device_id, device.adapter_id, device.profile_id, json(device), json(input.telemetry || null), now);
+    this.audit(tenant, 'DEVICE_REGISTERED', device.device_id, null, { adapter_id: device.adapter_id, simulation: device.simulation });
+    return this.getDevice(tenant, device.device_id);
+  }
+  recordTelemetry(tenant, input) {
+    const inserted = this.db.prepare('INSERT OR IGNORE INTO telemetry (tenant_id, message_id, device_id, sequence, payload, occurred_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(tenant, input.message_id, input.device_id, input.sequence || 0, json(input.payload), input.occurred_at);
+    if (inserted.changes) {
+      const current = this.getDevice(tenant, input.device_id);
+      if (current) this.db.prepare('UPDATE devices SET telemetry = ?, updated_at = ? WHERE tenant_id = ? AND device_id = ?')
+        .run(json(input.payload), nowIso(), tenant, input.device_id);
+      this.audit(tenant, 'TELEMETRY_ACCEPTED', input.device_id, input.transaction_id || null, { message_id: input.message_id, duplicate: false });
+    }
+    return { duplicate: !inserted.changes, message_id: input.message_id };
+  }
+  findTask(tenant, source, transactionId, action) {
+    const row = this.db.prepare('SELECT * FROM tasks WHERE tenant_id = ? AND source = ? AND transaction_id = ? AND action = ?').get(tenant, source, transactionId, action);
+    return this.task(row);
+  }
+  getTask(tenant, transactionId) {
+    return this.task(this.db.prepare('SELECT * FROM tasks WHERE tenant_id = ? AND transaction_id = ?').get(tenant, transactionId));
+  }
+  task(row) {
+    return row ? { tenant_id: row.tenant_id, transaction_id: row.transaction_id, source: row.source, action: row.action, device_id: row.device_id, request_hash: row.request_hash, state: row.state, request: parseJson(row.request, {}), result: parseJson(row.result, null), adapter_id: row.adapter_id, simulation: !!row.simulation, created_at: row.created_at, updated_at: row.updated_at } : null;
+  }
+  createTask(input) {
+    this.db.prepare(`INSERT INTO tasks (tenant_id, transaction_id, source, action, device_id, request_hash, state, request, result, adapter_id, simulation, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(input.tenant_id, input.transaction_id, input.source, input.action, input.device_id, input.request_hash, input.state, json(input.request), json(input.result || null), input.adapter_id, input.simulation ? 1 : 0, input.created_at, input.created_at);
+    return this.getTask(input.tenant_id, input.transaction_id);
+  }
+  updateTask(tenant, transactionId, state, result) {
+    this.db.prepare('UPDATE tasks SET state = ?, result = ?, updated_at = ? WHERE tenant_id = ? AND transaction_id = ?')
+      .run(state, json(result), nowIso(), tenant, transactionId);
+    return this.getTask(tenant, transactionId);
+  }
+  listTasks(tenant, limit = 100) {
+    return this.db.prepare('SELECT * FROM tasks WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ?').all(tenant, limit).map((row) => this.task(row));
+  }
+  getLatestLease(tenant, deviceId) {
+    const row = this.db.prepare('SELECT * FROM leases WHERE tenant_id = ? AND device_id = ?').get(tenant, deviceId);
+    return row ? { ...row, scopes: parseJson(row.scopes, []) } : null;
+  }
+  getLease(tenant, deviceId) {
+    const row = this.db.prepare('SELECT * FROM leases WHERE tenant_id = ? AND device_id = ? AND state = ?').get(tenant, deviceId, 'ACTIVE');
+    return row ? { ...row, scopes: parseJson(row.scopes, []) } : null;
+  }
+  saveLease(lease) {
+    this.db.prepare(`INSERT INTO leases (tenant_id, device_id, lease_id, owner, generation, expires_at, scopes, state, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?) ON CONFLICT(tenant_id, device_id) DO UPDATE SET
+      lease_id=excluded.lease_id, owner=excluded.owner, generation=excluded.generation, expires_at=excluded.expires_at, scopes=excluded.scopes, state='ACTIVE', updated_at=excluded.updated_at`)
+      .run(lease.tenant_id, lease.device_id, lease.lease_id, lease.owner, lease.generation, lease.expires_at, json(lease.scopes), nowIso());
+    return this.getLease(lease.tenant_id, lease.device_id);
+  }
+  releaseLease(tenant, leaseId, owner = null) {
+    const current = this.db.prepare('SELECT * FROM leases WHERE tenant_id = ? AND lease_id = ? AND state = ?').get(tenant, leaseId, 'ACTIVE');
+    if (!current) return false;
+    if (owner && current.owner !== owner) return false;
+    this.db.prepare('UPDATE leases SET state = ?, updated_at = ? WHERE tenant_id = ? AND lease_id = ?').run('RELEASED', nowIso(), tenant, leaseId);
+    return true;
+  }
+  audit(tenant, eventType, entityId, transactionId, payload) {
+    this.db.prepare('INSERT INTO audit (tenant_id, event_type, entity_id, transaction_id, payload, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(tenant, eventType, entityId, transactionId, json(payload), nowIso());
+  }
+  listAudit(tenant, limit = 100) {
+    return this.db.prepare('SELECT * FROM audit WHERE tenant_id = ? ORDER BY id DESC LIMIT ?').all(tenant, limit)
+      .map((row) => ({ ...row, payload: parseJson(row.payload, {}) }));
+  }
+  close() { this.db.close(); }
+}

@@ -1,58 +1,74 @@
-# ousif-connector-core
+# OUSIF Connector Core
 
-> OUSIF 连接器中台核心：设备接入、协议翻译、消息路由、幂等事务与控制租约。
+> 开放式无人系统接口标准体系的可执行连接器初稿：统一契约、设备注册、遥测、适配器、控制租约、幂等事务与审计。
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-## 关于 OUSIF
+## 当前版本
 
-OUSIF（开放式无人系统接口标准体系）用适配器把厂商私有协议统一翻译为开放标准：设备一次接入、全域互联，平台一次开发、多品牌即插即用。对接成本从 M×N 套降为 M+N。
+`0.7.0-draft.0` 是可运行的工程初稿，不是正式标准发布或生产认证版本。
 
-- GitHub 国际主站：https://github.com/OUSIF-ose
-- Gitee 国内镜像：https://gitee.com/ousif
-- 运行参考站点：https://152.136.39.242/ousif/ （控制台 v0.6.0）
-- 交流与调研演示：http://43.136.64.97/
-
-## 本仓库定位
-
-| 项目 | 内容 |
+| 能力 | 当前状态 |
 |---|---|
-| 层级 | 核心框架 / 连接器中台 |
-| 责任 SIG | Protocol SIG / Adapter SIG |
-| 许可 | Apache-2.0 |
-| 成熟度 | 参考实现可运行；Go 核心与集群化仍在规划 |
+| Node.js 24＋SQLite 单节点服务（WAL／显式 DELETE） | 已实现 |
+| 统一信封字段与时间／过期校验 | 已实现 |
+| 遥测 `message_id` 去重 | 已实现 |
+| 控制租约、持久化代次与旧租约拒绝 | 已实现 |
+| `ACCEPTED` 与终态分离、`UNKNOWN` 对账 | 已实现 |
+| 模拟场景 S1／S2／S3 与完整审计 | 已实现 |
+| DJI、配送工作流、智元任务边界 | 模拟适配器与接口样例 |
+| mTLS/PKI、Sidecar 沙箱、EMQX 集群、万级压测 | 尚未实现，不在本版本声明范围内 |
 
-## 与运行中台的对应关系
+## 快速验证
 
-站点 `https://152.136.39.242/ousif/` 的 v0.6.0 参考实现运行于 Node.js 24 + React + SQLite WAL 单节点，已提供：
+要求 Node.js 24 或更高版本，无第三方运行依赖。
 
-- 四种接入通道：HTTPS JSON、WebSocket JSON、MQTT 5.0 桥、Modbus TCP 只读桥
-- 消息契约：`message_id` 唯一、`boot_id` + 递增 `sequence`、UTC ISO 8601 时间
-- 两阶段回执：`ACCEPTED` → `SUCCEEDED` / `FAILED`；无法确认时记 `UNKNOWN` 并保留资源占用，不自动重发
-- 幂等事务、控制租约代次、独占预留、任务时间窗、告警与审计
-- 适配器目录当前 3 条可用通道（HTTP / WebSocket / MQTT 5.0），2 个待共建方向（DJI Cloud、Unitree）
+```bash
+npm test          # 24 项核心一致性与负向测试
+npm start         # 默认 8080，仅内置通用模拟器
+curl http://localhost:8080/healthz
+```
 
-本仓库是上述能力的开放实现基线；`phase1/` 另附零第三方依赖的 Python 示范代码，`python conformance.py` 与 `python cli.py run` 可做本地一致性自检。
+核心仓库可通过 `OUSIF_ADAPTER_PATHS` 加载相邻适配器仓库的 `src/index.js`。更简单的完整开发入口是在同级目录放置 `ousif-console`、`ousif-adapter-dji`、`ousif-adapter-ugv`、`ousif-adapter-robot`，然后运行：
 
-## 协议口径（V1.0 草案）
+```bash
+cd ../ousif-console
+npm ci
+npm run dev
+```
 
-- 物模型三要素：属性 / 事件 / 服务，能力可自动发现
-- 能力分级 L1–L5：V1.0 实现到 L4，小设备 L1–L2 即可接入，L5 保留等级号
-- 六级 Topic 七通道：遥测 / 指令 / 事件 / 请求 / 状态 / 实时遥控
-- 18 位设备编码：2 位类型 + 4 位厂商 + 12 位序列，厂商 SN 作别名映射
-- 已发布标准：T/SZUIA 090-2025、T/SSCIA 001-2023（第一阶段覆盖低速无人车）；V1.0 在编并内置新老标准桥接
+该命令会启动核心 API 和适配器，并在 `http://localhost:7100/` 提供控制台。控制台包含场景运行、设备注册、样例报文、事务重放、审计搜索和快照导出。
 
-## 成熟度与边界
+## API 与契约
 
-当前为可运行的协议联调底座，不等于全体系认证或生产验收。mTLS/PKI、法定前置与信息域、完整 SOL/MRC、物理交接和高风险场景能力尚未实现；真实设备进场前须完成厂商适配、设备侧本地联锁与现场验证。
+- `GET /healthz`
+- `GET|POST /connector/v1/{tenant}/devices`
+- `POST /connector/v1/{tenant}/telemetry`
+- `GET /connector/v1/{tenant}/adapters`
+- `POST /connector/v1/{tenant}/adapters/{adapter}/ingest`
+- `GET|POST /connector/v1/{tenant}/tasks`
+- `POST /connector/v1/{tenant}/tasks/{transaction}/results`
+- `POST /connector/v1/{tenant}/leases`
+- `DELETE /connector/v1/{tenant}/leases/{lease}`
+- `GET /connector/v1/{tenant}/audit`
+- `POST /connector/v1/{tenant}/scenarios/{S1|S2|S3}/run`
 
-## 参与共建
+机器可读定义见 [`ousif-protocol-spec/openapi.yaml`](https://github.com/OUSIF-ose/ousif-protocol-spec/blob/main/openapi.yaml)、`asyncapi.yaml` 和 `ousif/v1/ousif_v1.proto`。
 
-- CLA/DCO 双轨；代码变更需单测、静态分析与安全扫描，协议变更需附 `ousif-conformance-suite` 用例。
-- 开发者指南与接入工具包：https://github.com/OUSIF-ose/ousif-cli/releases/download/adapter-kit-v0.6.0/ousif-adapter-kit.zip
-- 适配器目录与共建任务：https://152.136.39.242/ousif/#adapters
-- GitHub/Gitee 通过 `.github/workflows/mirror-to-gitee.yml` 对齐。
+## 目录
 
-## 许可
+- `src/contract.js`：信封、枚举、规范化摘要和校验。
+- `src/store.js`：SQLite 持久化、设备、遥测、事务、租约和审计。
+- `src/adapters.js`：适配器 SPI、动态加载和通用模拟器。
+- `src/service.js`：授权边界、幂等、租约、两阶段事务和场景编排。
+- `src/server.js`：HTTP API、安全头、读写分桶限流和静态控制台托管。
+- `test/conformance.test.js`：核心测试与真实缺陷回归。
+- `phase1/`：早期零依赖 Python 模拟器，保留作历史对照；其中的 D0–D3、COMPLETED 等旧口径不是新版契约基线。
 
-Apache-2.0。规范文档见 `ousif-protocol-spec`（CC-BY-4.0）。
+## 安全与证据
+
+默认 `OUSIF_ALLOW_LIVE=false`，真实设备注册被拒绝。`simulation=true` 只表示模拟链运行，不代表厂商兼容。厂商服务受理、模拟执行和真机终态分别记录。公开部署还应设置 `OUSIF_API_KEY`、TLS 和适当访问控制；生产环境需另行完成安全评审与现场验证。
+
+## 部署
+
+Docker 和双环境清单见 [`ousif-manifests`](https://github.com/OUSIF-ose/ousif-manifests)。GitHub 主站为 [OUSIF-ose](https://github.com/OUSIF-ose)，Gitee 国内镜像为 [ousif](https://gitee.com/ousif)。
