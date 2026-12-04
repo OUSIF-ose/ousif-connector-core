@@ -8,7 +8,7 @@
 
 OUSIF 用适配器把厂商私有协议翻译为统一开放标准，让设备一次接入、全域互联，平台一次开发、多品牌即插即用。
 
-- GitHub: https://github.com/OUSIF-ose ｜ Gitee: https://gitee.com/calvinusys
+- GitHub: https://github.com/OUSIF-ose ｜ Gitee: https://gitee.com/ousif
 - 运行参考站点：https://152.136.39.242/ousif/
 - 交流与调研演示：http://43.136.64.97/
 
