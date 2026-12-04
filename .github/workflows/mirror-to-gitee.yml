@@ -20,6 +20,6 @@ jobs:
           set -e
           if [ -z "$GITEE_TOKEN" ]; then echo "GITEE_TOKEN not set, skip"; exit 0; fi
           REPO=${GITHUB_REPOSITORY#*/}
-          git remote add gitee "https://calvinusys:${GITEE_TOKEN}@gitee.com/calvinusys/${REPO}.git"
-          git push gitee --force "HEAD:refs/heads/master"
+          git remote add gitee "https://calvinusys:${GITEE_TOKEN}@gitee.com/ousif/${REPO}.git"
+          git push gitee --force "HEAD:refs/heads/main"
           git push gitee --force --tags
