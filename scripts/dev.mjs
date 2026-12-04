@@ -10,6 +10,7 @@ const adapters = [
   path.join(sibling, 'ousif-adapter-dji/src/index.js'),
   path.join(sibling, 'ousif-adapter-ugv/src/index.js'),
   path.join(sibling, 'ousif-adapter-robot/src/index.js'),
+  path.join(sibling, 'ousif-adapter-robot/src/agibot-d1-ultra.js'),
 ].join(path.delimiter)
 const args = process.argv.slice(2)
 if (!args.includes('--port')) args.push('--port', '7100')

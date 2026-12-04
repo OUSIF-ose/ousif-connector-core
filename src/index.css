@@ -266,3 +266,79 @@ input::placeholder { color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Remote-operation vertical slice: controls stay dense, explicit and keyboard operable. */
+.teleop-lab { gap: 24px; }
+.teleop-device { display: grid; gap: 20px; }
+.teleop-heading, .teleop-title, .session-actions, .guide-actions, .takeover-panel, .takeover-panel > div { display: flex; align-items: center; }
+.teleop-heading { justify-content: space-between; gap: 20px; }
+.teleop-title { gap: 14px; }
+.teleop-title .section-kicker { margin-bottom: 5px; }
+.device-symbol { display: grid; place-items: center; flex: 0 0 auto; width: 46px; height: 46px; color: var(--accent-500); border: 1px solid var(--ink-700); border-radius: 6px; background: var(--accent-950); }
+.teleop-intro { max-width: 78ch; color: var(--text-body); }
+.safety-banner { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; color: var(--amber-500); background: oklch(0.23 0.035 80); border: 1px solid oklch(0.39 0.055 80); border-radius: 5px; }
+.safety-banner svg { flex: 0 0 auto; margin-top: 3px; }
+.safety-banner p { color: var(--text-body); font-size: 0.82rem; }
+.session-strip { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 12px; min-height: 48px; padding: 10px 14px; background: var(--ink-950); border: 1px solid var(--ink-700); border-radius: 5px; font: 0.76rem "Cascadia Code", monospace; }
+.session-strip span { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); }
+.session-strip strong { color: var(--accent-500); }
+.teleop-degraded { padding: 12px 14px; color: oklch(0.83 0.09 25); background: oklch(0.24 0.055 25); border: 1px solid oklch(0.43 0.09 25); border-radius: 5px; }
+.session-actions, .guide-actions { flex-wrap: wrap; gap: 10px; }
+.teleop-control-grid { display: grid; grid-template-columns: minmax(300px, 0.9fr) minmax(260px, 1.1fr); gap: 24px; align-items: center; }
+.direction-pad { display: grid; grid-template-columns: repeat(3, minmax(76px, 1fr)); gap: 8px; max-width: 420px; margin: 0 auto; }
+.direction-pad > button { display: grid; place-items: center; align-content: center; gap: 3px; min-height: 88px; padding: 10px; color: var(--text-strong); background: var(--ink-850); border: 1px solid var(--ink-700); border-radius: 6px; touch-action: none; user-select: none; transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out; }
+.direction-pad > button:hover:not(:disabled), .direction-pad > button:active:not(:disabled) { color: var(--accent-500); background: var(--accent-950); border-color: var(--accent-600); transform: scale(0.97); }
+.direction-pad > button:disabled { opacity: 0.45; }
+.direction-pad > button span { font-size: 0.75rem; }
+.direction-center { display: grid; place-items: center; align-content: center; min-height: 88px; padding: 8px; text-align: center; background: var(--ink-950); border: 1px solid var(--ink-700); border-radius: 6px; }
+.direction-center strong { color: var(--accent-500); }
+.direction-center small { color: var(--text-muted); font-size: 0.66rem; }
+.motion-policy { display: grid; gap: 14px; }
+.motion-policy label { max-width: 260px; }
+.motion-policy dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; margin: 0; }
+.motion-policy dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--ink-800); font-size: 0.78rem; }
+.motion-policy dt { color: var(--text-muted); }
+.motion-policy dd { margin: 0; color: var(--text-strong); font-family: "Cascadia Code", monospace; }
+.software-stop { color: var(--text-strong); background: oklch(0.35 0.08 25); border-color: oklch(0.53 0.12 25); }
+.software-stop:hover { background: oklch(0.42 0.1 25); }
+.motion-policy > p { color: var(--text-muted); font-size: 0.72rem; }
+.guide-status { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 12px 14px; background: var(--ink-950); border: 1px solid var(--ink-700); border-radius: 5px; }
+.guide-status > span { color: var(--text-muted); font-size: 0.78rem; }
+.guide-status strong { color: var(--accent-500); font-family: "Cascadia Code", monospace; }
+.guide-status code { overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.guide-form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.guide-actions [data-slot="button"] { min-width: 126px; }
+.takeover-panel { justify-content: space-between; gap: 20px; padding: 16px; background: var(--ink-850); border: 1px solid var(--ink-700); border-radius: 5px; }
+.takeover-panel > div { gap: 12px; }
+.takeover-panel svg { flex: 0 0 auto; color: var(--accent-500); }
+.takeover-panel strong, .takeover-panel small { display: block; }
+.takeover-panel small { margin-top: 3px; color: var(--text-muted); font-size: 0.72rem; }
+.interface-boundary { display: grid; gap: 5px; color: var(--text-muted); font-size: 0.75rem; }
+.interface-boundary span::before { content: "→ "; color: var(--accent-500); }
+@media (max-width: 1180px) {
+  .teleop-control-grid { grid-template-columns: 1fr; }
+  .direction-pad { max-width: 460px; }
+  .motion-policy { grid-template-columns: 1fr 1fr; align-items: start; }
+  .motion-policy dl { grid-column: 2; grid-row: 1 / span 2; }
+  .motion-policy > p { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .teleop-heading, .takeover-panel { align-items: flex-start; flex-direction: column; }
+  .teleop-heading .simulation-badge { align-self: flex-start; }
+  .teleop-title { align-items: flex-start; }
+  .teleop-title h2 { font-size: 1.45rem; }
+  .session-strip { grid-template-columns: 1fr auto; }
+  .session-strip strong { grid-column: 1 / -1; }
+  .session-actions, .guide-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .session-actions [data-slot="button"], .guide-actions [data-slot="button"] { width: 100%; min-width: 0; }
+  .direction-pad { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .direction-pad > button, .direction-center { min-height: 76px; }
+  .motion-policy { grid-template-columns: 1fr; }
+  .motion-policy dl { grid-column: 1; grid-row: auto; }
+  .motion-policy > p { grid-column: 1; }
+  .motion-policy label { max-width: none; }
+  .guide-status { grid-template-columns: 1fr auto; }
+  .guide-status code { grid-column: 1 / -1; text-align: left; white-space: normal; }
+  .guide-form { grid-template-columns: 1fr; }
+  .takeover-panel [data-slot="button"] { width: 100%; }
+}

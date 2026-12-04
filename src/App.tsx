@@ -3,18 +3,20 @@ import type { FormEvent } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
   Activity, BookOpen, Box, CheckCircle2, ChevronRight, CircleDot, ClipboardList,
-  Code2, Cpu, Download, ExternalLink, FileJson, GitBranch, History, LayoutDashboard,
+  Code2, Cpu, Download, ExternalLink, FileJson, Gamepad2, GitBranch, History, LayoutDashboard,
   Loader2, MapPin, Network, Play, RefreshCw, Search, Server, ShieldCheck, X,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { api, post } from './api'
+import TeleopLab from './TeleopLab'
 import type { AdapterManifest, AuditItem, DashboardData, Device, Task } from './types'
 
 const NAV: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'overview', label: '运行总览', icon: LayoutDashboard },
   { id: 'devices', label: '设备与接入', icon: Server },
   { id: 'adapters', label: '适配器中心', icon: Network },
+  { id: 'teleop', label: '远遥示范', icon: Gamepad2 },
   { id: 'tasks', label: '指令工作台', icon: ClipboardList },
   { id: 'audit', label: '事件与审计', icon: History },
   { id: 'contracts', label: '契约与共建', icon: BookOpen },
@@ -25,7 +27,7 @@ const SCENES = [
   { id: 'S3', title: '文旅服务', subtitle: '导览任务＋园区巡查', action: 'guide.start / inspection.start' },
 ]
 const VIEW_TITLE: Record<string, string> = {
-  overview: '运行总览', devices: '设备与接入', adapters: '适配器中心', tasks: '指令工作台', audit: '事件与审计', contracts: '契约与共建',
+  overview: '运行总览', devices: '设备与接入', adapters: '适配器中心', teleop: '远遥示范', tasks: '指令工作台', audit: '事件与审计', contracts: '契约与共建',
 }
 
 function makeId() {
@@ -92,6 +94,7 @@ export default function App() {
       'dji-cloud': { device_id: 'sim-dji-m30-01', topic: 'thing/product/SIM-M30/osd', message: { bid: makeId(), tid: makeId(), data: { latitude: 22.5431, longitude: 114.0579, height: 0, battery: { capacity_percent: 92 }, flight_mode: 0 } } },
       'meituan-delivery': { device_id: 'sim-meituan-delivery-01', message: { order_ref: 'DEMO-ORDER-001', segment_id: 'SEGMENT-UAV-001', state: 'HANDOFF_PREPARED', occurred_at: new Date().toISOString(), handoff: { handoff_id: 'DEMO-HANDOFF-001', from_device_id: 'sim-meituan-delivery-01', to_device_id: 'sim-ugv-01', phase: 'PREPARE', evidence_ref: 'simulation-only' } } },
       'agibot-aimrt': { device_id: 'sim-agibot-x2-01', message: { interface: 'ousif.robot.task.v1', task_id: `DEMO-GUIDE-${Date.now()}`, state: 'RUNNING', progress: 0.25, diagnostics: { source: 'simulator', local_safety: 'not-connected' } } },
+      'agibot-d1-ultra': { device_id: 'sim-agibot-d1-ultra-01', message: { interface: 'ousif.d1.state.v1', observed_at: new Date().toISOString(), source: 'highlevel', state: { battery_percent: 90, sdk_control_active: false, rpy: [0, 0, 0], quaternion: [0, 0, 0, 1] } } },
       'ousif-simulator': { device_id: 'sim-ugv-01', message: { data: { battery_percent: 80, health: 'ONLINE' } } },
     }
     setBusy(adapterId)
@@ -194,7 +197,9 @@ export default function App() {
 
           {view === 'adapters' && <div className="view-stack"><section className="section-intro"><p className="section-kicker">ADAPTER SPI</p><h2>适配器不是名称映射，而是证据边界</h2><p>每个适配器声明协议、版本、支持动作、不支持能力和验证来源。点击“载入样例”可实际调用解析接口并生成审计记录。</p></section><div className="adapter-grid">{data.adapters.map((adapter) => <article className="adapter-card" key={adapter.id}><div className="adapter-top"><span className="adapter-icon"><Network size={20} /></span><Badge variant="outline" className={adapter.live ? 'live' : 'simulation-badge'}>{adapter.live ? '真实接入' : '模拟演示'}</Badge></div><h3>{adapter.name}</h3><p className="adapter-vendor">{adapter.vendor} · {adapter.protocol}</p><dl><div><dt>适配器 ID</dt><dd><code>{adapter.id}</code></dd></div><div><dt>版本</dt><dd>{adapter.version}</dd></div><div><dt>状态</dt><dd>{adapter.status}</dd></div></dl><div className="tags">{adapter.capabilities.map((item) => <span key={item}>{item}</span>)}</div>{adapter.unsupported && <p className="unsupported"><strong>不包含：</strong>{adapter.unsupported.join('、')}</p>}<Button variant="outline" onClick={() => void runFixture(adapter.id)} disabled={!!busy}>{busy === adapter.id ? <Loader2 className="spin" /> : <FileJson />}载入样例报文</Button></article>)}</div></div>}
 
-          {view === 'tasks' && <div className="view-stack"><div className="task-layout"><section className="panel command-panel"><div className="panel-head"><div><p className="section-kicker">COMMAND CONSOLE</p><h2>指令事务验证</h2></div><Code2 size={20} /></div><form onSubmit={(event) => void dispatchTask(event)}><label>目标设备<select value={deviceId} onChange={(event) => setDeviceId(event.target.value)}>{data.devices.map((device) => <option key={device.device_id} value={device.device_id}>{device.name} / {device.device_id}</option>)}</select></label><label>标准动作<select value={action} onChange={(event) => setAction(event.target.value)}>{['status.query', 'patrol.start', 'inspection.start', 'delivery.start', 'guide.start', 'safety.stop'].map((item) => <option key={item}>{item}</option>)}</select></label><label>事务 ID（留空自动生成）<input value={transactionId} onChange={(event) => setTransactionId(event.target.value)} placeholder="重复使用同一 ID 可验证幂等" /></label><label>载荷 JSON<textarea rows={7} value={payloadText} onChange={(event) => setPayloadText(event.target.value)} spellCheck={false} /></label><p className="form-note">控制动作将先获取 120 秒模拟租约；安全停止不依赖普通控制租约。真实设备不会收到任何消息。</p><Button type="submit" disabled={!!busy} className="primary-action">{busy === 'task' ? <Loader2 className="spin" /> : <Play />}提交模拟事务</Button></form></section><section className="panel contract-note"><ShieldCheck size={22} /><h3>两阶段回执</h3><div><strong>ACCEPTED</strong><span>适配器已受理，不代表完成</span></div><div><strong>SUCCEEDED / FAILED</strong><span>独立结果消息确认终态</span></div><div><strong>UNKNOWN</strong><span>保留资源占用并对账，不盲目重试</span></div></section></div><section className="panel table-panel"><div className="panel-head"><h2>事务账本</h2><Badge variant="outline">{data.tasks.length} 条</Badge></div><TaskTable tasks={data.tasks} /></section></div>}
+          {view === 'teleop' && <TeleopLab onFeedback={feedback} onError={setError} />}
+
+          {view === 'tasks' && <div className="view-stack"><div className="task-layout"><section className="panel command-panel"><div className="panel-head"><div><p className="section-kicker">COMMAND CONSOLE</p><h2>指令事务验证</h2></div><Code2 size={20} /></div><form onSubmit={(event) => void dispatchTask(event)}><label>目标设备<select value={deviceId} onChange={(event) => setDeviceId(event.target.value)}>{data.devices.map((device) => <option key={device.device_id} value={device.device_id}>{device.name} / {device.device_id}</option>)}</select></label><label>标准动作<select value={action} onChange={(event) => setAction(event.target.value)}>{['status.query', 'patrol.start', 'inspection.start', 'delivery.start', 'guide.start', 'guide.pause', 'guide.resume', 'guide.stop', 'speech.play', 'robot.stand', 'robot.lie', 'robot.stop', 'safety.stop'].map((item) => <option key={item}>{item}</option>)}</select></label><label>事务 ID（留空自动生成）<input value={transactionId} onChange={(event) => setTransactionId(event.target.value)} placeholder="重复使用同一 ID 可验证幂等" /></label><label>载荷 JSON<textarea rows={7} value={payloadText} onChange={(event) => setPayloadText(event.target.value)} spellCheck={false} /></label><p className="form-note">控制动作将先获取 120 秒模拟租约；安全停止不依赖普通控制租约。真实设备不会收到任何消息。</p><Button type="submit" disabled={!!busy} className="primary-action">{busy === 'task' ? <Loader2 className="spin" /> : <Play />}提交模拟事务</Button></form></section><section className="panel contract-note"><ShieldCheck size={22} /><h3>两阶段回执</h3><div><strong>ACCEPTED</strong><span>适配器已受理，不代表完成</span></div><div><strong>SUCCEEDED / FAILED</strong><span>独立结果消息确认终态</span></div><div><strong>UNKNOWN</strong><span>保留资源占用并对账，不盲目重试</span></div></section></div><section className="panel table-panel"><div className="panel-head"><h2>事务账本</h2><Badge variant="outline">{data.tasks.length} 条</Badge></div><TaskTable tasks={data.tasks} /></section></div>}
 
           {view === 'audit' && <section className="panel"><div className="panel-head"><div><p className="section-kicker">AUDIT TRAIL</p><h2>事件与证据链</h2><p>注册、遥测、租约、受理和结果分别留痕，不使用后补日志掩盖链路缺口。</p></div><label className="search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索事件、设备或事务" /></label></div>{filteredAudit.length ? <div className="audit-list">{filteredAudit.map((item) => <article key={item.id}><span className="audit-dot" /><div><strong>{item.event_type}</strong><p>{item.entity_id}{item.transaction_id ? ` · ${item.transaction_id}` : ''}</p><code>{JSON.stringify(item.payload)}</code></div><time>{formatTime(item.created_at)}</time></article>)}</div> : <Empty>没有符合搜索条件的审计记录</Empty>}</section>}
 
