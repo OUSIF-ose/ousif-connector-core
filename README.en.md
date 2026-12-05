@@ -24,6 +24,18 @@
 | DJI, delivery workflow and AgiBot D1/X2 boundaries | Simulated adapters and interface examples |
 | mTLS/PKI, sidecar sandbox, EMQX cluster and 10k-device load testing | Not implemented and not claimed in this version |
 
+## Blueprint target architecture
+
+The revised blueprint defines the connector platform as the executable carrier of the OUSIF protocol system, not as the “unified whole” itself. The target architecture includes:
+
+- Four engineering layers—protocol adaptation, data mapping, command middleware and service interfaces—and three foundations: the instruction pool, function pool and coordination center.
+- Three planes: business orchestration, device control and independent safety. Central-cloud, regional and edge deployment tiers support disconnected autonomy and recovery reconciliation.
+- Capability clusters comprise commands, attributes and events. Capability Level 1–3, data-protection L0–L3 and conformance-certification L1–L4 are declared separately.
+- The target southbound topic is `ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}`, with the protocol version carried by `spec_version`. The existing `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` is only an explicit migration input; control messages must not be dual-written.
+- The 18-character 2 + 4 + 12 code is a candidate internal key subject to standards-meeting consensus. It does not replace statutory product identifiers, real-name registration numbers or vendor serial numbers.
+
+The blueprint v1.0 Go core, eight built-in adapters, 10k-device concurrency, 99.9% availability and associated P99 metrics remain targets, not acceptance results for this `0.7.0-draft.2`. D1 / X2 / S4 are confirmed simulated engineering enhancements; S4 does not replace the blueprint's S3-01 formation-performance standards scenario. See `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md` for the full alignment record.
+
 ## Quick verification
 
 Node.js 24 or later is required. There are no third-party runtime dependencies.
