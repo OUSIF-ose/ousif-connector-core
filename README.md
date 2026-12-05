@@ -61,7 +61,7 @@ VITE_BASE=/ousif-lab/ npm run build
 
 > English companion for international contributors. The Chinese text above is the working source of truth; this section is maintained in sync with it.
 
-**Scope:** OUSIF Console: React + TypeScript control console for the connector platform, used for simulation integration, onboarding review and demos.
+**Scope:** OUSIF Console: React + TypeScript control console for the connector platform, used for simulated integration testing, integration review and demos.
 
 **Features:** runtime overview with real API metrics; S1–S4 scenario demos; S4 dual-robot coordination (X2 conductor, D1 performer, simulated exploration, virtual fence, five cue groups, 18 transactions); device profiles and simulated registration; adapter center; D1 Ultra teleoperation demo (20 Hz heartbeat, press-to-move / release-to-zero, software stop); X2 low-frequency remote guidance; command workbench; event and audit search; contract and snapshot export.
 **Local development:** Node.js 24+. With `ousif-connector-core` and adapter repositories side by side, `npm ci && npm run dev` starts API, adapters and Vite at `http://localhost:7100/`. Quality gates: `npm run lint`, `npm run build`, `npm audit`.
