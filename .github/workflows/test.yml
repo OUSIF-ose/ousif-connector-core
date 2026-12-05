@@ -35,6 +35,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Run core and adapter integration tests
+      - name: Run core, adapter integration and bilingual tests
         working-directory: core
         run: npm test

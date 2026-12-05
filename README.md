@@ -32,7 +32,7 @@ npm start         # 默认 8080，仅内置通用模拟器
 curl http://localhost:8080/healthz
 ```
 
-核心仓库可通过 `OUSIF_ADAPTER_PATHS` 加载相邻适配器仓库。更简单的完整开发入口是在同级目录放置 `ousif-console`、`ousif-adapter-dji`、`ousif-adapter-ugv`、`ousif-adapter-robot`，然后运行：
+同一 `npm test` 命令也会检查本中英文 README。核心仓库可通过 `OUSIF_ADAPTER_PATHS` 加载相邻适配器仓库。更简单的完整开发入口是在同级目录放置 `ousif-console`、`ousif-adapter-dji`、`ousif-adapter-ugv`、`ousif-adapter-robot`，然后运行：
 
 ```bash
 cd ../ousif-console
@@ -69,10 +69,13 @@ npm run dev
 - `src/store.js`：SQLite／JSON 快照、设备、遥测、事务、租约和审计。
 - `src/adapters.js`：适配器 SPI、动态加载和通用模拟器。
 - `src/teleop.js`：内存远遥会话、心跳续租、动作审计和超时扫尾。
+- `src/circus.js`：X2／D1 模拟连接、虚拟作业围栏和马戏表演 cue 编排。
 - `src/service.js`：授权边界、幂等、租约、两阶段事务和场景编排。
 - `src/server.js`：HTTP API、安全头、普通请求与远遥心跳分桶限流和静态控制台托管。
+- `scripts/check-bilingual.mjs`：本中英文 README 的双向链接、标识符和安全语义检查。
 - `test/conformance.test.js`：核心测试与真实缺陷回归。
 - `test/teleop.test.js`：远遥门禁、序列、限速、停止、超时和审计测试。
+- `test/circus.test.js`：模拟连接、围栏前置和 cue 顺序测试。
 - `test/examples.test.js`：D1／X2 示例客户端通过真实 HTTP API 的端到端测试。
 - `test/snapshot.test.js`：快照恢复、损坏快照拒绝与重启持久化。
 - `phase1/`：早期零依赖 Python 模拟器，保留作历史对照；其中的 D0–D3、COMPLETED 等旧口径不是新版契约基线。
@@ -90,19 +93,6 @@ D1 远遥会话只保存在内存中，心跳不写审计；创建、离散动�
 Docker 和双环境清单见 [`ousif-manifests`](https://github.com/OUSIF-ose/ousif-manifests)。D1 与 X2 部署门禁见 `ousif-docs` 中两份设备部署指南。GitHub 主站为 [OUSIF-ose](https://github.com/OUSIF-ose)，Gitee 国内镜像为 [ousif](https://gitee.com/ousif)。
 
 <!-- OUSIF-ENGLISH-SECTION -->
-## English
+## Full English version
 
-> English companion for international contributors. The Chinese text above is the working source of truth; this section is maintained in sync with it.
-
-**Scope:** Executable OUSIF connector, version 0.7.0-draft.2 (engineering draft, not a released standard or certified production build).
-
-**What it does:** Node.js 24 + SQLite (or explicit JSON snapshot) single-node service implementing a unified envelope, device registry, telemetry with `message_id` de-duplication, control leases with generation checks, idempotent two-phase transactions with `ACCEPTED`/`SUCCEEDED`/`FAILED`/`UNKNOWN`, in-memory teleoperation sessions with 20 Hz heartbeat, audit trail, and S1–S4 simulation scenarios including D1/X2 dual-robot coordination.
-**Quick start:** `npm test` (37 tests), `npm start` (port 8080), `curl http://localhost:8080/healthz`. For the full stack, place the console and adapter repositories side by side and run `npm ci && npm run dev` in `ousif-console`.
-**API:** REST endpoints under `/connector/v1/{tenant}/...` for devices, telemetry, adapters, tasks, leases, teleop sessions, audit and scenario runs. Machine-readable contracts live in `ousif-protocol-spec` (`openapi.yaml`, `asyncapi.yaml`, protobuf).
-**Boundaries:** `OUSIF_ALLOW_LIVE=false` by default; JSON snapshots are for simulation only. mTLS/PKI, sidecar sandbox, EMQX cluster and 10k-device load tests are not implemented in this draft.
-
-**Contributing:** Issues and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/OUSIF-ose/.github/blob/main/CONTRIBUTING.md) and [ousif-docs/COMMUNITY.md](https://github.com/OUSIF-ose/ousif-docs/blob/main/COMMUNITY.md). Please label evidence as *implemented*, *simulated*, *pending integration* or *planned*; never present plans or simulations as certified results.
-
-**License:** Apache-2.0.
-
-**Mirrors:** [GitHub OUSIF-ose](https://github.com/OUSIF-ose) (international primary) | [Gitee ousif](https://gitee.com/ousif) (China mirror).
+[Read the complete English translation](README.en.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.

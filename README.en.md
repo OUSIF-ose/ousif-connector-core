@@ -1,0 +1,95 @@
+# OUSIF Connector Core
+
+> An executable OUSIF connector draft: unified contracts, device registry, telemetry, adapters, control leases, idempotent transactions, controlled teleoperation sessions and audit.
+>
+> This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
+
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+
+## Current version
+
+`0.7.0-draft.2` is a runnable engineering draft, not a formal standards release or a certified production version.
+
+| Capability | Current status |
+|---|---|
+| Single-node Node.js 24 + SQLite / explicit JSON snapshot service | Implemented; snapshot mode is for simulated integration only |
+| Unified envelope fields and time/expiry validation | Implemented |
+| Telemetry de-duplication with `message_id` | Implemented |
+| Control leases, persistent generations and stale-lease rejection | Implemented |
+| Separation of `ACCEPTED` from terminal states and reconciliation of `UNKNOWN` | Implemented |
+| D1 in-memory teleoperation sessions, 20 Hz heartbeat, strictly increasing sequences and zero speed on timeout | Simulated implementation; sessions become invalid after a process restart |
+| Lingxi X2 guide start/pause/resume/stop and narration scheduling | Low-frequency task interface and simulated adapter |
+| S1/S2/S3 scenarios with complete audit | Implemented |
+| S4 circus: X2 conductor, D1 performer, virtual fence and five linked cue groups | Simulated implementation with 18 transactions; jumps and backflips are not claimed as live-device capabilities |
+| DJI, delivery workflow and AgiBot D1/X2 boundaries | Simulated adapters and interface examples |
+| mTLS/PKI, sidecar sandbox, EMQX cluster and 10k-device load testing | Not implemented and not claimed in this version |
+
+## Quick verification
+
+Node.js 24 or later is required. There are no third-party runtime dependencies.
+
+```bash
+npm test          # 37 core, teleop, S4, negative, snapshot-recovery and example end-to-end tests
+npm start         # port 8080 by default; built-in generic simulator only
+curl http://localhost:8080/healthz
+```
+
+The same `npm test` command also validates this Chinese-English README pair. The core can load adjacent adapter repositories through `OUSIF_ADAPTER_PATHS`. For the simplest full development setup, place `ousif-console`, `ousif-adapter-dji`, `ousif-adapter-ugv` and `ousif-adapter-robot` beside this repository, then run:
+
+```bash
+cd ../ousif-console
+npm ci
+npm run dev
+```
+
+This starts the core API and adapters and serves the console at `http://localhost:7100/`. The console includes scenario execution, device registration, sample messages, D1 teleoperation, X2 remote guidance, transaction replay, audit search and snapshot export.
+
+## API and contracts
+
+- `GET /healthz`
+- `GET|POST /connector/v1/{tenant}/devices`
+- `POST /connector/v1/{tenant}/telemetry`
+- `GET /connector/v1/{tenant}/adapters`
+- `POST /connector/v1/{tenant}/adapters/{adapter}/ingest`
+- `GET|POST /connector/v1/{tenant}/tasks`
+- `POST /connector/v1/{tenant}/tasks/{transaction}/results`
+- `POST /connector/v1/{tenant}/leases`
+- `DELETE /connector/v1/{tenant}/leases/{lease}`
+- `POST /connector/v1/{tenant}/teleop/sessions`
+- `POST /connector/v1/{tenant}/teleop/sessions/{session}/heartbeat`
+- `POST /connector/v1/{tenant}/teleop/sessions/{session}/action`
+- `POST /connector/v1/{tenant}/teleop/sessions/{session}/stop`
+- `DELETE /connector/v1/{tenant}/teleop/sessions/{session}`
+- `GET /connector/v1/{tenant}/audit`
+- `POST /connector/v1/{tenant}/scenarios/{S1|S2|S3|S4}/run`
+
+Machine-readable definitions are available in [`ousif-protocol-spec/openapi.yaml`](https://github.com/OUSIF-ose/ousif-protocol-spec/blob/main/openapi.yaml), `asyncapi.yaml` and `ousif/v1/ousif_v1.proto`.
+
+## Directory guide
+
+- `src/contract.js`: envelope, enumerations, canonical digests and validation.
+- `src/store.js`: SQLite / JSON snapshots, devices, telemetry, transactions, leases and audit.
+- `src/adapters.js`: adapter SPI, dynamic loading and generic simulator.
+- `src/teleop.js`: in-memory teleoperation sessions, heartbeat lease renewal, action auditing and timeout cleanup.
+- `src/circus.js`: simulated X2/D1 connections, virtual work zones and linked circus cues.
+- `src/service.js`: authorization boundaries, idempotency, leases, two-phase transactions and scenario orchestration.
+- `src/server.js`: HTTP API, security headers, separate rate-limit buckets for ordinary requests and teleoperation heartbeats, and static console hosting.
+- `scripts/check-bilingual.mjs`: reciprocal-link, identifier and safety-semantics checks for this Chinese-English pair.
+- `test/conformance.test.js`: core tests and regressions for real defects.
+- `test/teleop.test.js`: teleoperation admission, sequencing, speed limits, stopping, timeouts and audit tests.
+- `test/circus.test.js`: simulated connections, work-zone requirements and cue ordering.
+- `test/examples.test.js`: end-to-end tests of the D1/X2 example clients through the real HTTP API.
+- `test/snapshot.test.js`: snapshot recovery, corrupted-snapshot rejection and restart persistence.
+- `phase1/`: legacy zero-dependency Python simulator retained for comparison; its D0–D3, COMPLETED and other legacy semantics are not the current contract baseline.
+
+## Safety and evidence
+
+`OUSIF_ALLOW_LIVE=false` by default, so real-device registration and real teleoperation are rejected. `simulation=true` only indicates execution through a simulated chain and does not imply vendor compatibility. Vendor-service acceptance, simulated execution and live-device terminal states are recorded separately. Public deployments should also configure `OUSIF_API_KEY`, TLS and appropriate access control; production use requires an independent security review and on-site validation.
+
+D1 teleoperation sessions exist only in memory and heartbeats are not audited. Creation, discrete actions, software stops, timeouts and releases are audited. Ordinary writes use `OUSIF_RATE_LIMIT`; the 20 Hz heartbeat uses the independent `OUSIF_TELEOP_RATE_LIMIT` (default 1800 requests per minute). The teleoperation interface is not a hardware emergency stop. Live deployment requires an independent on-device watchdog and on-site takeover.
+
+`OUSIF_STORAGE_MODE=json-snapshot` supports simulated integration when file-backed SQLite is unavailable and exposes `storage_mode` through `/healthz`. JSON snapshots are not a production database and provide no multi-replica consistency, disaster recovery or high-concurrency transaction guarantee. Production versions should migrate to a validated production store.
+
+## Deployment
+
+See [`ousif-manifests`](https://github.com/OUSIF-ose/ousif-manifests) for Docker and dual-environment deployment. See the two device deployment guides in `ousif-docs` for the D1 and X2 admission gates. Primary site: [OUSIF-ose on GitHub](https://github.com/OUSIF-ose); domestic mirror: [ousif on Gitee](https://gitee.com/ousif).
