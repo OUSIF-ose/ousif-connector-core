@@ -6,6 +6,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { api, post } from './api'
+import CircusPanel from './CircusPanel'
 import type { Task } from './types'
 
 const D1_DEVICE = 'sim-agibot-d1-ultra-01'
@@ -298,5 +299,5 @@ function X2Panel({ onFeedback, onError }: Props) {
 }
 
 export default function TeleopLab(props: Props) {
-  return <div className="view-stack teleop-lab"><section className="section-intro"><p className="section-kicker">SIMULATED REMOTE OPERATION · LOCAL SAFETY FIRST</p><h2>两类本体，两条明确的接口路线</h2><p>D1 Ultra 使用 HighLevel 边缘代理与短时心跳；灵犀 X2 使用低频 RPC 导览控制台。所有按钮只操作 OUSIF 模拟服务，厂商方法和实机证据均需后续评审。</p></section><D1Panel {...props} /><X2Panel {...props} /></div>
+  return <div className="view-stack teleop-lab"><section className="section-intro"><p className="section-kicker">SIMULATED REMOTE OPERATION · LOCAL SAFETY FIRST</p><h2>两类本体，两条明确的接口路线</h2><p>D1 Ultra 使用 HighLevel 边缘代理与短时心跳；灵犀 X2 使用低频 RPC 导览控制台。所有按钮只操作 OUSIF 模拟服务，厂商方法和实机证据均需后续评审。</p></section><CircusPanel {...props} /><D1Panel {...props} /><X2Panel {...props} /></div>
 }

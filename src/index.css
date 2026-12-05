@@ -119,7 +119,7 @@ h3 { font-size: 1.05rem; }
 .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 20px; }
 .panel-head p:not(.section-kicker) { max-width: 72ch; margin-top: 6px; color: var(--text-muted); font-size: 0.86rem; }
 .label { color: var(--text-muted); font-size: 0.75rem; }
-.scene-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.scene-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .scene-tab { min-height: 78px; padding: 12px 14px; color: var(--text-muted); background: var(--ink-850); border: 1px solid var(--ink-700); border-radius: 5px; text-align: left; transition: border-color 180ms ease-out, transform 180ms ease-out; }
 .scene-tab:hover { transform: translateY(-2px); border-color: var(--accent-600); }
 .scene-tab strong, .scene-tab span { display: block; }
@@ -341,4 +341,77 @@ input::placeholder { color: var(--text-muted); }
   .guide-status code { grid-column: 1 / -1; text-align: left; white-space: normal; }
   .guide-form { grid-template-columns: 1fr; }
   .takeover-panel [data-slot="button"] { width: 100%; }
+}
+
+/* S4 circus: sourced device portraits and an auditable simulated program. */
+.circus-panel { display: grid; gap: 24px; padding: clamp(24px, 3vw, 36px); background: var(--ink-900); border: 1px solid var(--ink-700); border-radius: 8px; }
+.circus-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.circus-head > div { max-width: 78ch; }
+.circus-head p:not(.section-kicker) { margin-top: 12px; color: var(--text-body); }
+.circus-head > .simulation-badge { flex: 0 0 auto; }
+.circus-safety { display: flex; align-items: flex-start; gap: 12px; padding: 13px 16px; color: var(--amber-500); background: oklch(0.23 0.035 80); border: 1px solid oklch(0.39 0.055 80); border-radius: 5px; }
+.circus-safety svg { flex: 0 0 auto; margin-top: 3px; }
+.circus-safety p { color: var(--text-body); font-size: 0.82rem; }
+.circus-devices { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.circus-device { min-width: 0; margin: 0; overflow: hidden; background: var(--ink-950); border: 1px solid var(--ink-700); border-radius: 6px; }
+.circus-photo { height: 250px; overflow: hidden; background: oklch(0.96 0.012 90); border-bottom: 1px solid var(--ink-700); }
+.circus-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.circus-device.d1 .circus-photo img { object-fit: cover; }
+.circus-device figcaption { display: grid; gap: 9px; padding: 16px 18px; }
+.circus-device-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.circus-device-title > span { min-width: 0; }
+.circus-device-title small, .circus-device-title strong { display: block; }
+.circus-device-title small { margin-bottom: 3px; color: var(--accent-500); font: 0.64rem "Cascadia Code", monospace; letter-spacing: 0.06em; }
+.circus-device-title strong { font-size: 1.05rem; }
+.circus-device figcaption > p { color: var(--text-muted); font-size: 0.78rem; }
+.circus-device figcaption > code { font-size: 0.7rem; }
+.image-credit { color: var(--text-muted); font-size: 0.68rem; }
+.circus-command { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 18px 20px; background: var(--accent-950); border: 1px solid var(--ink-700); border-radius: 6px; }
+.circus-command > div { min-width: 0; }
+.circus-command strong, .circus-command small { display: block; }
+.circus-command strong { margin: 3px 0; font-size: 0.9rem; }
+.circus-command small { color: var(--text-muted); font-size: 0.72rem; }
+.circus-command [data-slot="button"] { flex: 0 0 auto; }
+.cue-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.cue-strip > span { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 9px 12px; color: var(--text-strong); background: var(--ink-850); border: 1px solid var(--ink-700); border-radius: 5px; font-size: 0.78rem; }
+.cue-strip small { color: var(--accent-500); font-family: "Cascadia Code", monospace; }
+.circus-result { display: grid; gap: 20px; padding-top: 20px; border-top: 1px solid var(--ink-700); }
+.circus-evidence { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.circus-evidence > div { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.circus-evidence svg { flex: 0 0 auto; margin-top: 2px; color: var(--accent-500); }
+.circus-evidence strong, .circus-evidence small { display: block; }
+.circus-evidence strong { font-size: 0.82rem; word-break: break-word; }
+.circus-evidence small { margin-top: 3px; color: var(--text-muted); font-size: 0.68rem; }
+.program-layout { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 28px; }
+.program-timeline { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.program-timeline li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; padding: 11px 12px; border-bottom: 1px solid var(--ink-800); transition: background-color 180ms ease-out, opacity 180ms ease-out; opacity: 0.65; }
+.program-timeline li.active { background: var(--accent-950); opacity: 1; }
+.program-timeline li.sequenced { opacity: 1; }
+.program-timeline li > span { display: grid; place-items: center; align-self: start; width: 26px; height: 26px; color: var(--accent-500); border: 1px solid var(--ink-700); border-radius: 50%; font: 0.68rem "Cascadia Code", monospace; }
+.program-timeline strong { font-size: 0.82rem; }
+.program-timeline p { color: var(--text-body); font-size: 0.72rem; }
+.program-timeline small { color: var(--text-muted); font: 0.64rem "Cascadia Code", monospace; }
+.cue-ledger .panel-head { align-items: center; margin-bottom: 8px; }
+.cue-ledger article { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--ink-800); }
+.cue-ledger article > span { color: var(--accent-500); font: 0.76rem "Cascadia Code", monospace; }
+.cue-ledger article strong, .cue-ledger article code { display: inline-block; margin-right: 10px; }
+.cue-ledger article p { color: var(--text-body); font-size: 0.76rem; }
+.cue-ledger article small { color: var(--text-muted); font-size: 0.68rem; }
+.cue-ledger > .form-note { margin-top: 14px; }
+@media (max-width: 1180px) {
+  .circus-evidence { grid-template-columns: 1fr; }
+  .program-layout { grid-template-columns: 1fr; }
+  .cue-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .circus-head, .circus-command { align-items: stretch; flex-direction: column; }
+  .circus-head > .simulation-badge { align-self: flex-start; }
+  .circus-devices { grid-template-columns: 1fr; }
+  .circus-photo { height: 220px; }
+  .circus-device.x2 .circus-photo img { object-fit: contain; }
+  .circus-device-title { align-items: flex-start; }
+  .circus-command [data-slot="button"] { width: 100%; }
+  .cue-strip { grid-template-columns: 1fr 1fr; }
+  .circus-evidence { gap: 12px; }
+  .circus-panel { gap: 20px; }
 }
