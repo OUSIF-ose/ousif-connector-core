@@ -95,3 +95,21 @@ print(hub.audit_log()[-1])
 - [参考实现目录](phase1/README.md)
 - [协议规范](https://github.com/OUSIF-ose/ousif-protocol-spec) · [一致性测试套件](https://github.com/OUSIF-ose/ousif-conformance-suite)
 - 许可：代码 Apache-2.0；文档与标准文本 CC-BY-4.0
+
+<!-- OUSIF-ENGLISH-SECTION -->
+## English
+
+> English companion for international contributors. The Chinese text above is the working source of truth; this section is maintained in sync with it.
+
+**Scope:** Overview of the OUSIF calling libraries (Phase 1): reference clients and their non-production boundary.
+
+**Purpose:** the Phase 1 libraries show how clients call the connector through the common envelope, device identity, telemetry, command receipts, leases and audit interfaces.
+**Reference code:** zero-dependency Python examples under `ousif-connector-core/phase1`; run `python conformance.py` and `python cli.py run` for a local self-check.
+**Contract:** telemetry fields `message_id`, `boot_id`, increasing `sequence`, UTC ISO 8601; commands use `ACCEPTED` plus explicit terminal states and lease generations.
+**Boundary:** these libraries are reference/demo code; production SDKs, authentication hardening and cluster deployment are separate deliverables with their own evidence.
+
+**Contributing:** Issues and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/OUSIF-ose/.github/blob/main/CONTRIBUTING.md) and [ousif-docs/COMMUNITY.md](https://github.com/OUSIF-ose/ousif-docs/blob/main/COMMUNITY.md). Please label evidence as *implemented*, *simulated*, *pending integration* or *planned*; never present plans or simulations as certified results.
+
+**License:** Apache-2.0.
+
+**Mirrors:** [GitHub OUSIF-ose](https://github.com/OUSIF-ose) (international primary) | [Gitee ousif](https://gitee.com/ousif) (China mirror).
