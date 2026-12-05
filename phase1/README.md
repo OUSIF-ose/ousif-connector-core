@@ -5,7 +5,7 @@
 本目录是 OUSIF「接口标准体系 + 连接器中台 + 开源社区」三位一体框架的**可执行参考实现**，按《OUSIF开发集》D1–D12 收敛为可运行最小集。代码使用 Python 3.10+ 标准库，无需硬件即可跑通四大示范场景。
 
 - 国际主站：https://github.com/OUSIF-ose
-- 国内镜像：https://gitee.com/calvinusys
+- 国内镜像：https://gitee.com/ousif
 - 许可：代码 Apache-2.0；文档与标准文本 CC-BY-4.0
 
 ## 快速开始
