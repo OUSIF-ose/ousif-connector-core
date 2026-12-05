@@ -2,7 +2,7 @@
 
 > OUSIF 连接器初稿的本地、腾讯轻量云和群晖 NAS 容器化部署基线。
 
-当前版本 `0.7.0-draft.2` 提供单节点联调环境：Node.js 24＋预构建 React 控制台，包含 D1 Ultra 模拟远遥和灵犀 X2 模拟远程导览。云端与 NAS 默认使用“内存 SQL＋JSON 快照”，并在 `/healthz` 返回 `storage_mode=json-snapshot`；本地可使用 SQLite WAL。快照模式仅用于模拟联调，不提供生产级事务、并发写入或高可用保证。Kubernetes、EMQX、PostgreSQL、Sidecar 沙箱、多副本与万级压测是后续迁移目标，不属于当前已验收能力。
+当前版本 `0.7.0-draft.2` 提供单节点联调环境：Node.js 24＋预构建 React 控制台，包含 D1 Ultra 模拟远遥、灵犀 X2 模拟远程导览和 S4 双机马戏表演。云端与 NAS 默认使用“内存 SQL＋JSON 快照”，并在 `/healthz` 返回 `storage_mode=json-snapshot`；本地可使用 SQLite WAL。快照模式仅用于模拟联调，不提供生产级事务、并发写入或高可用保证。Kubernetes、EMQX、PostgreSQL、Sidecar 沙箱、多副本与万级压测是后续迁移目标，不属于当前已验收能力。
 
 ## 目录约定
 
@@ -78,19 +78,6 @@ curl --fail http://127.0.0.1:18080/connector/v1/demo/adapters
 许可：Apache-2.0。GitHub：[OUSIF-ose](https://github.com/OUSIF-ose)；Gitee：[ousif](https://gitee.com/ousif)。
 
 <!-- OUSIF-ENGLISH-SECTION -->
-## English
+## Full English version
 
-> English companion for international contributors. The Chinese text above is the working source of truth; this section is maintained in sync with it.
-
-**Scope:** Container deployment baselines for the OUSIF connector draft: local, Tencent Cloud Lighthouse and Synology NAS.
-
-**Current stack:** `0.7.0-draft.2` single-node integration environment with Node.js 24 + prebuilt React console, simulated D1 Ultra teleoperation and X2 remote guidance. Cloud/NAS use in-memory SQL + JSON snapshots (`storage_mode=json-snapshot`); local SQLite WAL is available. Snapshot mode is for simulation only.
-**Layout:** `ousif-connector-core`, `ousif-console`, `ousif-adapter-dji`, `ousif-adapter-ugv`, `ousif-adapter-robot` and `ousif-manifests` must share a parent directory. Build the console with `npm ci && npm run build` on the dev machine; target hosts need only Docker.
-**Start:** `bash build-local.sh && docker compose -f compose.dev.yml up -d --build`. The script smoke-tests packaged adapters and requires `agibot-d1-ultra.js` to be present in the image.
-**Limits:** ordinary writes use `OUSIF_RATE_LIMIT`; 20 Hz teleop heartbeats use a separate `OUSIF_TELEOP_RATE_LIMIT` (default 1800/min) to avoid false 429s. Default bind is loopback `127.0.0.1:18080`; public exposure requires TLS, access control and a security review. Kubernetes/EMQX/PostgreSQL/HA and 10k load tests are future targets.
-
-**Contributing:** Issues and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/OUSIF-ose/.github/blob/main/CONTRIBUTING.md) and [ousif-docs/COMMUNITY.md](https://github.com/OUSIF-ose/ousif-docs/blob/main/COMMUNITY.md). Please label evidence as *implemented*, *simulated*, *pending integration* or *planned*; never present plans or simulations as certified results.
-
-**License:** Apache-2.0.
-
-**Mirrors:** [GitHub OUSIF-ose](https://github.com/OUSIF-ose) (international primary) | [Gitee ousif](https://gitee.com/ousif) (China mirror).
+[Read the complete English translation](README.en.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
