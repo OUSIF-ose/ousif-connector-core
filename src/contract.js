@@ -6,7 +6,7 @@ export const TASK_STATES = Object.freeze([
 ]);
 export const TERMINAL_STATES = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED', 'ABORTED', 'EXPIRED']);
 export const DATA_LEVELS = new Set(['L0', 'L1', 'L2', 'L3']);
-export const ACTIONS = new Set(['status.query', 'patrol.start', 'inspection.start', 'delivery.start', 'guide.start', 'guide.pause', 'guide.resume', 'guide.stop', 'speech.play', 'robot.stand', 'robot.lie', 'robot.stop', 'safety.stop']);
+export const ACTIONS = new Set(['status.query', 'patrol.start', 'inspection.start', 'scene.inspect', 'delivery.start', 'guide.start', 'guide.pause', 'guide.resume', 'guide.stop', 'speech.play', 'pose.perform', 'zone.set', 'performance.jump', 'performance.backflip', 'performance.forward', 'performance.backward', 'performance.circle', 'robot.stand', 'robot.lie', 'robot.stop', 'safety.stop']);
 
 export class HttpError extends Error {
   constructor(status, code, message, details = undefined) {

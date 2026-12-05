@@ -6,7 +6,7 @@
 
 ## 当前版本
 
-`0.7.0-draft.1` 是可运行的工程初稿，不是正式标准发布或生产认证版本。
+`0.7.0-draft.2` 是可运行的工程初稿，不是正式标准发布或生产认证版本。
 
 | 能力 | 当前状态 |
 |---|---|
@@ -18,6 +18,7 @@
 | D1 内存远遥会话、20 Hz 心跳、严格递增序列、超时零速度 | 模拟实现；进程重启使会话失效 |
 | 灵犀 X2 导览开始／暂停／继续／停止与讲解调度 | 低频任务接口与模拟适配器 |
 | 模拟场景 S1／S2／S3 与完整审计 | 已实现 |
+| S4 马戏表演：X2 指挥、D1 表演、虚拟围栏与 5 组联动 cue | 模拟实现；18 项事务，跳跃／后空翻不声明实机能力 |
 | DJI、配送工作流、智元 D1／X2 边界 | 模拟适配器与接口样例 |
 | mTLS/PKI、Sidecar 沙箱、EMQX 集群、万级压测 | 尚未实现，不在本版本声明范围内 |
 
@@ -26,7 +27,7 @@
 要求 Node.js 24 或更高版本，无第三方运行依赖。
 
 ```bash
-npm test          # 35 项核心、远遥、负向、快照恢复与示例端到端测试
+npm test          # 37 项核心、远遥、S4 协同、负向、快照恢复与示例端到端测试
 npm start         # 默认 8080，仅内置通用模拟器
 curl http://localhost:8080/healthz
 ```
@@ -58,7 +59,7 @@ npm run dev
 - `POST /connector/v1/{tenant}/teleop/sessions/{session}/stop`
 - `DELETE /connector/v1/{tenant}/teleop/sessions/{session}`
 - `GET /connector/v1/{tenant}/audit`
-- `POST /connector/v1/{tenant}/scenarios/{S1|S2|S3}/run`
+- `POST /connector/v1/{tenant}/scenarios/{S1|S2|S3|S4}/run`
 
 机器可读定义见 [`ousif-protocol-spec/openapi.yaml`](https://github.com/OUSIF-ose/ousif-protocol-spec/blob/main/openapi.yaml)、`asyncapi.yaml` 和 `ousif/v1/ousif_v1.proto`。
 

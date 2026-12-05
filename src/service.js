@@ -3,8 +3,9 @@ import {
   HttpError, makeEnvelope, newId, nowIso, parseTime, TERMINAL_STATES, uuid,
 } from './contract.js';
 import { TeleopManager } from './teleop.js';
+import { runCircusScenario } from './circus.js';
 
-const CONTROL_ACTIONS = new Set(['patrol.start', 'inspection.start', 'delivery.start', 'guide.start', 'guide.pause', 'guide.resume', 'guide.stop', 'speech.play', 'robot.stand', 'robot.lie', 'robot.stop', 'safety.stop']);
+const CONTROL_ACTIONS = new Set(['patrol.start', 'inspection.start', 'scene.inspect', 'delivery.start', 'guide.start', 'guide.pause', 'guide.resume', 'guide.stop', 'speech.play', 'pose.perform', 'zone.set', 'performance.jump', 'performance.backflip', 'performance.forward', 'performance.backward', 'performance.circle', 'robot.stand', 'robot.lie', 'robot.stop', 'safety.stop']);
 const VALID_RESULT_STATES = new Set(['RUNNING', 'PAUSED', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'ABORTED', 'EXPIRED', 'UNKNOWN']);
 
 export class ConnectorService {
@@ -24,7 +25,7 @@ export class ConnectorService {
     const devices = this.store.listDevices(tenant);
     const tasks = this.store.listTasks(tenant, 1000);
     return {
-      name: 'OUSIF 连接器中台初稿', version: '0.7.0-draft.1', runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
+      name: 'OUSIF 连接器中台初稿', version: '0.7.0-draft.2', runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
       workspace: tenant, environment: process.env.NODE_ENV || 'development', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true',
       repository: 'https://github.com/OUSIF-ose', mirror: 'https://gitee.com/ousif',
       contract: { spec_version: '1.0', envelope: 'GEN-MSG-001', idempotency: 'GEN-MSG-002', lease: 'GEN-CTL-001' },
@@ -163,13 +164,14 @@ export class ConnectorService {
     return updated;
   }
   async runScenario(tenant, scene) {
+    if (scene === 'S4') return runCircusScenario(this, tenant);
     const scenes = {
       S1: { name: '城市巡防：空中巡查＋地面核查', steps: [['sim-dji-m30-01', 'patrol.start', { zone: 'demo-zone-a' }], ['sim-ugv-01', 'inspection.start', { zone: 'demo-zone-a' }]] },
       S2: { name: '物流配送：运输段＋交接记录', steps: [['sim-meituan-delivery-01', 'delivery.start', { order_ref: 'DEMO-ORDER-001' }], ['sim-ugv-01', 'delivery.start', { handoff_ref: 'DEMO-HANDOFF-001' }]] },
       S3: { name: '文旅服务：导览＋区域巡查', steps: [['sim-agibot-x2-01', 'guide.start', { route: 'demo-guide' }], ['sim-ugv-01', 'inspection.start', { zone: 'demo-mall' }]] },
     };
     const selected = scenes[scene];
-    if (!selected) throw new HttpError(400, 'UNKNOWN_SCENE', '场景必须为 S1、S2 或 S3');
+    if (!selected) throw new HttpError(400, 'UNKNOWN_SCENE', '场景必须为 S1、S2、S3 或 S4');
     const tasks = [];
     for (const [deviceId, action, payload] of selected.steps) {
       const lease = this.acquireLease(tenant, { device_id: deviceId, owner: 'scenario-demo', ttl_seconds: 120 });
