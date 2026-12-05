@@ -88,3 +88,21 @@ D1 远遥会话只保存在内存中，心跳不写审计；创建、离散动�
 ## 部署
 
 Docker 和双环境清单见 [`ousif-manifests`](https://github.com/OUSIF-ose/ousif-manifests)。D1 与 X2 部署门禁见 `ousif-docs` 中两份设备部署指南。GitHub 主站为 [OUSIF-ose](https://github.com/OUSIF-ose)，Gitee 国内镜像为 [ousif](https://gitee.com/ousif)。
+
+<!-- OUSIF-ENGLISH-SECTION -->
+## English
+
+> English companion for international contributors. The Chinese text above is the working source of truth; this section is maintained in sync with it.
+
+**Scope:** Executable OUSIF connector, version 0.7.0-draft.2 (engineering draft, not a released standard or certified production build).
+
+**What it does:** Node.js 24 + SQLite (or explicit JSON snapshot) single-node service implementing a unified envelope, device registry, telemetry with `message_id` de-duplication, control leases with generation checks, idempotent two-phase transactions with `ACCEPTED`/`SUCCEEDED`/`FAILED`/`UNKNOWN`, in-memory teleoperation sessions with 20 Hz heartbeat, audit trail, and S1–S4 simulation scenarios including D1/X2 dual-robot coordination.
+**Quick start:** `npm test` (37 tests), `npm start` (port 8080), `curl http://localhost:8080/healthz`. For the full stack, place the console and adapter repositories side by side and run `npm ci && npm run dev` in `ousif-console`.
+**API:** REST endpoints under `/connector/v1/{tenant}/...` for devices, telemetry, adapters, tasks, leases, teleop sessions, audit and scenario runs. Machine-readable contracts live in `ousif-protocol-spec` (`openapi.yaml`, `asyncapi.yaml`, protobuf).
+**Boundaries:** `OUSIF_ALLOW_LIVE=false` by default; JSON snapshots are for simulation only. mTLS/PKI, sidecar sandbox, EMQX cluster and 10k-device load tests are not implemented in this draft.
+
+**Contributing:** Issues and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/OUSIF-ose/.github/blob/main/CONTRIBUTING.md) and [ousif-docs/COMMUNITY.md](https://github.com/OUSIF-ose/ousif-docs/blob/main/COMMUNITY.md). Please label evidence as *implemented*, *simulated*, *pending integration* or *planned*; never present plans or simulations as certified results.
+
+**License:** Apache-2.0.
+
+**Mirrors:** [GitHub OUSIF-ose](https://github.com/OUSIF-ose) (international primary) | [Gitee ousif](https://gitee.com/ousif) (China mirror).
