@@ -4,7 +4,7 @@
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
 
-Version `0.7.0-draft.4` provides a single-node integration environment with Node.js 24 and a prebuilt React console, including simulated D1 Ultra teleoperation, Lingxi X2 remote guidance and the S4 dual-robot circus. Cloud and NAS deployments default to in-memory SQL with JSON snapshots and report `storage_mode=json-snapshot` through `/healthz`; local SQLite WAL is available. Snapshot mode is for simulated integration only and provides no production-grade transactions, concurrent writes or high availability. Kubernetes, EMQX, PostgreSQL, sidecar sandboxes, multiple replicas and 10k-device load testing are future migration goals, not accepted capabilities in this version.
+Version `0.7.0-draft.5` provides a single-node integration environment with Node.js 24 and a prebuilt React console, including simulated D1 Ultra teleoperation, Lingxi X2 remote guidance and the S4 dual-robot circus. Cloud and NAS deployments default to in-memory SQL with JSON snapshots and report `storage_mode=json-snapshot` through `/healthz`; local SQLite WAL is available. Snapshot mode is for simulated integration only and provides no production-grade transactions, concurrent writes or high availability. Kubernetes, EMQX, PostgreSQL, sidecar sandboxes, multiple replicas and 10k-device load testing are future migration goals, not accepted capabilities in this version.
 
 ## Repository layout
 
@@ -66,14 +66,16 @@ Then use the existing LAN entry point. Expose it only on trusted LANs; public ex
 curl --fail http://127.0.0.1:18080/healthz
 curl --fail http://127.0.0.1:18080/connector/v1/demo/system
 curl --fail http://127.0.0.1:18080/connector/v1/demo/adapters
+curl --fail http://127.0.0.1:18080/connector/v1/demo/onboarding/catalog
 ```
 
-Verify version `0.7.0-draft.4`, and confirm that `agibot-d1-ultra` and `agibot-aimrt` are loaded with `live=false`. In the console, run one D1 session through create/stand/stop/release and one X2 guide flow, then inspect the audit trail.
+Verify version `0.7.0-draft.5`, confirm that `agibot-d1-ultra` and `agibot-aimrt` are loaded with `live=false`, and check that the onboarding catalog contains nine device classes and the Profile version. In the console, run the six-step onboarding and integration flow, one D1 session through create/stand/stop/release and one X2 guide flow, then inspect audit entries and downloaded evidence.
 
-Before upgrading, back up the volume mapped to `/app/data` and the current Nginx configuration. Build and health-check the new version before switching the proxy. For rollback, restore the previous image `ousif-connector:0.7.0-draft.3` and its configuration. Never overwrite another environment with a force push or an unverified image.
+Before upgrading, back up the volume mapped to `/app/data` and the current Nginx configuration. Build and health-check the new version before switching the proxy. For rollback, restore the previous image `ousif-connector:0.7.0-draft.4` and its configuration. Never overwrite another environment with a force push or an unverified image.
 
 ## Device-specific guides
 
+- `ousif-docs/DEVICE_PROFILE_ONBOARDING.en.md`: CR-014 common Profile, device self-checks, dynamic parameters, visual integration and the six-stage live-device lifecycle.
 - `ousif-docs/D1_ULTRA_TELEOP_DEPLOYMENT.en.md`: HighLevel boundary, heartbeat, cloud/NAS deployment, live-device gates and recovery.
 - `ousif-docs/X2_REMOTE_GUIDE_DEPLOYMENT.en.md`: low-frequency RPC, guide/narration, cloud/NAS deployment, takeover and rollback.
 

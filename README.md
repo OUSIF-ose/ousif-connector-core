@@ -2,7 +2,7 @@
 
 > OUSIF 连接器初稿的本地、腾讯轻量云和群晖 NAS 容器化部署基线。
 
-当前版本 `0.7.0-draft.4` 提供单节点联调环境：Node.js 24＋预构建 React 控制台，包含 D1 Ultra 模拟远遥、灵犀 X2 模拟远程导览和 S4 双机马戏表演。云端与 NAS 默认使用“内存 SQL＋JSON 快照”，并在 `/healthz` 返回 `storage_mode=json-snapshot`；本地可使用 SQLite WAL。快照模式仅用于模拟联调，不提供生产级事务、并发写入或高可用保证。Kubernetes、EMQX、PostgreSQL、Sidecar 沙箱、多副本与万级压测是后续迁移目标，不属于当前已验收能力。
+当前版本 `0.7.0-draft.5` 提供单节点联调环境：Node.js 24＋预构建 React 控制台，包含 D1 Ultra 模拟远遥、灵犀 X2 模拟远程导览和 S4 双机马戏表演。云端与 NAS 默认使用“内存 SQL＋JSON 快照”，并在 `/healthz` 返回 `storage_mode=json-snapshot`；本地可使用 SQLite WAL。快照模式仅用于模拟联调，不提供生产级事务、并发写入或高可用保证。Kubernetes、EMQX、PostgreSQL、Sidecar 沙箱、多副本与万级压测是后续迁移目标，不属于当前已验收能力。
 
 ## 目录约定
 
@@ -64,14 +64,16 @@ OUSIF_TELEOP_RATE_LIMIT=1800
 curl --fail http://127.0.0.1:18080/healthz
 curl --fail http://127.0.0.1:18080/connector/v1/demo/system
 curl --fail http://127.0.0.1:18080/connector/v1/demo/adapters
+curl --fail http://127.0.0.1:18080/connector/v1/demo/onboarding/catalog
 ```
 
-确认版本为 `0.7.0-draft.4`，`agibot-d1-ultra` 和 `agibot-aimrt` 均已加载且 `live=false`。在控制台实际执行一次 D1 建会话／站立／停止／释放和 X2 导览流程，再检查审计。
+确认版本为 `0.7.0-draft.5`，`agibot-d1-ultra` 和 `agibot-aimrt` 均已加载且 `live=false`，接入目录包含九类设备与 Profile 版本。在控制台实际执行一次“接入与联调”六步流程、D1 建会话／站立／停止／释放和 X2 导览流程，再检查审计与下载证据。
 
-升级前备份 `/app/data` 对应卷和现有 Nginx 配置。新版本先构建、通过健康检查，再切换代理；回滚时恢复上一镜像 `ousif-connector:0.7.0-draft.3` 与配置。不得用强制推送或未验证镜像覆盖另一环境。
+升级前备份 `/app/data` 对应卷和现有 Nginx 配置。新版本先构建、通过健康检查，再切换代理；回滚时恢复上一镜像 `ousif-connector:0.7.0-draft.4` 与配置。不得用强制推送或未验证镜像覆盖另一环境。
 
 ## 设备专项指南
 
+- `ousif-docs/DEVICE_PROFILE_ONBOARDING.md`：CR-014 通用 Profile、设备自检、动态参数、可视化联调和实机六环节。
 - `ousif-docs/D1_ULTRA_TELEOP_DEPLOYMENT.md`：HighLevel 边界、心跳、云端／NAS、实机门禁和恢复。
 - `ousif-docs/X2_REMOTE_GUIDE_DEPLOYMENT.md`：低频 RPC、导览／讲解、云端／NAS、接管和回滚。
 
