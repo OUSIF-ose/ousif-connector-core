@@ -25,7 +25,7 @@ export class ConnectorService {
     const devices = this.store.listDevices(tenant);
     const tasks = this.store.listTasks(tenant, 1000);
     return {
-      name: 'OUSIF 连接器中台初稿', version: '0.7.0-draft.2', runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
+      name: 'OUSIF 连接器中台初稿', version: '0.7.0-draft.3', runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
       workspace: tenant, environment: process.env.NODE_ENV || 'development', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true',
       repository: 'https://github.com/OUSIF-ose', mirror: 'https://gitee.com/ousif',
       contract: { spec_version: '1.0', envelope: 'GEN-MSG-001', idempotency: 'GEN-MSG-002', lease: 'GEN-CTL-001' },

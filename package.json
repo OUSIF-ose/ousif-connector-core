@@ -1,10 +1,12 @@
 {
   "name": "@ousif/connector-core",
-  "version": "0.7.0-draft.2",
+  "version": "0.7.0-draft.3",
   "private": true,
   "type": "module",
   "description": "OUSIF connector middleware reference implementation: contracts, adapters, leases, tasks and audit.",
-  "engines": { "node": ">=24.0.0" },
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",

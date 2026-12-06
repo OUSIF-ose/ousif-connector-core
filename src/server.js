@@ -112,7 +112,7 @@ async function handle(req, res) {
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   rateLimit(req);
   const pathname = new URL(req.url, 'http://localhost').pathname.replace(/\/$/, '') || '/';
-  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: '0.7.0-draft.2', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode, storage_mode: store.storageMode }); return; }
+  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: '0.7.0-draft.3', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode, storage_mode: store.storageMode }); return; }
   if (!pathname.startsWith('/connector/v1/')) {
     if (serveStatic(req, res)) return;
     throw new HttpError(404, 'NOT_FOUND', '资源不存在');
