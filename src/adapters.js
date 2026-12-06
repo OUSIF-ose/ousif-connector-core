@@ -1,14 +1,14 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { HttpError } from './contract.js';
+import { ACTIONS, HttpError } from './contract.js';
 
 export class SimulatorAdapter {
   constructor(manifest = {}) {
     this.manifest = {
       id: 'ousif-simulator', name: 'OUSIF 设备模拟器', vendor: 'OUSIF', protocol: 'HTTPS / JSON',
-      version: '0.7.0-draft.4', status: 'simulation', live: false,
+      version: '0.7.0-draft.5', status: 'simulation', live: false,
       capabilities: ['遥测', '两阶段回执', '控制租约', '异常注入'],
-      actions: ['status.query', 'patrol.start', 'inspection.start', 'delivery.start', 'guide.start', 'safety.stop'],
+      actions: [...ACTIONS],
       ...manifest,
     };
     this.connected = false;

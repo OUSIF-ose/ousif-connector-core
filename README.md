@@ -6,7 +6,7 @@
 
 ## 当前版本
 
-`0.7.0-draft.4` 是可运行的工程初稿，不是正式标准发布或生产认证版本。
+`0.7.0-draft.5` 是可运行的工程初稿，不是正式标准发布或生产认证版本。
 
 | 能力 | 当前状态 |
 |---|---|
@@ -32,16 +32,24 @@
 - 南向目标 Topic 为 `ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}`，协议版本由 `spec_version` 表达；既有 `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` 仅作显式迁移输入，控制消息不双写。
 - 18 位“2＋4＋12”编码是待标准会议共识的候选内部主键，不替代法定产品识别码、实名登记号或厂商 SN。
 
-蓝本 v1.0 的 Go 核心、8 款内置适配器、万级并发、99.9% 可用性和相关 P99 指标仍是目标，不是本 `0.7.0-draft.4` 的验收结果。D1／X2／S4 是已确认的模拟工程增强；S4 不替代蓝本 S3-01 编队表演标准场景。完整对照见 `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md`。
+蓝本 v1.0 的 Go 核心、8 款内置适配器、万级并发、99.9% 可用性和相关 P99 指标仍是目标，不是本 `0.7.0-draft.5` 的验收结果。D1／X2／S4 是已确认的模拟工程增强；S4 不替代蓝本 S3-01 编队表演标准场景。完整对照见 `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md`。
 
 CR-012 评审包已提供版本化映射、5 份完整报文、23 个规范场景和无 I/O 参考映射器。`src/topic-migration.js` 只生成只读或控制预演结果，禁止发布和双写，不改变当前在线路由。详见 `ousif-docs/CR-012_TOPIC_MIGRATION.md`。
+
+## CR-014 通用设备 Profile 与接入联调
+
+- `src/device-profile.js` 提供 UAV、UGV、ROBOT_DOG、ROBOT、SERVICE_ROBOT、USV、UUV、INDOOR_ROBOT、INFRA 九类目录、动态参数校验、Profile 生成和 SHA-256 内容摘要；推荐设备路径为 `/etc/ousif/device-profile.json`。
+- `src/onboarding.js` 提供租户自定义类型、Profile 会话、线上／离线自检、失败阻断、模拟适配器连通和 S1–S4 角色协同证据。Profile 和摘要不是签名或授权，真实可信状态不由设备自填；公开模拟实现固定标记 `SIMULATED_UNTRUSTED`。
+- 新增 `GET /onboarding/catalog`、`POST /onboarding/device-types`、`GET|POST /onboarding/sessions` 及会话下的 `self-check`、`connectivity`、`scenario-check`；均位于 `/connector/v1/{tenant}/` 前缀下。
+- 自定义类型仅绑定通用模拟适配器，拒绝 password、token、secret、private key 等凭据字段；类型和接入会话可在 SQLite／JSON 快照中恢复。
+- 标准字段、Schema 和完整实机流程见 `ousif-docs/DEVICE_PROFILE_ONBOARDING.md`；`test/onboarding.test.js` 新增 9 项测试。
 
 ## 快速验证
 
 要求 Node.js 24 或更高版本，无第三方运行依赖。
 
 ```bash
-npm test          # 59 项核心、CR-012、远遥、S4、负向、快照恢复与示例端到端测试
+npm test          # 68 项核心、CR-012／CR-014、远遥、S4、负向、快照恢复与示例端到端测试
 npm start         # 默认 8080，仅内置通用模拟器
 curl http://localhost:8080/healthz
 ```

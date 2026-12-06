@@ -80,6 +80,15 @@ export class Store {
         scopes TEXT NOT NULL, state TEXT NOT NULL, updated_at TEXT NOT NULL,
         PRIMARY KEY (tenant_id, device_id)
       );
+      CREATE TABLE IF NOT EXISTS device_types (
+        tenant_id TEXT NOT NULL, type_id TEXT NOT NULL, data TEXT NOT NULL,
+        updated_at TEXT NOT NULL, PRIMARY KEY (tenant_id, type_id)
+      );
+      CREATE TABLE IF NOT EXISTS onboarding_sessions (
+        tenant_id TEXT NOT NULL, session_id TEXT NOT NULL, data TEXT NOT NULL,
+        updated_at TEXT NOT NULL, PRIMARY KEY (tenant_id, session_id)
+      );
+      CREATE INDEX IF NOT EXISTS onboarding_tenant ON onboarding_sessions(tenant_id, updated_at DESC);
       CREATE TABLE IF NOT EXISTS audit (
         id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id TEXT NOT NULL,
         event_type TEXT NOT NULL, entity_id TEXT NOT NULL, transaction_id TEXT,
@@ -116,6 +125,38 @@ export class Store {
       .run(tenant, device.device_id, device.adapter_id, device.profile_id, json(device), json(input.telemetry || null), now);
     this.audit(tenant, 'DEVICE_REGISTERED', device.device_id, null, { adapter_id: device.adapter_id, simulation: device.simulation });
     return this.getDevice(tenant, device.device_id);
+  }
+  getDeviceType(tenant, id) {
+    const row = this.db.prepare('SELECT * FROM device_types WHERE tenant_id = ? AND type_id = ?').get(tenant, id);
+    return row ? parseJson(row.data, null) : null;
+  }
+  listDeviceTypes(tenant) {
+    return this.db.prepare('SELECT * FROM device_types WHERE tenant_id = ? ORDER BY type_id').all(tenant)
+      .map((row) => parseJson(row.data, null)).filter(Boolean);
+  }
+  saveDeviceType(tenant, type) {
+    const now = nowIso();
+    this.db.prepare(`INSERT INTO device_types (tenant_id, type_id, data, updated_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT(tenant_id, type_id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at`)
+      .run(tenant, type.type_id, json(type), now);
+    this.persist();
+    return this.getDeviceType(tenant, type.type_id);
+  }
+  getOnboarding(tenant, id) {
+    const row = this.db.prepare('SELECT * FROM onboarding_sessions WHERE tenant_id = ? AND session_id = ?').get(tenant, id);
+    return row ? parseJson(row.data, null) : null;
+  }
+  listOnboarding(tenant) {
+    return this.db.prepare('SELECT * FROM onboarding_sessions WHERE tenant_id = ? ORDER BY updated_at DESC LIMIT 100').all(tenant)
+      .map((row) => parseJson(row.data, null)).filter(Boolean);
+  }
+  saveOnboarding(tenant, session) {
+    const now = nowIso();
+    this.db.prepare(`INSERT INTO onboarding_sessions (tenant_id, session_id, data, updated_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT(tenant_id, session_id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at`)
+      .run(tenant, session.session_id, json(session), now);
+    this.persist();
+    return this.getOnboarding(tenant, session.session_id);
   }
   recordTelemetry(tenant, input) {
     const inserted = this.db.prepare('INSERT OR IGNORE INTO telemetry (tenant_id, message_id, device_id, sequence, payload, occurred_at) VALUES (?, ?, ?, ?, ?, ?)')
@@ -186,7 +227,7 @@ export class Store {
   persist() {
     if (this.storageMode !== 'json-snapshot' || !this.snapshotFile) return;
     const tables = {};
-    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'audit']) {
+    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'device_types', 'onboarding_sessions', 'audit']) {
       tables[table] = this.db.prepare(`SELECT * FROM ${table}`).all();
     }
     const temporary = `${this.snapshotFile}.tmp`;
@@ -197,7 +238,7 @@ export class Store {
     if (!this.snapshotFile || !fs.existsSync(this.snapshotFile)) return;
     const snapshot = JSON.parse(fs.readFileSync(this.snapshotFile, 'utf8'));
     if (snapshot.version !== 1 || !snapshot.tables) throw new Error('Invalid OUSIF JSON snapshot');
-    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'audit']) {
+    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'device_types', 'onboarding_sessions', 'audit']) {
       for (const row of snapshot.tables[table] || []) {
         const columns = Object.keys(row);
         const placeholders = columns.map(() => '?').join(', ');

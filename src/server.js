@@ -112,7 +112,7 @@ async function handle(req, res) {
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   rateLimit(req);
   const pathname = new URL(req.url, 'http://localhost').pathname.replace(/\/$/, '') || '/';
-  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: '0.7.0-draft.4', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode, storage_mode: store.storageMode }); return; }
+  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: '0.7.0-draft.5', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode, storage_mode: store.storageMode }); return; }
   if (!pathname.startsWith('/connector/v1/')) {
     if (serveStatic(req, res)) return;
     throw new HttpError(404, 'NOT_FOUND', '资源不存在');
@@ -136,6 +136,14 @@ async function handle(req, res) {
     ['POST', '/connector/v1/:tenant/teleop/sessions/:session/stop', ({ tenant, session }, input) => service.stopTeleopSession(tenant, session, input)],
     ['DELETE', '/connector/v1/:tenant/teleop/sessions/:session', ({ tenant, session }) => service.endTeleopSession(tenant, session)],
     ['GET', '/connector/v1/:tenant/audit', ({ tenant }) => service.audit(tenant)],
+    ['GET', '/connector/v1/:tenant/onboarding/catalog', ({ tenant }) => service.onboardingCatalog(tenant)],
+    ['POST', '/connector/v1/:tenant/onboarding/device-types', ({ tenant }, input) => service.createDeviceType(tenant, input)],
+    ['GET', '/connector/v1/:tenant/onboarding/sessions', ({ tenant }) => service.listOnboarding(tenant)],
+    ['POST', '/connector/v1/:tenant/onboarding/sessions', ({ tenant }, input) => service.createOnboarding(tenant, input)],
+    ['GET', '/connector/v1/:tenant/onboarding/sessions/:session', ({ tenant, session }) => service.getOnboarding(tenant, session)],
+    ['POST', '/connector/v1/:tenant/onboarding/sessions/:session/self-check', ({ tenant, session }, input) => service.selfCheckOnboarding(tenant, session, input)],
+    ['POST', '/connector/v1/:tenant/onboarding/sessions/:session/connectivity', ({ tenant, session }) => service.connectOnboarding(tenant, session)],
+    ['POST', '/connector/v1/:tenant/onboarding/sessions/:session/scenario-check', ({ tenant, session }, input) => service.scenarioCheckOnboarding(tenant, session, input)],
     ['POST', '/connector/v1/:tenant/scenarios/:scene/run', ({ tenant, scene }) => service.runScenario(tenant, scene)],
   ];
   for (const [method, pattern, handler] of routes) {

@@ -8,7 +8,7 @@
 
 ## Current version
 
-`0.7.0-draft.4` is a runnable engineering draft, not a formal standards release or a certified production version.
+`0.7.0-draft.5` is a runnable engineering draft, not a formal standards release or a certified production version.
 
 | Capability | Current status |
 |---|---|
@@ -34,16 +34,24 @@ The revised blueprint defines the connector platform as the executable carrier o
 - The target southbound topic is `ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}`, with the protocol version carried by `spec_version`. The existing `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` is only an explicit migration input; control messages must not be dual-written.
 - The 18-character 2 + 4 + 12 code is a candidate internal key subject to standards-meeting consensus. It does not replace statutory product identifiers, real-name registration numbers or vendor serial numbers.
 
-The blueprint v1.0 Go core, eight built-in adapters, 10k-device concurrency, 99.9% availability and associated P99 metrics remain targets, not acceptance results for this `0.7.0-draft.4`. D1 / X2 / S4 are confirmed simulated engineering enhancements; S4 does not replace the blueprint's S3-01 formation-performance standards scenario. See `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md` for the full alignment record.
+The blueprint v1.0 Go core, eight built-in adapters, 10k-device concurrency, 99.9% availability and associated P99 metrics remain targets, not acceptance results for this `0.7.0-draft.5`. D1 / X2 / S4 are confirmed simulated engineering enhancements; S4 does not replace the blueprint's S3-01 formation-performance standards scenario. See `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md` for the full alignment record.
 
 The CR-012 review package provides versioned mappings, five complete messages, 23 normative cases and an I/O-free reference mapper. `src/topic-migration.js` produces only read-only or control-preview results, prohibits publication and dual writes, and does not change current online routing. See `ousif-docs/CR-012_TOPIC_MIGRATION.md`.
+
+## CR-014 common Device Profile and onboarding integration
+
+- `src/device-profile.js` provides nine catalogs—UAV, UGV, ROBOT_DOG, ROBOT, SERVICE_ROBOT, USV, UUV, INDOOR_ROBOT and INFRA—plus dynamic-parameter validation, Profile generation and SHA-256 content digests. The recommended device path is `/etc/ousif/device-profile.json`.
+- `src/onboarding.js` provides tenant-custom types, Profile sessions, online / offline self-checks, failure blocking, simulated-adapter connectivity and S1–S4 role-based scene evidence. Neither a Profile nor its digest is a signature or authorization; a device cannot self-assert trusted status. The public simulator is always marked `SIMULATED_UNTRUSTED`.
+- New routes include `GET /onboarding/catalog`, `POST /onboarding/device-types`, `GET|POST /onboarding/sessions` and session-scoped `self-check`, `connectivity` and `scenario-check`, all below `/connector/v1/{tenant}/`.
+- Custom types bind only to the generic simulator and reject credential fields such as password, token, secret or private key. Types and onboarding sessions survive SQLite / JSON snapshot recovery.
+- See `ousif-docs/DEVICE_PROFILE_ONBOARDING.en.md` for normative fields, Schema and the live-device lifecycle. `test/onboarding.test.js` adds 9 tests.
 
 ## Quick verification
 
 Node.js 24 or later is required. There are no third-party runtime dependencies.
 
 ```bash
-npm test          # 59 core, CR-012, teleop, S4, negative, snapshot-recovery and example end-to-end tests
+npm test          # 68 core, CR-012 / CR-014, teleop, S4, negative, snapshot-recovery and example end-to-end tests
 npm start         # port 8080 by default; built-in generic simulator only
 curl http://localhost:8080/healthz
 ```

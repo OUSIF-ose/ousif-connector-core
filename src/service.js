@@ -4,6 +4,7 @@ import {
 } from './contract.js';
 import { TeleopManager } from './teleop.js';
 import { runCircusScenario } from './circus.js';
+import { OnboardingManager } from './onboarding.js';
 
 const CONTROL_ACTIONS = new Set(['patrol.start', 'inspection.start', 'scene.inspect', 'delivery.start', 'guide.start', 'guide.pause', 'guide.resume', 'guide.stop', 'speech.play', 'pose.perform', 'zone.set', 'performance.jump', 'performance.backflip', 'performance.forward', 'performance.backward', 'performance.circle', 'robot.stand', 'robot.lie', 'robot.stop', 'safety.stop']);
 const VALID_RESULT_STATES = new Set(['RUNNING', 'PAUSED', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'ABORTED', 'EXPIRED', 'UNKNOWN']);
@@ -13,19 +14,28 @@ export class ConnectorService {
     this.store = store;
     this.registry = registry;
     this.teleop = new TeleopManager(store, registry);
+    this.onboarding = new OnboardingManager(this);
   }
   createTeleopSession(tenant, input) { return this.teleop.create(tenant, input); }
   heartbeatTeleopSession(tenant, id, input) { return this.teleop.heartbeat(tenant, id, input); }
   dispatchTeleopAction(tenant, id, input) { return this.teleop.action(tenant, id, input); }
   stopTeleopSession(tenant, id, input) { return this.teleop.stop(tenant, id, input); }
   endTeleopSession(tenant, id) { return this.teleop.end(tenant, id); }
+  onboardingCatalog(tenant) { return this.onboarding.catalog(tenant); }
+  createDeviceType(tenant, input) { return this.onboarding.createDeviceType(tenant, input); }
+  listOnboarding(tenant) { return this.onboarding.listSessions(tenant); }
+  getOnboarding(tenant, id) { return this.onboarding.getSession(tenant, id); }
+  createOnboarding(tenant, input) { return this.onboarding.createSession(tenant, input); }
+  selfCheckOnboarding(tenant, id, input) { return this.onboarding.selfCheck(tenant, id, input); }
+  connectOnboarding(tenant, id) { return this.onboarding.connectivity(tenant, id); }
+  scenarioCheckOnboarding(tenant, id, input) { return this.onboarding.scenarioCheck(tenant, id, input); }
   close() { this.teleop.close(); }
   system(tenant = 'demo') {
     assertTenant(tenant);
     const devices = this.store.listDevices(tenant);
     const tasks = this.store.listTasks(tenant, 1000);
     return {
-      name: 'OUSIF 连接器中台初稿', version: '0.7.0-draft.4', runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
+      name: 'OUSIF 连接器中台初稿', version: '0.7.0-draft.5', runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
       workspace: tenant, environment: process.env.NODE_ENV || 'development', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true',
       repository: 'https://github.com/OUSIF-ose', mirror: 'https://gitee.com/ousif',
       contract: { spec_version: '1.0', envelope: 'GEN-MSG-001', idempotency: 'GEN-MSG-002', lease: 'GEN-CTL-001' },

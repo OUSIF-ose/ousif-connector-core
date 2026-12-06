@@ -8,7 +8,7 @@ const failures = [];
 const check = (condition, message) => { if (!condition) failures.push(message); };
 const zh = read('README.md');
 const en = read('README.en.md');
-const shared = ['0.7.0-draft.4', 'Node.js 24', 'message_id', 'ACCEPTED', 'UNKNOWN', '20 Hz', '1800', 'OUSIF_ALLOW_LIVE=false', 'OUSIF_STORAGE_MODE=json-snapshot', 'OUSIF_RATE_LIMIT', 'OUSIF_TELEOP_RATE_LIMIT', 'src/circus.js', 'test/circus.test.js', 'S1|S2|S3|S4', 'D0–D3', 'COMPLETED', 'npm test', 'Level 1–3', 'L0–L3', 'L1–L4', 'spec_version', 'ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}', 'ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}', '99.9%', 'CR-012', 'src/topic-migration.js', '59'];
+const shared = ['0.7.0-draft.5', 'Node.js 24', 'message_id', 'ACCEPTED', 'UNKNOWN', '20 Hz', '1800', 'OUSIF_ALLOW_LIVE=false', 'OUSIF_STORAGE_MODE=json-snapshot', 'OUSIF_RATE_LIMIT', 'OUSIF_TELEOP_RATE_LIMIT', 'src/circus.js', 'test/circus.test.js', 'S1|S2|S3|S4', 'D0–D3', 'COMPLETED', 'npm test', 'Level 1–3', 'L0–L3', 'L1–L4', 'spec_version', 'ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}', 'ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}', '99.9%', 'CR-012', 'src/topic-migration.js', '68', 'CR-014', 'src/device-profile.js', 'src/onboarding.js', '/etc/ousif/device-profile.json', 'SIMULATED_UNTRUSTED'];
 for (const token of shared) {
   check(zh.includes(token), `README.md: shared token missing: ${token}`);
   check(en.includes(token), `README.en.md: shared token missing: ${token}`);
