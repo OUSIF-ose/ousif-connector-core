@@ -34,12 +34,14 @@
 
 蓝本 v1.0 的 Go 核心、8 款内置适配器、万级并发、99.9% 可用性和相关 P99 指标仍是目标，不是本 `0.7.0-draft.2` 的验收结果。D1／X2／S4 是已确认的模拟工程增强；S4 不替代蓝本 S3-01 编队表演标准场景。完整对照见 `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md`。
 
+CR-012 评审包已提供版本化映射、5 份完整报文、23 个规范场景和无 I/O 参考映射器。`src/topic-migration.js` 只生成只读或控制预演结果，禁止发布和双写，不改变当前在线路由。详见 `ousif-docs/CR-012_TOPIC_MIGRATION.md`。
+
 ## 快速验证
 
 要求 Node.js 24 或更高版本，无第三方运行依赖。
 
 ```bash
-npm test          # 37 项核心、远遥、S4 协同、负向、快照恢复与示例端到端测试
+npm test          # 59 项核心、CR-012、远遥、S4、负向、快照恢复与示例端到端测试
 npm start         # 默认 8080，仅内置通用模拟器
 curl http://localhost:8080/healthz
 ```
@@ -84,8 +86,10 @@ npm run dev
 - `src/circus.js`：X2／D1 模拟连接、虚拟作业围栏和马戏表演 cue 编排。
 - `src/service.js`：授权边界、幂等、租约、两阶段事务和场景编排。
 - `src/server.js`：HTTP API、安全头、普通请求与远遥心跳分桶限流和静态控制台托管。
+- `src/topic-migration.js`：CR-012 历史 Topic 解析、注册校验、只读／控制预演映射和审计摘要；不执行 I/O。
 - `scripts/check-bilingual.mjs`：本中英文 README 的双向链接、标识符和安全语义检查。
 - `test/conformance.test.js`：核心测试与真实缺陷回归。
+- `test/topic-migration.test.js`：22 项 CR-012 正向、负向、确定性和发布拒绝测试。
 - `test/teleop.test.js`：远遥门禁、序列、限速、停止、超时和审计测试。
 - `test/circus.test.js`：模拟连接、围栏前置和 cue 顺序测试。
 - `test/examples.test.js`：D1／X2 示例客户端通过真实 HTTP API 的端到端测试。

@@ -36,12 +36,14 @@ The revised blueprint defines the connector platform as the executable carrier o
 
 The blueprint v1.0 Go core, eight built-in adapters, 10k-device concurrency, 99.9% availability and associated P99 metrics remain targets, not acceptance results for this `0.7.0-draft.2`. D1 / X2 / S4 are confirmed simulated engineering enhancements; S4 does not replace the blueprint's S3-01 formation-performance standards scenario. See `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md` for the full alignment record.
 
+The CR-012 review package provides versioned mappings, five complete messages, 23 normative cases and an I/O-free reference mapper. `src/topic-migration.js` produces only read-only or control-preview results, prohibits publication and dual writes, and does not change current online routing. See `ousif-docs/CR-012_TOPIC_MIGRATION.md`.
+
 ## Quick verification
 
 Node.js 24 or later is required. There are no third-party runtime dependencies.
 
 ```bash
-npm test          # 37 core, teleop, S4, negative, snapshot-recovery and example end-to-end tests
+npm test          # 59 core, CR-012, teleop, S4, negative, snapshot-recovery and example end-to-end tests
 npm start         # port 8080 by default; built-in generic simulator only
 curl http://localhost:8080/healthz
 ```
@@ -86,8 +88,10 @@ Machine-readable definitions are available in [`ousif-protocol-spec/openapi.yaml
 - `src/circus.js`: simulated X2/D1 connections, virtual work zones and linked circus cues.
 - `src/service.js`: authorization boundaries, idempotency, leases, two-phase transactions and scenario orchestration.
 - `src/server.js`: HTTP API, security headers, separate rate-limit buckets for ordinary requests and teleoperation heartbeats, and static console hosting.
+- `src/topic-migration.js`: CR-012 legacy-topic parsing, registry checks, read-only / control-preview mappings and audit digests, without I/O.
 - `scripts/check-bilingual.mjs`: reciprocal-link, identifier and safety-semantics checks for this Chinese-English pair.
 - `test/conformance.test.js`: core tests and regressions for real defects.
+- `test/topic-migration.test.js`: 22 CR-012 positive, negative, determinism and publication-rejection tests.
 - `test/teleop.test.js`: teleoperation admission, sequencing, speed limits, stopping, timeouts and audit tests.
 - `test/circus.test.js`: simulated connections, work-zone requirements and cue ordering.
 - `test/examples.test.js`: end-to-end tests of the D1/X2 example clients through the real HTTP API.
