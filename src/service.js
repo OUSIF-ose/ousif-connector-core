@@ -5,6 +5,8 @@ import {
 import { TeleopManager } from './teleop.js';
 import { runCircusScenario } from './circus.js';
 import { OnboardingManager } from './onboarding.js';
+import { AuthorizationManager } from './authorization.js';
+import { RiskRuntime } from './risk-runtime.js';
 
 const CONTROL_ACTIONS = new Set(['patrol.start', 'inspection.start', 'scene.inspect', 'delivery.start', 'guide.start', 'guide.pause', 'guide.resume', 'guide.stop', 'speech.play', 'pose.perform', 'zone.set', 'performance.jump', 'performance.backflip', 'performance.forward', 'performance.backward', 'performance.circle', 'robot.stand', 'robot.lie', 'robot.stop', 'safety.stop']);
 const VALID_RESULT_STATES = new Set(['RUNNING', 'PAUSED', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'ABORTED', 'EXPIRED', 'UNKNOWN']);
@@ -15,7 +17,34 @@ export class ConnectorService {
     this.registry = registry;
     this.teleop = new TeleopManager(store, registry);
     this.onboarding = new OnboardingManager(this);
+    this.authorization = new AuthorizationManager(store, registry);
+    this.riskRuntime = new RiskRuntime(store);
   }
+  issueAuthorization(tenant, input) { return this.authorization.issue(tenant, input); }
+  listAuthorizations(tenant) { return this.authorization.list(tenant); }
+  getAuthorization(tenant, id) { return this.authorization.get(tenant, id); }
+  verifyAuthorization(tenant, id, input) { return this.authorization.verify(tenant, id, input); }
+  revokeAuthorization(tenant, id, input) { return this.authorization.revoke(tenant, id, input); }
+  createCoordinationDomain(tenant, input) { return this.authorization.createDomain(tenant, input); }
+  listCoordinationDomains(tenant) { return this.authorization.listDomains(tenant); }
+  executeCoordinationDomain(tenant, id, input) { return this.authorization.executeDomain(tenant, id, input); }
+  planNorthbound(tenant, input) { return this.authorization.planNorthbound(tenant, input); }
+  listModelAdapters(tenant) { return this.authorization.listModelAdapters(tenant); }
+  registerModelAdapter(tenant, input) { return this.authorization.registerModelAdapter(tenant, input); }
+  riskCatalog() { return this.riskRuntime.call('catalog'); }
+  listRiskEvents(tenant) { assertTenant(tenant); return this.riskRuntime.call('listEvents', tenant); }
+  createRiskEvent(tenant, input) { assertTenant(tenant); return this.riskRuntime.call('createEvent', tenant, input); }
+  assessRiskEvent(tenant, id, input) { assertTenant(tenant); return this.riskRuntime.call('assess', tenant, id, input); }
+  listMitigations(tenant) { assertTenant(tenant); return this.riskRuntime.call('listMitigations', tenant); }
+  createMitigation(tenant, input) { assertTenant(tenant); return this.riskRuntime.call('createMitigation', tenant, input); }
+  completeMitigation(tenant, id, input) { assertTenant(tenant); return this.riskRuntime.call('completeMitigation', tenant, id, input); }
+  insuranceProviders() { return this.riskRuntime.call('providers'); }
+  listPolicies(tenant) { assertTenant(tenant); return this.riskRuntime.call('listPolicies', tenant); }
+  createPolicy(tenant, input) { assertTenant(tenant); return this.riskRuntime.call('createPolicy', tenant, input); }
+  checkCoverage(tenant, input) { assertTenant(tenant); return this.riskRuntime.call('checkCoverage', tenant, input); }
+  listClaims(tenant) { assertTenant(tenant); return this.riskRuntime.call('listClaims', tenant); }
+  createClaim(tenant, input) { assertTenant(tenant); return this.riskRuntime.call('createClaim', tenant, input); }
+  submitClaim(tenant, id, input) { assertTenant(tenant); return this.riskRuntime.call('submitClaim', tenant, id, input); }
   createTeleopSession(tenant, input) { return this.teleop.create(tenant, input); }
   heartbeatTeleopSession(tenant, id, input) { return this.teleop.heartbeat(tenant, id, input); }
   dispatchTeleopAction(tenant, id, input) { return this.teleop.action(tenant, id, input); }
@@ -35,7 +64,7 @@ export class ConnectorService {
     const devices = this.store.listDevices(tenant);
     const tasks = this.store.listTasks(tenant, 1000);
     return {
-      name: 'OUSIF 连接器中台初稿', version: '0.7.0-draft.5', runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
+      name: 'OUSIF 连接器中台初稿', version: '0.8.0-draft.0', runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
       workspace: tenant, environment: process.env.NODE_ENV || 'development', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true',
       repository: 'https://github.com/OUSIF-ose', mirror: 'https://gitee.com/ousif',
       contract: { spec_version: '1.0', envelope: 'GEN-MSG-001', idempotency: 'GEN-MSG-002', lease: 'GEN-CTL-001' },

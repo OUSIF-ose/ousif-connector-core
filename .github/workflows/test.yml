@@ -32,6 +32,11 @@ jobs:
         with:
           repository: OUSIF-ose/ousif-adapter-robot
           path: ousif-adapter-robot
+      - name: Check out independent risk-reduction library
+        uses: actions/checkout@v4
+        with:
+          repository: OUSIF-ose/ousif-risk-reduction
+          path: ousif-risk-reduction
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

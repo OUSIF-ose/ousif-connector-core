@@ -95,6 +95,18 @@ export class Store {
         payload TEXT NOT NULL, created_at TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS audit_tenant ON audit(tenant_id, id DESC);
+      CREATE TABLE IF NOT EXISTS domain_records (
+        tenant_id TEXT NOT NULL, collection TEXT NOT NULL, entity_id TEXT NOT NULL,
+        data TEXT NOT NULL, updated_at TEXT NOT NULL,
+        PRIMARY KEY (tenant_id, collection, entity_id)
+      );
+      CREATE INDEX IF NOT EXISTS domain_records_tenant ON domain_records(tenant_id, collection, updated_at DESC);
+      CREATE TABLE IF NOT EXISTS offline_receipts (
+        tenant_id TEXT NOT NULL, receipt_id TEXT NOT NULL, authorization_id TEXT NOT NULL,
+        device_id TEXT NOT NULL, nonce TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL,
+        PRIMARY KEY (tenant_id, receipt_id)
+      );
+      CREATE INDEX IF NOT EXISTS offline_receipts_authorization ON offline_receipts(tenant_id, authorization_id, created_at DESC);
     `);
   }
   seed() {
@@ -224,10 +236,34 @@ export class Store {
     return this.db.prepare('SELECT * FROM audit WHERE tenant_id = ? ORDER BY id DESC LIMIT ?').all(tenant, limit)
       .map((row) => ({ ...row, payload: parseJson(row.payload, {}) }));
   }
+  getDomainRecord(tenant, collection, id) {
+    const row = this.db.prepare('SELECT data FROM domain_records WHERE tenant_id = ? AND collection = ? AND entity_id = ?').get(tenant, collection, id);
+    return row ? parseJson(row.data, null) : null;
+  }
+  listDomainRecords(tenant, collection, limit = 100) {
+    const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 1000);
+    return this.db.prepare('SELECT data FROM domain_records WHERE tenant_id = ? AND collection = ? ORDER BY updated_at DESC LIMIT ?').all(tenant, collection, safeLimit)
+      .map((row) => parseJson(row.data, null)).filter(Boolean);
+  }
+  saveDomainRecord(tenant, collection, id, record) {
+    if (!/^[a-z][a-z0-9_]{0,63}$/.test(collection)) throw new Error('Invalid domain collection');
+    const now = nowIso();
+    this.db.prepare(`INSERT INTO domain_records (tenant_id, collection, entity_id, data, updated_at) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(tenant_id, collection, entity_id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at`)
+      .run(tenant, collection, id, json(record), now);
+    this.persist();
+    return this.getDomainRecord(tenant, collection, id);
+  }
+  claimOfflineReceipt(tenant, receipt) {
+    const inserted = this.db.prepare('INSERT OR IGNORE INTO offline_receipts (tenant_id, receipt_id, authorization_id, device_id, nonce, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(tenant, receipt.receipt_id, receipt.authorization_id, receipt.device_id, receipt.nonce, json(receipt), nowIso());
+    this.persist();
+    return inserted.changes === 1;
+  }
   persist() {
     if (this.storageMode !== 'json-snapshot' || !this.snapshotFile) return;
     const tables = {};
-    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'device_types', 'onboarding_sessions', 'audit']) {
+    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'device_types', 'onboarding_sessions', 'audit', 'domain_records', 'offline_receipts']) {
       tables[table] = this.db.prepare(`SELECT * FROM ${table}`).all();
     }
     const temporary = `${this.snapshotFile}.tmp`;
@@ -238,7 +274,7 @@ export class Store {
     if (!this.snapshotFile || !fs.existsSync(this.snapshotFile)) return;
     const snapshot = JSON.parse(fs.readFileSync(this.snapshotFile, 'utf8'));
     if (snapshot.version !== 1 || !snapshot.tables) throw new Error('Invalid OUSIF JSON snapshot');
-    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'device_types', 'onboarding_sessions', 'audit']) {
+    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'device_types', 'onboarding_sessions', 'audit', 'domain_records', 'offline_receipts']) {
       for (const row of snapshot.tables[table] || []) {
         const columns = Object.keys(row);
         const placeholders = columns.map(() => '?').join(', ');

@@ -90,6 +90,7 @@ function serveStatic(req, res) {
 const store = new Store();
 const registry = await createDefaultRegistry();
 const service = new ConnectorService(store, registry);
+await service.riskRuntime.ready;
 const timers = new Set();
 function completeSimulation(task) {
   if (!task?.simulation || task.state !== 'ACCEPTED') return;
@@ -112,7 +113,7 @@ async function handle(req, res) {
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   rateLimit(req);
   const pathname = new URL(req.url, 'http://localhost').pathname.replace(/\/$/, '') || '/';
-  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: '0.7.0-draft.5', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode, storage_mode: store.storageMode }); return; }
+  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: '0.8.0-draft.0', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode, storage_mode: store.storageMode }); return; }
   if (!pathname.startsWith('/connector/v1/')) {
     if (serveStatic(req, res)) return;
     throw new HttpError(404, 'NOT_FOUND', '资源不存在');
@@ -145,6 +146,31 @@ async function handle(req, res) {
     ['POST', '/connector/v1/:tenant/onboarding/sessions/:session/connectivity', ({ tenant, session }) => service.connectOnboarding(tenant, session)],
     ['POST', '/connector/v1/:tenant/onboarding/sessions/:session/scenario-check', ({ tenant, session }, input) => service.scenarioCheckOnboarding(tenant, session, input)],
     ['POST', '/connector/v1/:tenant/scenarios/:scene/run', ({ tenant, scene }) => service.runScenario(tenant, scene)],
+    ['GET', '/connector/v1/:tenant/authorizations', ({ tenant }) => service.listAuthorizations(tenant)],
+    ['POST', '/connector/v1/:tenant/authorizations', ({ tenant }, input) => service.issueAuthorization(tenant, input)],
+    ['GET', '/connector/v1/:tenant/authorizations/:authorization', ({ tenant, authorization }) => service.getAuthorization(tenant, authorization)],
+    ['POST', '/connector/v1/:tenant/authorizations/:authorization/verify', ({ tenant, authorization }, input) => service.verifyAuthorization(tenant, authorization, input)],
+    ['POST', '/connector/v1/:tenant/authorizations/:authorization/revoke', ({ tenant, authorization }, input) => service.revokeAuthorization(tenant, authorization, input)],
+    ['GET', '/connector/v1/:tenant/coordination-domains', ({ tenant }) => service.listCoordinationDomains(tenant)],
+    ['POST', '/connector/v1/:tenant/coordination-domains', ({ tenant }, input) => service.createCoordinationDomain(tenant, input)],
+    ['POST', '/connector/v1/:tenant/coordination-domains/:domain/execute', ({ tenant, domain }, input) => service.executeCoordinationDomain(tenant, domain, input)],
+    ['POST', '/connector/v1/:tenant/northbound/tasks', ({ tenant }, input) => service.planNorthbound(tenant, input)],
+    ['GET', '/connector/v1/:tenant/model-adapters', ({ tenant }) => service.listModelAdapters(tenant)],
+    ['POST', '/connector/v1/:tenant/model-adapters', ({ tenant }, input) => service.registerModelAdapter(tenant, input)],
+    ['GET', '/connector/v1/:tenant/risk/catalog', () => service.riskCatalog()],
+    ['GET', '/connector/v1/:tenant/risk/events', ({ tenant }) => service.listRiskEvents(tenant)],
+    ['POST', '/connector/v1/:tenant/risk/events', ({ tenant }, input) => service.createRiskEvent(tenant, input)],
+    ['POST', '/connector/v1/:tenant/risk/events/:event/assess', ({ tenant, event }, input) => service.assessRiskEvent(tenant, event, input)],
+    ['GET', '/connector/v1/:tenant/risk/mitigations', ({ tenant }) => service.listMitigations(tenant)],
+    ['POST', '/connector/v1/:tenant/risk/mitigations', ({ tenant }, input) => service.createMitigation(tenant, input)],
+    ['POST', '/connector/v1/:tenant/risk/mitigations/:mitigation/complete', ({ tenant, mitigation }, input) => service.completeMitigation(tenant, mitigation, input)],
+    ['GET', '/connector/v1/:tenant/insurance/providers', () => service.insuranceProviders()],
+    ['GET', '/connector/v1/:tenant/insurance/policies', ({ tenant }) => service.listPolicies(tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/policies', ({ tenant }, input) => service.createPolicy(tenant, input)],
+    ['POST', '/connector/v1/:tenant/insurance/coverage/check', ({ tenant }, input) => service.checkCoverage(tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/claims', ({ tenant }) => service.listClaims(tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/claims', ({ tenant }, input) => service.createClaim(tenant, input)],
+    ['POST', '/connector/v1/:tenant/insurance/claims/:claim/submit', ({ tenant, claim }, input) => service.submitClaim(tenant, claim, input)],
   ];
   for (const [method, pattern, handler] of routes) {
     if (req.method !== method) continue;

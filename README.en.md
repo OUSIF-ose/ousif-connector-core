@@ -8,7 +8,7 @@
 
 ## Current version
 
-`0.7.0-draft.5` is a runnable engineering draft, not a formal standards release or a certified production version.
+`0.8.0-draft.0` is a runnable engineering draft, not a formal standards release or a certified production version.
 
 | Capability | Current status |
 |---|---|
@@ -34,7 +34,7 @@ The revised blueprint defines the connector platform as the executable carrier o
 - The target southbound topic is `ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}`, with the protocol version carried by `spec_version`. The existing `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` is only an explicit migration input; control messages must not be dual-written.
 - The 18-character 2 + 4 + 12 code is a candidate internal key subject to standards-meeting consensus. It does not replace statutory product identifiers, real-name registration numbers or vendor serial numbers.
 
-The blueprint v1.0 Go core, eight built-in adapters, 10k-device concurrency, 99.9% availability and associated P99 metrics remain targets, not acceptance results for this `0.7.0-draft.5`. D1 / X2 / S4 are confirmed simulated engineering enhancements; S4 does not replace the blueprint's S3-01 formation-performance standards scenario. See `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md` for the full alignment record.
+The blueprint v1.0 Go core, eight built-in adapters, 10k-device concurrency, 99.9% availability and associated P99 metrics remain targets, not acceptance results for this `0.8.0-draft.0`. D1 / X2 / S4 are confirmed simulated engineering enhancements; S4 does not replace the blueprint's S3-01 formation-performance standards scenario. See `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md` for the full alignment record.
 
 The CR-012 review package provides versioned mappings, five complete messages, 23 normative cases and an I/O-free reference mapper. `src/topic-migration.js` produces only read-only or control-preview results, prohibits publication and dual writes, and does not change current online routing. See `ousif-docs/CR-012_TOPIC_MIGRATION.md`.
 
@@ -46,12 +46,20 @@ The CR-012 review package provides versioned mappings, five complete messages, 2
 - Custom types bind only to the generic simulator and reject credential fields such as password, token, secret or private key. Types and onboarding sessions survive SQLite / JSON snapshot recovery.
 - See `ousif-docs/DEVICE_PROFILE_ONBOARDING.en.md` for normative fields, Schema and the live-device lifecycle. `test/onboarding.test.js` adds 9 tests.
 
+## CR-015 authorization, offline coordination and risk reduction
+
+- `src/authorization.js` implements `SIMULATED_AUTHORIZATION`, binding device, operator, Profile digest, action allowlist, online anchor, offline window, clock tolerance, revocation cache and boot-scoped nonce. Offline expiry, Profile changes, revocation, replay and excessive roles are denied; reconnection requires a fresh online check.
+- Unadapted devices use `CONNECTOR_RELAY` and cannot gain offline eligibility through client parameters. `POST /northbound/tasks` creates a capability plan with `execution_granted=false`; a new model produces only a `REVIEW_REQUIRED` candidate with connection and dispatch disabled.
+- Routes include `GET|POST /authorizations`, `POST /authorizations/{id}/verify`, `revoke`, `GET|POST /coordination-domains`, `POST /coordination-domains/{id}/execute` and `GET|POST /model-adapters`.
+- The independent `ousif-risk-reduction` module is loaded through `src/risk-runtime.js`. `risk/events`, `risk/mitigations`, `insurance/policies`, `coverage/check` and `insurance/claims` bind events, devices, operators and evidence. The only insurer is `SIM-INSURER-01`; no live acceptance or claim decision is produced.
+- See `ousif-docs/AUTHORIZATION_RISK_REDUCTION.en.md`. OpenAPI includes every new path; JSON snapshots retain authorization, coordination, risk and anti-replay records, with new tables treated as empty when absent from an old snapshot.
+
 ## Quick verification
 
-Node.js 24 or later is required. There are no third-party runtime dependencies.
+Node.js 24 or later is required, with no third-party runtime dependencies. Full risk tests require a sibling `ousif-risk-reduction`; packaged images use the vendored copy.
 
 ```bash
-npm test          # 68 core, CR-012 / CR-014, teleop, S4, negative, snapshot-recovery and example end-to-end tests
+npm test          # 78 core tests; the independent risk library adds 9 tests, including negative paths
 npm start         # port 8080 by default; built-in generic simulator only
 curl http://localhost:8080/healthz
 ```

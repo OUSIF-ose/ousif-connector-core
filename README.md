@@ -6,7 +6,7 @@
 
 ## 当前版本
 
-`0.7.0-draft.5` 是可运行的工程初稿，不是正式标准发布或生产认证版本。
+`0.8.0-draft.0` 是可运行的工程初稿，不是正式标准发布或生产认证版本。
 
 | 能力 | 当前状态 |
 |---|---|
@@ -32,7 +32,7 @@
 - 南向目标 Topic 为 `ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}`，协议版本由 `spec_version` 表达；既有 `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` 仅作显式迁移输入，控制消息不双写。
 - 18 位“2＋4＋12”编码是待标准会议共识的候选内部主键，不替代法定产品识别码、实名登记号或厂商 SN。
 
-蓝本 v1.0 的 Go 核心、8 款内置适配器、万级并发、99.9% 可用性和相关 P99 指标仍是目标，不是本 `0.7.0-draft.5` 的验收结果。D1／X2／S4 是已确认的模拟工程增强；S4 不替代蓝本 S3-01 编队表演标准场景。完整对照见 `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md`。
+蓝本 v1.0 的 Go 核心、8 款内置适配器、万级并发、99.9% 可用性和相关 P99 指标仍是目标，不是本 `0.8.0-draft.0` 的验收结果。D1／X2／S4 是已确认的模拟工程增强；S4 不替代蓝本 S3-01 编队表演标准场景。完整对照见 `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md`。
 
 CR-012 评审包已提供版本化映射、5 份完整报文、23 个规范场景和无 I/O 参考映射器。`src/topic-migration.js` 只生成只读或控制预演结果，禁止发布和双写，不改变当前在线路由。详见 `ousif-docs/CR-012_TOPIC_MIGRATION.md`。
 
@@ -44,12 +44,20 @@ CR-012 评审包已提供版本化映射、5 份完整报文、23 个规范场�
 - 自定义类型仅绑定通用模拟适配器，拒绝 password、token、secret、private key 等凭据字段；类型和接入会话可在 SQLite／JSON 快照中恢复。
 - 标准字段、Schema 和完整实机流程见 `ousif-docs/DEVICE_PROFILE_ONBOARDING.md`；`test/onboarding.test.js` 新增 9 项测试。
 
+## CR-015 授权、离线协同与风险减量
+
+- `src/authorization.js` 实现 `SIMULATED_AUTHORIZATION`，绑定设备、操作员、Profile 摘要、动作白名单、在线锚点、离线窗口、时钟误差、撤销缓存和启动周期 nonce。拒绝离线过期、Profile 改变、撤销、重放和角色越权；恢复联网必须复核。
+- 未适配设备使用 `CONNECTOR_RELAY`，不得通过客户端参数获得离线资格。`POST /northbound/tasks` 只生成能力计划，`execution_granted=false`；新型号仅生成 `REVIEW_REQUIRED` 候选适配器，连接与控制保持禁用。
+- `GET|POST /authorizations`、`POST /authorizations/{id}/verify`、`revoke`、`GET|POST /coordination-domains`、`POST /coordination-domains/{id}/execute` 和 `GET|POST /model-adapters` 提供完整模拟链路。
+- 独立 `ousif-risk-reduction` 通过 `src/risk-runtime.js` 加载。`risk/events`、`risk/mitigations`、`insurance/policies`、`coverage/check` 和 `insurance/claims` 绑定事件、设备、操作员及证据；保险方固定为 `SIM-INSURER-01`，不产生真实受理或理赔结论。
+- 标准候选见 `ousif-docs/AUTHORIZATION_RISK_REDUCTION.md`。OpenAPI 已补充全部路径；JSON 快照包含授权、协同、风险及防重放记录，旧快照缺失新表时按空表恢复。
+
 ## 快速验证
 
-要求 Node.js 24 或更高版本，无第三方运行依赖。
+要求 Node.js 24 或更高版本，无第三方运行依赖；完整风险测试需要同级 `ousif-risk-reduction`，镜像则使用打包的 vendor 副本。
 
 ```bash
-npm test          # 68 项核心、CR-012／CR-014、远遥、S4、负向、快照恢复与示例端到端测试
+npm test          # 78 项核心测试；独立风险库另有 9 项测试，均含正向与负向路径
 npm start         # 默认 8080，仅内置通用模拟器
 curl http://localhost:8080/healthz
 ```
