@@ -146,8 +146,9 @@ export default function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <button className="brand" onClick={() => setView('overview')} aria-label="返回运行总览">
-          <span className="brand-mark">O</span><span><strong>OUSIF</strong><small>CONNECTOR LAB</small></span>
+        <button className="brand" onClick={() => setView('overview')} aria-label="OUSIF 连接器中台：返回运行总览">
+          <img className="brand-logo" src={`${import.meta.env.BASE_URL}brand/ousif-logo.png`} alt="OUSIF 开放式无人系统接口论坛" />
+          <span><strong>连接器中台</strong><small>CONNECTOR LAB</small></span>
         </button>
         <div className="workspace"><span className="pulse" />公共联调空间<span className="workspace-id">/ demo</span></div>
         <nav className="nav" aria-label="主导航">
@@ -206,7 +207,13 @@ export default function App() {
 
           {view === 'contracts' && <div className="view-stack"><section className="contract-hero"><div><p className="section-kicker">MACHINE-READABLE STANDARD</p><h2>文码同发，从统一信封开始</h2><p>当前草案统一 L0–L3 数据保护级别、独立风险评分、命令两阶段终态、六段式候选 Topic 和可机器校验的信封字段。任何破坏性变更都必须附迁移说明和负向测试。</p><Button onClick={exportSnapshot} className="primary-action"><Download />导出当前运行快照</Button></div><div className="envelope-code"><span>GEN-MSG-001</span><code>{`{\n  spec_version: "1.0",\n  message_id: "uuid",\n  transaction_id: "transaction",\n  occurred_at / sent_at / expires_at,\n  auth_context: { lease_id, lease_generation },\n  payload: { ... },\n  signature: null\n}`}</code></div></section><div className="contract-links"><a href="https://github.com/OUSIF-ose/ousif-protocol-spec" target="_blank" rel="noreferrer"><BookOpen />协议唯一真源<ExternalLink size={15} /></a><a href="https://github.com/OUSIF-ose/ousif-protocol-spec/blob/main/MIGRATION.md" target="_blank" rel="noreferrer"><GitBranch />版本迁移说明<ExternalLink size={15} /></a><a href="https://github.com/OUSIF-ose/ousif-conformance-suite" target="_blank" rel="noreferrer"><ShieldCheck />一致性测试<ExternalLink size={15} /></a></div><section className="panel"><div className="panel-head"><h2>社区共建原则</h2></div><div className="principles"><div><strong>01 · 已实现</strong><p>必须能调用、能复现、能回读结果。</p></div><div><strong>02 · 模拟</strong><p>必须标注 simulated，不替代实机证据。</p></div><div><strong>03 · 规划</strong><p>不作为当前能力或交付承诺。</p></div><div><strong>04 · 认证</strong><p>仅由正式流程和可验证报告支持。</p></div></div></section></div>}
         </main>}
-        <footer className="footer"><span>OUSIF Connector Lab · 开放工程初稿</span><span>本地安全面优先 · AI 不直接控制设备</span></footer>
+        <footer className="footer">
+          <a className="footer-brand" href="https://github.com/OUSIF-ose/ousif-docs/blob/main/BRAND.md" target="_blank" rel="noreferrer" aria-label="查看 OUSIF 品牌、标志与产权说明">
+            <img src={`${import.meta.env.BASE_URL}brand/usys-research-logo.png`} alt="深圳市中安无人系统研究院 USYS Research" />
+            <span><strong>深圳市中安无人系统研究院发起并统筹</strong><small>Copyright © 2026 USYS Research. All rights reserved.</small></span>
+          </a>
+          <span className="footer-meta"><span>OUSIF Connector Lab · 开放工程初稿</span><span>本地安全面优先 · AI 不直接控制设备</span></span>
+        </footer>
       </div>
     </div>
   )

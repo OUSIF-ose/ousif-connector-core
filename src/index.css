@@ -3,20 +3,29 @@
 @tailwind utilities;
 
 :root {
-  --ink-950: oklch(0.16 0.025 215);
-  --ink-900: oklch(0.20 0.026 215);
-  --ink-850: oklch(0.24 0.026 215);
-  --ink-800: oklch(0.28 0.025 215);
-  --ink-700: oklch(0.38 0.025 215);
-  --text-strong: oklch(0.95 0.012 180);
-  --text-body: oklch(0.80 0.018 205);
-  --text-muted: oklch(0.67 0.018 205);
-  --accent-500: oklch(0.78 0.14 172);
-  --accent-600: oklch(0.68 0.13 172);
-  --accent-950: oklch(0.25 0.045 172);
-  --amber-500: oklch(0.80 0.13 80);
-  --red-500: oklch(0.67 0.18 25);
-  --background: var(--ink-950);
+  /* Primitive brand colors come directly from the supplied OUSIF / USYS VI. */
+  --ousif-navy: #192350;
+  --ousif-violet: #4653a2;
+  --ousif-teal: #009fad;
+  --usys-blue: #158cc8;
+  --usys-teal: #33acac;
+  /* Semantic OKLCH tokens keep component colors consistent and measurable. */
+  --ink-950: oklch(0.2755 0.0832 270.6232);
+  --ink-900: oklch(1 0 89.8756);
+  --ink-850: oklch(0.9758 0.0057 264.5326);
+  --ink-800: oklch(0.92 0.012 264.5326);
+  --ink-700: oklch(0.84 0.018 264.5326);
+  --text-strong: var(--ink-950);
+  --text-body: oklch(0.403 0.0427 266.946);
+  --text-muted: oklch(0.52 0.0326 256.5511);
+  --accent-500: oklch(0.6414 0.1097 205.8318);
+  --accent-600: oklch(0.5387 0.0923 206.5546);
+  --accent-950: oklch(0.9576 0.0179 196.858);
+  --amber-500: oklch(0.56 0.12 65);
+  --red-500: oklch(0.55 0.18 20);
+  --page-background: oklch(0.9758 0.0057 264.5326);
+  --surface: oklch(1 0 89.8756);
+  --background: var(--page-background);
   --foreground: var(--text-strong);
   --primary: var(--accent-500);
   --primary-foreground: var(--ink-950);
@@ -25,16 +34,17 @@
   --muted: var(--ink-850);
   --muted-foreground: var(--text-muted);
   --accent: var(--ink-800);
-  --accent-foreground: var(--accent-500);
+  --accent-foreground: var(--ousif-violet);
   --destructive: var(--red-500);
-  --destructive-foreground: var(--text-strong);
+  --destructive-foreground: var(--surface);
   --border: var(--ink-700);
-  --input: var(--ink-800);
-  --ring: var(--accent-500);
+  --input: var(--ink-700);
+  --ring: var(--ousif-violet);
   --radius: 0.5rem;
-  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  font-family: "OPPO Sans", "OPPOSans", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
   color: var(--text-body);
-  background: var(--ink-950);
+  background: var(--page-background);
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -414,4 +424,72 @@ input::placeholder { color: var(--text-muted); }
   .cue-strip { grid-template-columns: 1fr 1fr; }
   .circus-evidence { gap: 12px; }
   .circus-panel { gap: 20px; }
+}
+
+
+/* Component tier: OUSIF / USYS brand application for cloud and NAS consoles. */
+html, body, #root, .app-shell { background: var(--page-background); }
+body { color: var(--text-body); }
+.sidebar, .topbar, .footer { background: var(--surface); }
+.sidebar, .topbar, .footer { border-color: var(--ink-800); }
+.brand { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; padding: 8px 8px 20px; border-radius: 6px; }
+.brand:hover { background: var(--ink-850); }
+.brand-logo { display: block; width: 156px; max-width: 100%; height: auto; }
+.brand strong { font-size: 0.9rem; letter-spacing: 0.08em; }
+.brand small { margin-top: 3px; color: var(--text-muted); letter-spacing: 0.12em; }
+.workspace, .mini-contract, .sidebar-bottom { border-color: var(--ink-800); }
+.workspace { background: var(--ink-850); }
+.nav-item:hover { color: var(--text-strong); background: var(--ink-850); }
+.nav-item.active { color: var(--ousif-violet); background: oklch(0.96 0.025 273.5259); border-color: oklch(0.89 0.035 273.5259); }
+.sidebar-bottom a:hover { color: var(--ousif-violet); background: var(--ink-850); }
+.topbar { background: var(--surface); }
+.section-kicker, .text-link, .register-form summary { color: var(--accent-600); }
+code { color: var(--accent-600); }
+.panel, .adapter-card, .metrics, .circus-panel, .contract-links a { background: var(--surface); border-color: var(--ink-800); }
+.panel-head, .adapter-card dl > div, .contract-note > div, .audit-list article, .program-timeline li, .cue-ledger article { border-color: var(--ink-800); }
+.metrics strong { color: var(--text-strong); }
+.scene-tab, .direction-pad > button, .direction-center, .takeover-panel, .cue-strip > span { background: var(--ink-850); border-color: var(--ink-800); }
+.scene-tab.selected, .direction-pad > button:hover:not(:disabled), .direction-pad > button:active:not(:disabled), .program-timeline li.active { background: var(--accent-950); border-color: var(--accent-600); }
+.scene-tab.selected strong, .direction-center strong, .direction-pad > button:hover:not(:disabled), .direction-pad > button:active:not(:disabled) { color: var(--accent-600); }
+input, select, textarea { background: var(--surface); border-color: var(--ink-700); }
+input::placeholder { color: var(--text-muted); }
+.primary-action, [data-slot="button"].primary-action { color: var(--ink-950); background: var(--accent-500); border-color: var(--accent-500); }
+.primary-action:hover, [data-slot="button"].primary-action:hover { color: var(--ink-950); background: oklch(0.7 0.1 204); }
+[data-slot="button"][data-variant="outline"], [data-slot="button"].border { background: var(--surface); border-color: var(--ink-700); }
+.task-state.success, .contract-note strong, .audit-dot, .circus-device-title small { color: var(--accent-600); }
+.alert.success { color: oklch(0.43 0.09 206.5546); background: var(--accent-950); border-color: var(--accent-600); }
+.alert.error, .teleop-degraded { color: oklch(0.48 0.15 20); background: oklch(0.96 0.025 20); border-color: oklch(0.75 0.1 20); }
+.software-stop { color: var(--surface); background: oklch(0.52 0.16 20); border-color: oklch(0.52 0.16 20); }
+.software-stop:hover { background: oklch(0.45 0.14 20); }
+.safety-banner, .circus-safety { color: oklch(0.48 0.12 65); background: oklch(0.97 0.035 85); border-color: oklch(0.82 0.09 80); }
+.safety-banner p, .circus-safety p { color: var(--text-body); }
+.session-strip, .guide-status { background: var(--ink-850); border-color: var(--ink-800); }
+.circus-device { background: var(--surface); border-color: var(--ink-800); }
+.hero-panel { position: relative; overflow: hidden; background: var(--ink-950); border-color: var(--ink-950); }
+.hero-panel h2, .hero-panel strong { color: oklch(0.985 0.006 264.5326); }
+.hero-panel .section-kicker { color: oklch(0.82 0.11 196.858); }
+.hero-copy > p:not(.section-kicker), .hero-panel .runtime-line { color: oklch(0.88 0.02 264.5326); }
+.hero-panel .runtime-line span:not(:last-child)::after { color: oklch(0.55 0.04 270.6232); }
+.architecture div { color: oklch(0.985 0.006 264.5326); background: oklch(0.34 0.065 270.6232); border-color: var(--ousif-violet); }
+.architecture div svg, .architecture > span::before { color: oklch(0.82 0.11 196.858); }
+.architecture > span { color: oklch(0.84 0.025 264.5326); }
+.contract-hero { background: var(--accent-950); border-color: oklch(0.85 0.04 196.858); }
+.envelope-code { background: var(--ink-950); border-color: var(--ousif-violet); }
+.envelope-code > span { color: oklch(0.84 0.025 264.5326); }
+.envelope-code code { color: oklch(0.82 0.11 196.858); }
+.footer { align-items: center; gap: 24px; background: var(--surface); }
+.footer-brand { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 8px; border-radius: 6px; }
+.footer-brand:hover { background: var(--ink-850); }
+.footer-brand img { display: block; width: 180px; max-width: 100%; height: auto; flex: 0 0 auto; }
+.footer-brand strong, .footer-brand small { display: block; }
+.footer-brand strong { font-size: 0.75rem; }
+.footer-brand small { margin-top: 3px; color: var(--text-muted); font-size: 0.68rem; }
+.footer-meta { display: grid; gap: 4px; margin-left: auto; text-align: right; }
+@media (max-width: 760px) {
+  .brand { grid-template-columns: 142px minmax(0, 1fr); align-items: center; padding-bottom: 12px; }
+  .brand-logo { width: 142px; }
+  .footer { align-items: flex-start; }
+  .footer-brand { align-items: flex-start; flex-direction: column; }
+  .footer-brand img { width: 170px; }
+  .footer-meta { margin-left: 0; text-align: left; }
 }

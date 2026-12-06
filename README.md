@@ -38,7 +38,7 @@ npm run build
 npm audit
 ```
 
-本次 `0.7.0-draft.2` 本地交付已通过生产构建、lint、0 漏洞依赖审计和 47 项真实浏览器检查；覆盖全部导航、S1／S4 总览执行、模拟注册、五类样例、S4 图片／连接／围栏／18 项事务／5 组 cue、D1 按下／松开／停止／延迟心跳释放、X2 导览完整流程、事务幂等、审计、下载与 375 px 窄屏。控制台错误、页面异常和 HTTP 4xx／5xx 均为 0。
+本次 `0.7.0-draft.3` 品牌改版使用正式 OUSIF 字标、六边形 O favicon 和中安院中英文组合标志；全站页脚包含发起／统筹关系及 USYS Research 版权说明。本地交付已通过生产构建、lint、0 漏洞依赖审计和 51 项真实浏览器检查；覆盖全部导航、S1／S4 总览执行、模拟注册、五类样例、S4 图片／连接／围栏／18 项事务／5 组 cue、D1 按下／松开／停止／延迟心跳释放、X2 导览完整流程、事务幂等、审计、下载、375 px 窄屏和品牌资源。控制台错误、页面异常和 HTTP 4xx／5xx 均为 0。
 
 ## 部署构建
 
@@ -61,7 +61,7 @@ VITE_BASE=/ousif-lab/ npm run build
 
 > English companion for international contributors. The Chinese text above is the working source of truth; this section is maintained in sync with it.
 
-**Scope:** OUSIF Console: React + TypeScript control console for the connector platform, used for simulated integration testing, integration review and demos.
+**Scope:** OUSIF Console: React + TypeScript control console for the connector platform, used for simulated integration testing, integration review and demos. Version `0.7.0-draft.3` applies the official OUSIF wordmark, hexagonal-O favicon and USYS Research bilingual signature, with initiator/coordinator and copyright statements in the global footer. Brand-asset provenance and licensing boundaries are documented in `CREDITS.md` and `ousif-docs/BRAND.md`; the current browser gate contains 51 checks.
 
 **Features:** runtime overview with real API metrics; S1–S4 scenario demos; S4 dual-robot coordination (X2 conductor, D1 performer, simulated exploration, virtual fence, five cue groups, 18 transactions); device profiles and simulated registration; adapter center; D1 Ultra teleoperation demo (20 Hz heartbeat, press-to-move / release-to-zero, software stop); X2 low-frequency remote guidance; command workbench; event and audit search; contract and snapshot export.
 **Local development:** Node.js 24+. With `ousif-connector-core` and adapter repositories side by side, `npm ci && npm run dev` starts API, adapters and Vite at `http://localhost:7100/`. Quality gates: `npm run lint`, `npm run build`, `npm audit`.
