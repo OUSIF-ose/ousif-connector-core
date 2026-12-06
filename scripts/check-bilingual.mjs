@@ -8,7 +8,7 @@ const failures = [];
 const check = (condition, message) => { if (!condition) failures.push(message); };
 const zh = read('README.md');
 const en = read('README.en.md');
-const shared = ['0.7.0-draft.3', '0.7.0-draft.2', 'Node.js 24', 'agibot-d1-ultra.js', 'smoke-adapters.mjs', '/app/data', 'OUSIF_ALLOW_LIVE=false', 'OUSIF_RATE_LIMIT', 'OUSIF_TELEOP_RATE_LIMIT', '127.0.0.1', '18080', '/ousif-lab/', 'docker load', '--no-build', 'Kubernetes', 'EMQX', 'PostgreSQL'];
+const shared = ['0.7.0-draft.4', '0.7.0-draft.3', 'Node.js 24', 'agibot-d1-ultra.js', 'smoke-adapters.mjs', '/app/data', 'OUSIF_ALLOW_LIVE=false', 'OUSIF_RATE_LIMIT', 'OUSIF_TELEOP_RATE_LIMIT', '127.0.0.1', '18080', '/ousif-lab/', 'docker load', '--no-build', 'Kubernetes', 'EMQX', 'PostgreSQL'];
 for (const token of shared) {
   check(zh.includes(token), `README.md: shared token missing: ${token}`);
   check(en.includes(token), `README.en.md: shared token missing: ${token}`);

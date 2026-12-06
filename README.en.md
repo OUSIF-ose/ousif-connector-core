@@ -4,7 +4,7 @@
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
 
-Version `0.7.0-draft.3` provides a single-node integration environment with Node.js 24 and a prebuilt React console, including simulated D1 Ultra teleoperation, Lingxi X2 remote guidance and the S4 dual-robot circus. Cloud and NAS deployments default to in-memory SQL with JSON snapshots and report `storage_mode=json-snapshot` through `/healthz`; local SQLite WAL is available. Snapshot mode is for simulated integration only and provides no production-grade transactions, concurrent writes or high availability. Kubernetes, EMQX, PostgreSQL, sidecar sandboxes, multiple replicas and 10k-device load testing are future migration goals, not accepted capabilities in this version.
+Version `0.7.0-draft.4` provides a single-node integration environment with Node.js 24 and a prebuilt React console, including simulated D1 Ultra teleoperation, Lingxi X2 remote guidance and the S4 dual-robot circus. Cloud and NAS deployments default to in-memory SQL with JSON snapshots and report `storage_mode=json-snapshot` through `/healthz`; local SQLite WAL is available. Snapshot mode is for simulated integration only and provides no production-grade transactions, concurrent writes or high availability. Kubernetes, EMQX, PostgreSQL, sidecar sandboxes, multiple replicas and 10k-device load testing are future migration goals, not accepted capabilities in this version.
 
 ## Repository layout
 
@@ -68,9 +68,9 @@ curl --fail http://127.0.0.1:18080/connector/v1/demo/system
 curl --fail http://127.0.0.1:18080/connector/v1/demo/adapters
 ```
 
-Verify version `0.7.0-draft.3`, and confirm that `agibot-d1-ultra` and `agibot-aimrt` are loaded with `live=false`. In the console, run one D1 session through create/stand/stop/release and one X2 guide flow, then inspect the audit trail.
+Verify version `0.7.0-draft.4`, and confirm that `agibot-d1-ultra` and `agibot-aimrt` are loaded with `live=false`. In the console, run one D1 session through create/stand/stop/release and one X2 guide flow, then inspect the audit trail.
 
-Before upgrading, back up the volume mapped to `/app/data` and the current Nginx configuration. Build and health-check the new version before switching the proxy. For rollback, restore the previous image `ousif-connector:0.7.0-draft.2` and its configuration. Never overwrite another environment with a force push or an unverified image.
+Before upgrading, back up the volume mapped to `/app/data` and the current Nginx configuration. Build and health-check the new version before switching the proxy. For rollback, restore the previous image `ousif-connector:0.7.0-draft.3` and its configuration. Never overwrite another environment with a force push or an unverified image.
 
 ## Device-specific guides
 
