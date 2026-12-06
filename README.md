@@ -9,6 +9,8 @@
 - **S4 双机协同**：灵犀 X2 指挥、D1 Ultra 表演；一键连接、模拟探查、虚拟围栏、5 组语音／姿势／动作联动及停止。
 - **来源设备图片**：展示从用户提供的智元方案材料提取的 X2 与 D1 产品图，页面标注材料名称和页码；详见 `CREDITS.md`。
 - 设备与接入：设备画像、模拟设备注册、位置与电量回读。
+- **接入与联调六步向导**：选择九类内置设备或新建租户自定义类型，配置必选／可选参数，生成并下载 Device Profile，执行线上／离线自检、失败阻断、模拟连通、S1–S4 角色协同和证据包下载。
+- **可视化调试**：逐项 PASS／FAIL／WARN、Profile 摘要、连接拓扑、实测处理耗时、新设备探测事务和既有场景任务同页呈现；Profile 和摘要不构成可信授权。
 - 适配器中心：版本、能力、不支持项和实际样例报文载入。
 - **D1 Ultra 远遥示范**：短时会话、站立门禁、20 Hz 心跳、按下运动／松开清零、软件停止和租约释放。
 - **灵犀 X2 远程导览**：点位、状态、开始／暂停／继续／停止、讲解内容 ID 和现场接管登记；无高频摇杆。
@@ -38,7 +40,7 @@ npm run build
 npm audit
 ```
 
-本次 `0.7.0-draft.4` 在正式 OUSIF 字标、六边形 O favicon、中安院组合标志和全站版权页脚基础上，新增首页 OUSIF × USYS Research 联合品牌区、USYS 三色节点及四项不同颜色的实时统计数字。联合品牌区链接公开品牌指南，英文标题使用可读深色，375 px 窄屏无整页横向滚动。本地已通过生产构建、lint 和 0 漏洞依赖审计；本地、腾讯云和 NAS 各通过 53 项真实浏览器检查，覆盖全部导航、S1／S4 总览执行、模拟注册、五类样例、S4 图片／连接／围栏／18 项事务／5 组 cue、D1 按下／松开／停止／延迟心跳释放、X2 导览完整流程与模拟终态、事务幂等、审计、下载和品牌资源。三地控制台错误、页面异常和 HTTP 4xx／5xx 均为 0。
+本次 `0.7.0-draft.5` 保留正式品牌、首页联合品牌区和四色统计，新增 CR-014 通用 Device Profile、九类设备、自定义类型与动态参数、线上／离线自检、失败阻断、三节点连接拓扑、S1–S4 角色协同和证据下载。生产构建、lint 和 0 漏洞依赖审计通过；本地、腾讯云和 NAS 各通过 67 项真实浏览器检查，覆盖六步接入、Profile／证据文件解析、自定义必选参数，以及全部既有导航、S1／S4、五类样例、D1 远遥、X2 导览、事务幂等和审计。三地控制台错误、页面异常和 HTTP 4xx／5xx 均为 0。Profile 与摘要不是可信授权，实机仍按独立门禁验证。
 
 ## 部署构建
 
@@ -61,9 +63,9 @@ VITE_BASE=/ousif-lab/ npm run build
 
 > English companion for international contributors. The Chinese text above is the working source of truth; this section is maintained in sync with it.
 
-**Scope:** OUSIF Console: React + TypeScript control console for the connector platform, used for simulated integration testing, integration review and demos. Version `0.7.0-draft.4` adds a homepage OUSIF × USYS Research joint-brand lockup, three USYS signal colors and four independently colored live-metric values to the official OUSIF wordmark, hexagonal-O favicon, bilingual Institute signature and global copyright footer. The lockup links to `ousif-docs/BRAND.md`, uses a legible dark title and fits a 375 px viewport. Local, Tencent Cloud and NAS deployments each pass the 53-check real-browser gate with zero console, page or HTTP errors. Brand-asset provenance and licensing boundaries are documented in `CREDITS.md` and `ousif-docs/BRAND.md`.
+**Scope:** OUSIF Console: React + TypeScript control console for the connector platform, used for simulated integration testing, integration review and demos. Version `0.7.0-draft.5` adds CR-014 common Device Profiles and a six-step onboarding / integration workflow while preserving the official OUSIF / USYS Research branding, homepage lockup and four metric colors. Production build, ESLint and a zero-vulnerability dependency audit passed. Local, Tencent Cloud and NAS each pass the 67-check real-browser gate with zero console, page or HTTP errors, including Profile and evidence-file parsing. Neither a Profile nor its digest grants trusted authorization; live devices still require independent admission evidence. Brand-asset provenance and licensing boundaries are documented in `CREDITS.md` and `ousif-docs/BRAND.md`.
 
-**Features:** runtime overview with real API metrics; S1–S4 scenario demos; S4 dual-robot coordination (X2 conductor, D1 performer, simulated exploration, virtual fence, five cue groups, 18 transactions); device profiles and simulated registration; adapter center; D1 Ultra teleoperation demo (20 Hz heartbeat, press-to-move / release-to-zero, software stop); X2 low-frequency remote guidance; command workbench; event and audit search; contract and snapshot export.
+**Features:** runtime overview with real API metrics; a six-step onboarding and integration wizard with nine built-in device classes, tenant-custom types, required / optional dynamic parameters, downloadable Device Profiles, online / offline self-checks, failure blocking, simulated connectivity topology, S1–S4 role probes, existing-participant scene tasks and downloadable evidence; S1–S4 scenario demos; S4 dual-robot coordination (X2 conductor, D1 performer, simulated exploration, virtual fence, five cue groups, 18 transactions); device profiles and simulated registration; adapter center; D1 Ultra teleoperation demo (20 Hz heartbeat, press-to-move / release-to-zero, software stop); X2 low-frequency remote guidance; command workbench; event and audit search; contract and snapshot export. Neither a Profile nor its digest grants trusted authorization.
 **Local development:** Node.js 24+. With `ousif-connector-core` and adapter repositories side by side, `npm ci && npm run dev` starts API, adapters and Vite at `http://localhost:7100/`. Quality gates: `npm run lint`, `npm run build`, `npm audit`.
 **Deployment build:** `MSYS_NO_PATHCONV=1 VITE_BASE=/ousif-lab/ npm run build` on Windows Git Bash (or without the MSYS prefix on Linux/macOS); `dist/` is packaged by `ousif-manifests/build-local.sh`.
 **Boundaries:** All vendor devices and results are explicitly marked simulated. Software stop is not a hardware emergency stop; site safety and human takeover take priority. Device image sources and rights are documented in `CREDITS.md`.

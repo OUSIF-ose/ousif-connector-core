@@ -10,11 +10,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { api, post } from './api'
 import TeleopLab from './TeleopLab'
+import OnboardingLab from './OnboardingLab'
 import type { AdapterManifest, AuditItem, DashboardData, Device, Task } from './types'
 
 const NAV: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'overview', label: '运行总览', icon: LayoutDashboard },
   { id: 'devices', label: '设备与接入', icon: Server },
+  { id: 'onboarding', label: '接入与联调', icon: Box },
   { id: 'adapters', label: '适配器中心', icon: Network },
   { id: 'teleop', label: '远遥示范', icon: Gamepad2 },
   { id: 'tasks', label: '指令工作台', icon: ClipboardList },
@@ -28,7 +30,7 @@ const SCENES = [
   { id: 'S4', title: '马戏表演', subtitle: 'X2 指挥＋D1 模拟表演', action: 'scene.inspect / zone.set / performance.*' },
 ]
 const VIEW_TITLE: Record<string, string> = {
-  overview: '运行总览', devices: '设备与接入', adapters: '适配器中心', teleop: '远遥示范', tasks: '指令工作台', audit: '事件与审计', contracts: '契约与共建',
+  overview: '运行总览', devices: '设备与接入', onboarding: '接入与联调', adapters: '适配器中心', teleop: '远遥示范', tasks: '指令工作台', audit: '事件与审计', contracts: '契约与共建',
 }
 
 function makeId() {
@@ -78,6 +80,7 @@ export default function App() {
     return () => window.clearInterval(timer)
   }, [load])
   const feedback = useCallback((message: string) => {
+    setError('')
     setNotice(message)
     window.setTimeout(() => void load(), 1000)
   }, [load])
@@ -196,6 +199,8 @@ export default function App() {
               <details className="register-form"><summary><Box size={16} />注册一台模拟设备<ChevronRight size={15} /></summary><form onSubmit={(event) => void registerDevice(event)}><label>设备标识<input required value={newDevice.device_id} onChange={(event) => setNewDevice({ ...newDevice, device_id: event.target.value })} placeholder="例如 sim-robot-02" /></label><label>显示名称<input required value={newDevice.name} onChange={(event) => setNewDevice({ ...newDevice, name: event.target.value })} placeholder="例如 园区机器人 02" /></label><label>适配器<select value={newDevice.adapter_id} onChange={(event) => setNewDevice({ ...newDevice, adapter_id: event.target.value })}>{data.adapters.map((adapter) => <option key={adapter.id} value={adapter.id}>{adapter.name}</option>)}</select></label><Button type="submit" disabled={!!busy}>{busy === 'register' ? <Loader2 className="spin" /> : <Box />}注册模拟设备</Button></form></details>
               <DeviceTable devices={data.devices} /></section>
           </div>}
+
+          {view === 'onboarding' && <OnboardingLab onFeedback={feedback} onError={setError} onChanged={() => void load()} onNavigate={setView} />}
 
           {view === 'adapters' && <div className="view-stack"><section className="section-intro"><p className="section-kicker">ADAPTER SPI</p><h2>适配器不是名称映射，而是证据边界</h2><p>每个适配器声明协议、版本、支持动作、不支持能力和验证来源。点击“载入样例”可实际调用解析接口并生成审计记录。</p></section><div className="adapter-grid">{data.adapters.map((adapter) => <article className="adapter-card" key={adapter.id}><div className="adapter-top"><span className="adapter-icon"><Network size={20} /></span><Badge variant="outline" className={adapter.live ? 'live' : 'simulation-badge'}>{adapter.live ? '真实接入' : '模拟演示'}</Badge></div><h3>{adapter.name}</h3><p className="adapter-vendor">{adapter.vendor} · {adapter.protocol}</p><dl><div><dt>适配器 ID</dt><dd><code>{adapter.id}</code></dd></div><div><dt>版本</dt><dd>{adapter.version}</dd></div><div><dt>状态</dt><dd>{adapter.status}</dd></div></dl><div className="tags">{adapter.capabilities.map((item) => <span key={item}>{item}</span>)}</div>{adapter.unsupported && <p className="unsupported"><strong>不包含：</strong>{adapter.unsupported.join('、')}</p>}<Button variant="outline" onClick={() => void runFixture(adapter.id)} disabled={!!busy}>{busy === adapter.id ? <Loader2 className="spin" /> : <FileJson />}载入样例报文</Button></article>)}</div></div>}
 
