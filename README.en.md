@@ -4,7 +4,7 @@
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
 
-Version `0.7.0-draft.5` provides a single-node integration environment with Node.js 24 and a prebuilt React console, including simulated D1 Ultra teleoperation, Lingxi X2 remote guidance and the S4 dual-robot circus. Cloud and NAS deployments default to in-memory SQL with JSON snapshots and report `storage_mode=json-snapshot` through `/healthz`; local SQLite WAL is available. Snapshot mode is for simulated integration only and provides no production-grade transactions, concurrent writes or high availability. Kubernetes, EMQX, PostgreSQL, sidecar sandboxes, multiple replicas and 10k-device load testing are future migration goals, not accepted capabilities in this version.
+Version `0.8.0-draft.0` provides a single-node integration environment with Node.js 24 and a prebuilt React console, including simulated D1 Ultra teleoperation, Lingxi X2 remote guidance and the S4 dual-robot circus. Cloud and NAS deployments default to in-memory SQL with JSON snapshots and report `storage_mode=json-snapshot` through `/healthz`; local SQLite WAL is available. Snapshot mode is for simulated integration only and provides no production-grade transactions, concurrent writes or high availability. Kubernetes, EMQX, PostgreSQL, sidecar sandboxes, multiple replicas and 10k-device load testing are future migration goals, not accepted capabilities in this version.
 
 ## Repository layout
 
@@ -15,6 +15,7 @@ Place these repositories under the same parent directory:
 - `ousif-adapter-dji`
 - `ousif-adapter-ugv`
 - `ousif-adapter-robot`
+- `ousif-risk-reduction`
 - `ousif-manifests`
 
 Complete `npm ci` and `npm run build` for the console on the development machine. Cloud and NAS hosts need only Docker; Node.js is not required on them.
@@ -27,7 +28,7 @@ bash build-local.sh
 docker compose -f compose.dev.yml up -d --build
 ```
 
-`build-local.sh` copies the core, console and four adapter implementations, then uses `smoke-adapters.mjs` to dynamically import each **packaged file**, verify `live=false` and run its health check. The D1 file `agibot-d1-ultra.js` must be present; testing only the source tree is not enough to catch an omitted adapter in the package.
+`build-local.sh` copies the core, console, four adapters and independent risk library to `vendor/risk-reduction/index.js`. `smoke-adapters.mjs` dynamically imports every **packaged adapter**, verifies `live=false` and runs health checks; the risk module receives a separate syntax check and packaging fails if it is missing. The D1 file `agibot-d1-ultra.js` must be present; testing only the source tree is not enough to catch an omitted adapter.
 
 Older Synology Container Manager versions can use the equivalent `/usr/local/bin/docker-compose -f compose.dev.yml up -d --build`. For an offline upgrade, run `docker load` followed by `--no-build`.
 
@@ -69,9 +70,9 @@ curl --fail http://127.0.0.1:18080/connector/v1/demo/adapters
 curl --fail http://127.0.0.1:18080/connector/v1/demo/onboarding/catalog
 ```
 
-Verify version `0.7.0-draft.5`, confirm that `agibot-d1-ultra` and `agibot-aimrt` are loaded with `live=false`, and check that the onboarding catalog contains nine device classes and the Profile version. In the console, run the six-step onboarding and integration flow, one D1 session through create/stand/stop/release and one X2 guide flow, then inspect audit entries and downloaded evidence.
+Verify version `0.8.0-draft.0`, confirm that `agibot-d1-ultra` and `agibot-aimrt` are loaded with `live=false`, and check that the onboarding catalog contains nine device classes and the Profile version. In the console, run the six-step onboarding and integration flow, one D1 session through create/stand/stop/release and one X2 guide flow, then inspect audit entries and downloaded evidence.
 
-Before upgrading, back up the volume mapped to `/app/data` and the current Nginx configuration. Build and health-check the new version before switching the proxy. For rollback, restore the previous image `ousif-connector:0.7.0-draft.4` and its configuration. Never overwrite another environment with a force push or an unverified image.
+Before upgrading, back up the volume mapped to `/app/data` and the current Nginx configuration. Build and health-check the new version before switching the proxy. For rollback, restore the previous image `ousif-connector:0.7.0-draft.5` and its configuration. Never overwrite another environment with a force push or an unverified image.
 
 ## Device-specific guides
 

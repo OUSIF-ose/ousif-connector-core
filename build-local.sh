@@ -8,16 +8,20 @@ for required in \
   "$ROOT/ousif-console/dist/index.html" \
   "$ROOT/ousif-adapter-dji/src/index.js" \
   "$ROOT/ousif-adapter-ugv/src/index.js" \
-  "$ROOT/ousif-adapter-robot/src/index.js"; do
+  "$ROOT/ousif-adapter-robot/src/index.js" \
+  "$ROOT/ousif-risk-reduction/src/index.js"; do
   if [ ! -f "$required" ]; then
     echo "Missing $required. Run the console production build before packaging." >&2
     exit 1
   fi
 done
+node -e "const fs=require('fs'); const html=fs.readFileSync(process.argv[1],'utf8'); const dockerfile=fs.readFileSync(process.argv[2],'utf8'); if(!html.includes('src=\"/ousif-lab/assets/')) throw new Error('Console must be built with VITE_BASE=/ousif-lab/ (use MSYS_NO_PATHCONV=1 on Windows Git Bash).'); if(!dockerfile.includes('COPY vendor ./vendor')) throw new Error('Dockerfile must package the risk-reduction vendor module.'); console.log('Deployment base and vendor COPY verified.');" "$ROOT/ousif-console/dist/index.html" "$ROOT/ousif-connector-core/Dockerfile"
 rm -rf "$BUILD"
-mkdir -p "$BUILD/adapters" "$BUILD/public"
+mkdir -p "$BUILD/adapters" "$BUILD/public" "$BUILD/vendor/risk-reduction"
 cp "$ROOT/ousif-connector-core/package.json" "$ROOT/ousif-connector-core/Dockerfile" "$BUILD/"
 cp -R "$ROOT/ousif-connector-core/src" "$BUILD/src"
+cp "$ROOT/ousif-risk-reduction/src/index.js" "$BUILD/vendor/risk-reduction/index.js"
+node --check "$BUILD/vendor/risk-reduction/index.js"
 cp -R "$ROOT/ousif-console/dist/." "$BUILD/public/"
 cp "$ROOT/ousif-adapter-dji/src/index.js" "$BUILD/adapters/dji-cloud.js"
 cp "$ROOT/ousif-adapter-ugv/src/meituan-delivery.js" "$BUILD/adapters/meituan-delivery.js"
