@@ -172,14 +172,14 @@ export default function App() {
         {data && <main className="content">
           {view === 'overview' && <>
             <section className="hero-panel">
-              <div className="hero-copy"><p className="section-kicker">OPEN INTERFACE · VERIFIABLE OPERATION</p><h2>让异构设备接入<br />成为可验证的工程过程</h2><p>统一信封、能力画像、控制租约与两阶段回执。所有页面数据来自当前 Node.js 24＋SQLite 运行服务，所有厂商样例均明确标记为模拟。</p><div className="runtime-line"><span>{data.system.version}</span><span>{data.system.runtime}</span><span>工作区 / {data.system.workspace}</span></div></div>
+              <div className="hero-copy"><p className="section-kicker">OPEN INTERFACE · VERIFIABLE OPERATION</p><h2>让异构设备接入<br />成为可验证的工程过程</h2><p>统一信封、能力画像、控制租约与两阶段回执。所有页面数据来自当前 Node.js 24＋SQLite 运行服务，所有厂商样例均明确标记为模拟。</p><div className="runtime-line"><span>{data.system.version}</span><span>{data.system.runtime}</span><span>工作区 / {data.system.workspace}</span></div><a className="hero-brand" href="https://github.com/OUSIF-ose/ousif-docs/blob/main/BRAND.md" target="_blank" rel="noreferrer" aria-label="了解 OUSIF 与 USYS Research 的发起及统筹关系"><img src={`${import.meta.env.BASE_URL}brand/usys-research-logo.png`} alt="USYS Research 深圳市中安无人系统研究院" /><span className="hero-brand-copy"><strong>OUSIF × USYS Research</strong><small>深圳市中安无人系统研究院发起并统筹</small></span><span className="brand-signals" aria-hidden="true"><i /><i /><i /></span></a></div>
               <div className="architecture" aria-label="连接器架构示意"><div><BookOpen size={19} />北向业务平台</div><span>REST / JSON</span><div><Code2 size={19} />OUSIF 统一契约</div><span>租约 · 幂等 · 审计</span><div><Network size={19} />适配器边界</div><span>能力声明</span><div><Cpu size={19} />设备与基础设施</div></div>
             </section>
             <section className="metrics" aria-label="运行指标">
-              <div><span>登记设备</span><strong>{data.system.metrics.devices}</strong><small>{data.system.metrics.simulations} 台模拟 · 0 台真实</small></div>
-              <div><span>在线健康</span><strong>{data.system.metrics.online}</strong><small>按当前设备健康状态统计</small></div>
-              <div><span>事务记录</span><strong>{data.system.metrics.tasks}</strong><small>{data.system.metrics.running} 项进行中</small></div>
-              <div><span>待对账</span><strong>{data.system.metrics.unknown}</strong><small>UNKNOWN 不自动重发</small></div>
+              <div className="metric-devices"><span>登记设备</span><strong>{data.system.metrics.devices}</strong><small>{data.system.metrics.simulations} 台模拟 · 0 台真实</small></div>
+              <div className="metric-health"><span>在线健康</span><strong>{data.system.metrics.online}</strong><small>按当前设备健康状态统计</small></div>
+              <div className="metric-transactions"><span>事务记录</span><strong>{data.system.metrics.tasks}</strong><small>{data.system.metrics.running} 项进行中</small></div>
+              <div className="metric-unknown"><span>待对账</span><strong>{data.system.metrics.unknown}</strong><small>UNKNOWN 不自动重发</small></div>
             </section>
             <div className="overview-grid">
               <section className="panel scene-panel"><div className="panel-head"><div><p className="section-kicker">VERTICAL SLICE</p><h3>运行一个完整场景</h3></div><span className="label">租约 → 受理 → 终态</span></div>

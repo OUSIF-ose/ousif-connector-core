@@ -493,3 +493,35 @@ input::placeholder { color: var(--text-muted); }
   .footer-brand img { width: 170px; }
   .footer-meta { margin-left: 0; text-align: left; }
 }
+
+
+/* Homepage joint-brand signature and independently colored operational metrics. */
+.hero-brand { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; align-items: center; gap: 16px; max-width: 560px; margin-top: 24px; padding: 12px 16px; color: var(--ink-950); background: var(--surface); border: 1px solid oklch(0.85 0.035 264.5326); border-radius: 6px; transition: transform 180ms ease-out, border-color 180ms ease-out; }
+.hero-brand:hover { transform: translateY(-2px); border-color: var(--ousif-teal); }
+.hero-brand img { display: block; width: 132px; height: auto; }
+.hero-brand-copy { min-width: 0; }
+.hero-brand-copy strong, .hero-brand-copy small { display: block; }
+.hero-brand-copy strong { color: var(--ink-950); font-size: 0.9rem; letter-spacing: 0.02em; }
+.hero-brand-copy small { margin-top: 4px; color: var(--text-muted); font-size: 0.72rem; line-height: 1.5; }
+.brand-signals { display: flex; align-items: center; gap: 10px; padding-left: 4px; }
+.brand-signals i { display: block; width: 10px; height: 10px; border-radius: 50%; }
+.brand-signals i:nth-child(1) { background: var(--usys-blue); }
+.brand-signals i:nth-child(2) { background: #f1ab3f; }
+.brand-signals i:nth-child(3) { background: var(--usys-teal); }
+.metrics > .metric-devices { --metric-color: var(--ousif-violet); }
+.metrics > .metric-health { --metric-color: var(--accent-600); }
+.metrics > .metric-transactions { --metric-color: var(--usys-blue); }
+.metrics > .metric-unknown { --metric-color: oklch(0.55 0.13 60); }
+.metrics > div > strong { color: var(--metric-color, var(--text-strong)); }
+.metrics > div > span { display: flex; align-items: center; gap: 7px; }
+.metrics > div > span::before { content: ""; display: inline-block; width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--metric-color, var(--text-muted)); }
+@media (max-width: 1180px) {
+  .hero-brand { max-width: 620px; }
+}
+@media (max-width: 760px) {
+  .hero-brand { grid-template-columns: 108px minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .hero-brand img { width: 108px; }
+  .hero-brand-copy strong { font-size: 0.82rem; }
+  .hero-brand-copy small { font-size: 0.68rem; }
+  .brand-signals { display: none; }
+}
