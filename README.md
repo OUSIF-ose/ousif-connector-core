@@ -6,7 +6,7 @@
 
 ## 当前版本
 
-`0.7.0-draft.3` 是可运行的工程初稿，不是正式标准发布或生产认证版本。
+`0.7.0-draft.4` 是可运行的工程初稿，不是正式标准发布或生产认证版本。
 
 | 能力 | 当前状态 |
 |---|---|
@@ -32,7 +32,7 @@
 - 南向目标 Topic 为 `ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}`，协议版本由 `spec_version` 表达；既有 `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` 仅作显式迁移输入，控制消息不双写。
 - 18 位“2＋4＋12”编码是待标准会议共识的候选内部主键，不替代法定产品识别码、实名登记号或厂商 SN。
 
-蓝本 v1.0 的 Go 核心、8 款内置适配器、万级并发、99.9% 可用性和相关 P99 指标仍是目标，不是本 `0.7.0-draft.3` 的验收结果。D1／X2／S4 是已确认的模拟工程增强；S4 不替代蓝本 S3-01 编队表演标准场景。完整对照见 `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md`。
+蓝本 v1.0 的 Go 核心、8 款内置适配器、万级并发、99.9% 可用性和相关 P99 指标仍是目标，不是本 `0.7.0-draft.4` 的验收结果。D1／X2／S4 是已确认的模拟工程增强；S4 不替代蓝本 S3-01 编队表演标准场景。完整对照见 `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md`。
 
 CR-012 评审包已提供版本化映射、5 份完整报文、23 个规范场景和无 I/O 参考映射器。`src/topic-migration.js` 只生成只读或控制预演结果，禁止发布和双写，不改变当前在线路由。详见 `ousif-docs/CR-012_TOPIC_MIGRATION.md`。
 

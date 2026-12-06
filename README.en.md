@@ -8,7 +8,7 @@
 
 ## Current version
 
-`0.7.0-draft.3` is a runnable engineering draft, not a formal standards release or a certified production version.
+`0.7.0-draft.4` is a runnable engineering draft, not a formal standards release or a certified production version.
 
 | Capability | Current status |
 |---|---|
@@ -34,7 +34,7 @@ The revised blueprint defines the connector platform as the executable carrier o
 - The target southbound topic is `ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}`, with the protocol version carried by `spec_version`. The existing `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` is only an explicit migration input; control messages must not be dual-written.
 - The 18-character 2 + 4 + 12 code is a candidate internal key subject to standards-meeting consensus. It does not replace statutory product identifiers, real-name registration numbers or vendor serial numbers.
 
-The blueprint v1.0 Go core, eight built-in adapters, 10k-device concurrency, 99.9% availability and associated P99 metrics remain targets, not acceptance results for this `0.7.0-draft.3`. D1 / X2 / S4 are confirmed simulated engineering enhancements; S4 does not replace the blueprint's S3-01 formation-performance standards scenario. See `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md` for the full alignment record.
+The blueprint v1.0 Go core, eight built-in adapters, 10k-device concurrency, 99.9% availability and associated P99 metrics remain targets, not acceptance results for this `0.7.0-draft.4`. D1 / X2 / S4 are confirmed simulated engineering enhancements; S4 does not replace the blueprint's S3-01 formation-performance standards scenario. See `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md` for the full alignment record.
 
 The CR-012 review package provides versioned mappings, five complete messages, 23 normative cases and an I/O-free reference mapper. `src/topic-migration.js` produces only read-only or control-preview results, prohibits publication and dual writes, and does not change current online routing. See `ousif-docs/CR-012_TOPIC_MIGRATION.md`.
 
