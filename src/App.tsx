@@ -11,15 +11,19 @@ import { Button } from '@/components/ui/button'
 import { api, post } from './api'
 import TeleopLab from './TeleopLab'
 import OnboardingLab from './OnboardingLab'
+import AuthorizationLab from './AuthorizationLab'
+import RiskLab from './RiskLab'
 import type { AdapterManifest, AuditItem, DashboardData, Device, Task } from './types'
 
 const NAV: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'overview', label: '运行总览', icon: LayoutDashboard },
   { id: 'devices', label: '设备与接入', icon: Server },
   { id: 'onboarding', label: '接入与联调', icon: Box },
+  { id: 'authorization', label: '授权与离线协同', icon: ShieldCheck },
   { id: 'adapters', label: '适配器中心', icon: Network },
   { id: 'teleop', label: '远遥示范', icon: Gamepad2 },
   { id: 'tasks', label: '指令工作台', icon: ClipboardList },
+  { id: 'risk', label: '风险与保险', icon: Activity },
   { id: 'audit', label: '事件与审计', icon: History },
   { id: 'contracts', label: '契约与共建', icon: BookOpen },
 ]
@@ -30,7 +34,7 @@ const SCENES = [
   { id: 'S4', title: '马戏表演', subtitle: 'X2 指挥＋D1 模拟表演', action: 'scene.inspect / zone.set / performance.*' },
 ]
 const VIEW_TITLE: Record<string, string> = {
-  overview: '运行总览', devices: '设备与接入', onboarding: '接入与联调', adapters: '适配器中心', teleop: '远遥示范', tasks: '指令工作台', audit: '事件与审计', contracts: '契约与共建',
+  overview: '运行总览', devices: '设备与接入', onboarding: '接入与联调', authorization: '授权与离线协同', adapters: '适配器中心', teleop: '远遥示范', tasks: '指令工作台', risk: '风险与保险', audit: '事件与审计', contracts: '契约与共建',
 }
 
 function makeId() {
@@ -118,7 +122,7 @@ export default function App() {
         lease = await post<{ lease_id: string; generation: number }>('/leases', { device_id: deviceId, owner: 'web-demo', ttl_seconds: 120 })
       }
       const task = await post<Task>('/tasks', { device_id: deviceId, action, transaction_id: transactionId || undefined, issuer: 'web-demo', payload, lease_id: lease?.lease_id, lease_generation: lease?.generation })
-      feedback(`事务 ${task.transaction_id} 已${task.state === 'ACCEPTED' ? '受理' : '返回已有结果'}；请继续查看独立执行终态`)
+      feedback(`事务 ${task.transaction_id} ${task.duplicate ? '已返回已有结果（幂等记录）' : '已受理'}；请继续查看独立执行终态`)
       if (!transactionId) setTransactionId(task.transaction_id)
     } catch (cause) { setError(cause instanceof Error ? cause.message : '指令提交失败，请检查 JSON、租约与动作能力') }
     finally { setBusy('') }
@@ -201,6 +205,10 @@ export default function App() {
           </div>}
 
           {view === 'onboarding' && <OnboardingLab onFeedback={feedback} onError={setError} onChanged={() => void load()} onNavigate={setView} />}
+
+          {view === 'authorization' && <AuthorizationLab devices={data.devices} onFeedback={feedback} onError={setError} onChanged={() => void load()} />}
+
+          {view === 'risk' && <RiskLab devices={data.devices} onFeedback={feedback} onError={setError} onChanged={() => void load()} />}
 
           {view === 'adapters' && <div className="view-stack"><section className="section-intro"><p className="section-kicker">ADAPTER SPI</p><h2>适配器不是名称映射，而是证据边界</h2><p>每个适配器声明协议、版本、支持动作、不支持能力和验证来源。点击“载入样例”可实际调用解析接口并生成审计记录。</p></section><div className="adapter-grid">{data.adapters.map((adapter) => <article className="adapter-card" key={adapter.id}><div className="adapter-top"><span className="adapter-icon"><Network size={20} /></span><Badge variant="outline" className={adapter.live ? 'live' : 'simulation-badge'}>{adapter.live ? '真实接入' : '模拟演示'}</Badge></div><h3>{adapter.name}</h3><p className="adapter-vendor">{adapter.vendor} · {adapter.protocol}</p><dl><div><dt>适配器 ID</dt><dd><code>{adapter.id}</code></dd></div><div><dt>版本</dt><dd>{adapter.version}</dd></div><div><dt>状态</dt><dd>{adapter.status}</dd></div></dl><div className="tags">{adapter.capabilities.map((item) => <span key={item}>{item}</span>)}</div>{adapter.unsupported && <p className="unsupported"><strong>不包含：</strong>{adapter.unsupported.join('、')}</p>}<Button variant="outline" onClick={() => void runFixture(adapter.id)} disabled={!!busy}>{busy === adapter.id ? <Loader2 className="spin" /> : <FileJson />}载入样例报文</Button></article>)}</div></div>}
 

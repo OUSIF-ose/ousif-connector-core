@@ -662,3 +662,85 @@ input::placeholder { color: var(--text-muted); }
   .completion-hero { align-items: flex-start; flex-wrap: wrap; }
   .completion-hero > span { margin-left: 50px; text-align: left; }
 }
+
+/* Authorization, offline coordination, risk reduction and simulated insurance. */
+.sidebar { overflow-y: auto; }
+.auth-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; background: var(--ink-700); border: 1px solid var(--ink-700); border-radius: 8px; }
+.auth-flow > div { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; min-width: 0; padding: 18px; background: var(--ink-900); }
+.auth-flow svg { grid-row: 1 / 3; width: 20px; color: var(--accent-600); }
+.auth-flow strong { font-size: 0.85rem; }
+.auth-flow span { color: var(--text-muted); font-size: 0.7rem; overflow-wrap: anywhere; }
+.lab-two-column, .risk-workflow-grid, .insurance-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.risk-workflow-grid { grid-template-columns: 1.12fr 0.88fr; }
+.compact-form { display: grid; gap: 14px; margin-bottom: 18px; }
+.compact-form .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.button-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.panel-copy { margin-bottom: 18px; color: var(--text-body); font-size: 0.86rem; }
+.authorization-detail { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--ink-700); }
+.authorization-detail > div:first-child { display: grid; gap: 5px; margin-bottom: 14px; }
+.authorization-detail > div:first-child span { color: var(--text-muted); font-size: 0.75rem; }
+.authorization-detail dl, .claim-result dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.authorization-detail dt, .claim-result dt { color: var(--text-muted); font-size: 0.68rem; }
+.authorization-detail dd, .claim-result dd { margin: 3px 0 0; color: var(--text-body); font-size: 0.78rem; overflow-wrap: anywhere; }
+.decision-result { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 14px; border: 1px solid; border-radius: 6px; }
+.decision-result > svg { flex: 0 0 auto; }
+.decision-result > div { min-width: 0; }
+.decision-result p { margin: 4px 0; font-size: 0.78rem; }
+.decision-result code, .decision-result small { display: block; margin-top: 5px; overflow-wrap: anywhere; font-size: 0.66rem; }
+.decision-result.allowed { color: var(--accent-600); background: var(--accent-950); border-color: var(--accent-600); }
+.decision-result.denied { color: var(--red-500); background: oklch(0.97 0.025 20); border-color: oklch(0.75 0.1 20); }
+.danger-badge { color: var(--red-500); border-color: oklch(0.75 0.1 20); }
+.coordination-diagram { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 18px 0; }
+.coordination-diagram > div { display: grid; gap: 6px; min-width: 0; padding: 16px; background: var(--ink-850); border: 1px solid var(--ink-700); border-radius: 6px; }
+.coordination-diagram > svg { color: var(--accent-600); }
+.coordination-diagram span { color: var(--text-muted); font-size: 0.65rem; overflow-wrap: anywhere; }
+.execution-ledger, .plan-result, .assessment-result, .claim-result { display: grid; gap: 8px; margin-top: 18px; padding: 16px; background: var(--accent-950); border: 1px solid var(--ink-700); border-radius: 6px; }
+.execution-ledger > span, .plan-result > small, .assessment-result > span { color: var(--text-muted); font-size: 0.68rem; overflow-wrap: anywhere; }
+.execution-ledger > strong, .plan-result > strong { overflow-wrap: anywhere; }
+.execution-ledger > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--ink-700); }
+.execution-ledger > div small { width: 100%; color: var(--text-body); font-size: 0.68rem; }
+.plan-result p { font-size: 0.8rem; }
+.plan-result .tags { margin-top: 4px; }
+.candidate-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid var(--ink-800); }
+.candidate-row code { flex: 1 1 180px; }
+.candidate-row > span { color: var(--text-muted); font-size: 0.7rem; }
+.risk-ribbon { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 18px 20px; background: var(--ink-900); border: 1px solid var(--ink-700); border-radius: 8px; }
+.risk-ribbon > svg { color: var(--amber-500); }
+.risk-ribbon > div { display: grid; flex: 1 1 300px; gap: 4px; }
+.risk-ribbon code { color: var(--text-body); font-size: 0.7rem; }
+.event-identity { margin: 16px 0; padding: 14px; background: var(--ink-850); border-radius: 6px; }
+.event-identity > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.event-identity svg { width: 18px; color: var(--accent-600); }
+.event-identity span, .event-identity small { color: var(--text-muted); font-size: 0.7rem; }
+.event-identity p { margin: 8px 0; font-size: 0.82rem; }
+.assessment-result > strong { color: var(--accent-600); font: 600 2rem "Cascadia Code", monospace; }
+.assessment-result > strong small { font-size: 0.8rem; }
+.assessment-result p { font-size: 0.76rem; }
+.mitigation-list { display: grid; gap: 10px; margin-top: 18px; }
+.mitigation-list article { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--ink-700); }
+.mitigation-list article > div { display: grid; flex: 1 1 220px; min-width: 0; gap: 3px; }
+.mitigation-list article small, .mitigation-list article > span { color: var(--text-muted); font-size: 0.66rem; overflow-wrap: anywhere; }
+.mitigation-list article > span { flex: 1 1 100%; }
+.insurance-grid .primary-action { margin-top: 14px; }
+.provider-card { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 16px; background: var(--accent-950); border-radius: 6px; }
+.provider-card > svg { color: var(--accent-600); }
+.provider-card > div { display: grid; gap: 3px; }
+.provider-card span { color: var(--text-body); font-size: 0.7rem; }
+.claim-result { background: var(--ink-850); }
+.claim-result dl { grid-template-columns: 1fr; }
+.claim-history { display: grid; gap: 8px; margin-top: 18px; }
+.claim-history > div { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--ink-800); font-size: 0.72rem; }
+.claim-history small { color: var(--text-muted); }
+@media (max-width: 1180px) {
+  .auth-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-two-column, .risk-workflow-grid, .insurance-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .auth-flow, .compact-form .form-grid { grid-template-columns: 1fr; }
+  .coordination-diagram { grid-template-columns: 1fr; }
+  .coordination-diagram > svg { justify-self: center; }
+  .button-row { flex-direction: column; }
+  .button-row [data-slot="button"] { width: 100%; }
+  .authorization-detail dl { grid-template-columns: 1fr; }
+  .risk-ribbon { align-items: flex-start; }
+}

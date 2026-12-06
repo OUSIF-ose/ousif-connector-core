@@ -44,6 +44,7 @@ export interface Task {
   action: string
   device_id: string
   state: string
+  duplicate?: boolean
   simulation: boolean
   adapter_id: string
   created_at: string
