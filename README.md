@@ -6,7 +6,7 @@
 
 ## 当前版本
 
-`0.8.0-draft.0` 是可运行的工程初稿，不是正式标准发布或生产认证版本。
+`0.9.0-draft.0` 是可运行的工程初稿，不是正式标准发布或生产认证版本。
 
 | 能力 | 当前状态 |
 |---|---|
@@ -32,7 +32,7 @@
 - 南向目标 Topic 为 `ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}`，协议版本由 `spec_version` 表达；既有 `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` 仅作显式迁移输入，控制消息不双写。
 - 18 位“2＋4＋12”编码是待标准会议共识的候选内部主键，不替代法定产品识别码、实名登记号或厂商 SN。
 
-蓝本 v1.0 的 Go 核心、8 款内置适配器、万级并发、99.9% 可用性和相关 P99 指标仍是目标，不是本 `0.8.0-draft.0` 的验收结果。D1／X2／S4 是已确认的模拟工程增强；S4 不替代蓝本 S3-01 编队表演标准场景。完整对照见 `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md`。
+蓝本 v1.0 的 Go 核心、8 款内置适配器、万级并发、99.9% 可用性和相关 P99 指标仍是目标，不是本 `0.9.0-draft.0` 的验收结果。D1／X2／S4 是已确认的模拟工程增强；S4 不替代蓝本 S3-01 编队表演标准场景。完整对照见 `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md`。
 
 CR-012 评审包已提供版本化映射、5 份完整报文、23 个规范场景和无 I/O 参考映射器。`src/topic-migration.js` 只生成只读或控制预演结果，禁止发布和双写，不改变当前在线路由。详见 `ousif-docs/CR-012_TOPIC_MIGRATION.md`。
 
@@ -52,12 +52,22 @@ CR-012 评审包已提供版本化映射、5 份完整报文、23 个规范场�
 - 独立 `ousif-risk-reduction` 通过 `src/risk-runtime.js` 加载。`risk/events`、`risk/mitigations`、`insurance/policies`、`coverage/check` 和 `insurance/claims` 绑定事件、设备、操作员及证据；保险方固定为 `SIM-INSURER-01`，不产生真实受理或理赔结论。
 - 标准候选见 `ousif-docs/AUTHORIZATION_RISK_REDUCTION.md`。OpenAPI 已补充全部路径；JSON 快照包含授权、协同、风险及防重放记录，旧快照缺失新表时按空表恢复。
 
+## 保险中台与全生命周期数据库
+
+本能力使用独立风险减量与保险模块 `0.2.0-draft.0`。
+
+- `src/insurance-store.js` 建立 16 张租户隔离的规范化投影表，覆盖机构、主机厂型号、整机、零部件型号／实例、操作者、资质、运行、检测、维保、装拆、服务计划、保险产品、合作、导入和风险联动。
+- `src/risk-runtime.js` 同时加载 `RiskReductionService` 与 `InsurancePlatformService`；开发读取同级风险库，镜像读取完整 vendor 模块。权威 JSON 记录和 SQL 投影同事务更新，恢复快照后重建投影。
+- `src/server.js` 新增 23 个保险平台路径、37 个操作及 `/insurance/platform/bootstrap` 聚合读取。请求字段和必填项由 `ousif-protocol-spec/schemas/insurance-platform.schema.json` 定义，OpenAPI 总计 65 个路径、89 个操作并与实际路由自动比对。
+- 检测异常可复用既有 RiskEvent、`OUSIF-DEMO-RISK@1.0.0` 演示评分和 Mitigation；同一检测重复联动返回既有记录。无真实保险连接、无自动费率／承保／赔付决定，亦不自动控机。
+- CSV 支持 12 类资源，每批 1–500 行，先预览再写入同一内容，明确返回 `COMPLETED／PARTIAL／FAILED`。角色操作和标准工作稿见 `ousif-docs/INSURANCE_PARTICIPANT_GUIDE.md` 与 `ousif-docs/standards/insurance/`。
+
 ## 快速验证
 
 要求 Node.js 24 或更高版本，无第三方运行依赖；完整风险测试需要同级 `ousif-risk-reduction`，镜像则使用打包的 vendor 副本。
 
 ```bash
-npm test          # 78 项核心测试；独立风险库另有 9 项测试，均含正向与负向路径
+npm test          # 80 项核心测试；独立风险库另有 17 项测试，均含正向与负向路径
 npm start         # 默认 8080，仅内置通用模拟器
 curl http://localhost:8080/healthz
 ```
@@ -96,7 +106,9 @@ npm run dev
 ## 目录
 
 - `src/contract.js`：信封、枚举、规范化摘要和校验。
-- `src/store.js`：SQLite／JSON 快照、设备、遥测、事务、租约和审计。
+- `src/store.js`：SQLite／JSON 快照、设备、遥测、事务、租约、权威领域记录和审计。
+- `src/insurance-store.js`：16 张保险平台规范化投影表、主外键、索引、计数与恢复重建。
+- `test/insurance-platform.test.js`：保险领域写入、投影、跨租户、导入、检测联动和持久化恢复测试。
 - `src/adapters.js`：适配器 SPI、动态加载和通用模拟器。
 - `src/teleop.js`：内存远遥会话、心跳续租、动作审计和超时扫尾。
 - `src/circus.js`：X2／D1 模拟连接、虚拟作业围栏和马戏表演 cue 编排。

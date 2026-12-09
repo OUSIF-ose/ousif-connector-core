@@ -8,7 +8,7 @@
 
 ## Current version
 
-`0.8.0-draft.0` is a runnable engineering draft, not a formal standards release or a certified production version.
+`0.9.0-draft.0` is a runnable engineering draft, not a formal standards release or a certified production version.
 
 | Capability | Current status |
 |---|---|
@@ -34,7 +34,7 @@ The revised blueprint defines the connector platform as the executable carrier o
 - The target southbound topic is `ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}`, with the protocol version carried by `spec_version`. The existing `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` is only an explicit migration input; control messages must not be dual-written.
 - The 18-character 2 + 4 + 12 code is a candidate internal key subject to standards-meeting consensus. It does not replace statutory product identifiers, real-name registration numbers or vendor serial numbers.
 
-The blueprint v1.0 Go core, eight built-in adapters, 10k-device concurrency, 99.9% availability and associated P99 metrics remain targets, not acceptance results for this `0.8.0-draft.0`. D1 / X2 / S4 are confirmed simulated engineering enhancements; S4 does not replace the blueprint's S3-01 formation-performance standards scenario. See `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md` for the full alignment record.
+The blueprint v1.0 Go core, eight built-in adapters, 10k-device concurrency, 99.9% availability and associated P99 metrics remain targets, not acceptance results for this `0.9.0-draft.0`. D1 / X2 / S4 are confirmed simulated engineering enhancements; S4 does not replace the blueprint's S3-01 formation-performance standards scenario. See `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md` for the full alignment record.
 
 The CR-012 review package provides versioned mappings, five complete messages, 23 normative cases and an I/O-free reference mapper. `src/topic-migration.js` produces only read-only or control-preview results, prohibits publication and dual writes, and does not change current online routing. See `ousif-docs/CR-012_TOPIC_MIGRATION.md`.
 
@@ -54,12 +54,22 @@ The CR-012 review package provides versioned mappings, five complete messages, 2
 - The independent `ousif-risk-reduction` module is loaded through `src/risk-runtime.js`. `risk/events`, `risk/mitigations`, `insurance/policies`, `coverage/check` and `insurance/claims` bind events, devices, operators and evidence. The only insurer is `SIM-INSURER-01`; no live acceptance or claim decision is produced.
 - See `ousif-docs/AUTHORIZATION_RISK_REDUCTION.en.md`. OpenAPI includes every new path; JSON snapshots retain authorization, coordination, risk and anti-replay records, with new tables treated as empty when absent from an old snapshot.
 
+## Insurance platform and lifecycle databases
+
+This capability uses the independent risk-reduction and insurance module `0.2.0-draft.0`.
+
+- `src/insurance-store.js` provides 16 tenant-isolated normalized projection tables for organizations, OEM models, assets, component models/instances, operators, credentials, observations, inspections, maintenance, component actions, service plans, products, partnerships, imports and risk interventions.
+- `src/risk-runtime.js` loads both `RiskReductionService` and `InsurancePlatformService`, from the sibling risk repository in development or the complete vendored module in images. Authoritative JSON records and SQL projections update in one transaction; projections are rebuilt after snapshot recovery.
+- `src/server.js` adds 23 insurance-platform paths and 37 operations, including aggregated `/insurance/platform/bootstrap`. `ousif-protocol-spec/schemas/insurance-platform.schema.json` defines request fields. OpenAPI now contains 65 paths and 89 operations with automated actual-route parity checks.
+- Non-PASS inspections can reuse existing RiskEvent, `OUSIF-DEMO-RISK@1.0.0` demonstration assessment and Mitigation. Repeating an inspection returns the existing intervention. There is no live insurer, automatic pricing, underwriting or claim decision, and no automatic device control.
+- CSV supports 12 resources and 1–500 rows per batch, with preview before importing unchanged content and explicit `COMPLETED`, `PARTIAL` or `FAILED` results. See `ousif-docs/INSURANCE_PARTICIPANT_GUIDE.en.md` and `ousif-docs/standards/insurance/`.
+
 ## Quick verification
 
 Node.js 24 or later is required, with no third-party runtime dependencies. Full risk tests require a sibling `ousif-risk-reduction`; packaged images use the vendored copy.
 
 ```bash
-npm test          # 78 core tests; the independent risk library adds 9 tests, including negative paths
+npm test          # 80 core tests; the independent risk library adds 17 tests, including negative paths
 npm start         # port 8080 by default; built-in generic simulator only
 curl http://localhost:8080/healthz
 ```
@@ -98,7 +108,9 @@ Machine-readable definitions are available in [`ousif-protocol-spec/openapi.yaml
 ## Directory guide
 
 - `src/contract.js`: envelope, enumerations, canonical digests and validation.
-- `src/store.js`: SQLite / JSON snapshots, devices, telemetry, transactions, leases and audit.
+- `src/store.js`: SQLite / JSON snapshots, devices, telemetry, transactions, leases, authoritative domain records and audit.
+- `src/insurance-store.js`: 16 normalized insurance projection tables, keys, foreign keys, indexes, counts and recovery reconstruction.
+- `test/insurance-platform.test.js`: insurance-domain writes, projections, tenant isolation, imports, inspection-risk linkage and persistence recovery.
 - `src/adapters.js`: adapter SPI, dynamic loading and generic simulator.
 - `src/teleop.js`: in-memory teleoperation sessions, heartbeat lease renewal, action auditing and timeout cleanup.
 - `src/circus.js`: simulated X2/D1 connections, virtual work zones and linked circus cues.
