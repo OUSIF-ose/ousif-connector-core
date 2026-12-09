@@ -2,7 +2,7 @@
 
 > OUSIF 连接器初稿的本地、腾讯轻量云和群晖 NAS 容器化部署基线。
 
-当前版本 `0.8.0-draft.0` 提供单节点联调环境：Node.js 24＋预构建 React 控制台，包含 D1 Ultra 模拟远遥、灵犀 X2 模拟远程导览和 S4 双机马戏表演。云端与 NAS 默认使用“内存 SQL＋JSON 快照”，并在 `/healthz` 返回 `storage_mode=json-snapshot`；本地可使用 SQLite WAL。快照模式仅用于模拟联调，不提供生产级事务、并发写入或高可用保证。Kubernetes、EMQX、PostgreSQL、Sidecar 沙箱、多副本与万级压测是后续迁移目标，不属于当前已验收能力。
+当前版本 `0.9.0-draft.0` 提供单节点联调环境：Node.js 24＋预构建 React 控制台，包含 D1 Ultra 模拟远遥、灵犀 X2 模拟远程导览和 S4 双机马戏表演。云端与 NAS 默认使用“内存 SQL＋JSON 快照”，并在 `/healthz` 返回 `storage_mode=json-snapshot`；本地可使用 SQLite WAL。快照模式仅用于模拟联调，不提供生产级事务、并发写入或高可用保证。Kubernetes、EMQX、PostgreSQL、Sidecar 沙箱、多副本与万级压测是后续迁移目标，不属于当前已验收能力。
 
 ## 目录约定
 
@@ -26,7 +26,7 @@ bash build-local.sh
 docker compose -f compose.dev.yml up -d --build
 ```
 
-`build-local.sh` 复制核心、控制台、四类适配器和独立风险库，风险模块位于 `vendor/risk-reduction/index.js`。`smoke-adapters.mjs` 对**打包后的文件**逐个动态导入、检查 `live=false` 和执行健康检查；风险模块另做语法检查，缺失即停止打包。D1 文件必须包含 `agibot-d1-ultra.js`，不能只在源码目录测试而漏打包。
+`build-local.sh` 复制核心、控制台、四类适配器和独立风险库的**完整 `src/`**，风险模块位于 `vendor/risk-reduction/`，包括 `index.js` 与 `insurance-platform.js`。脚本逐个执行语法检查并实际动态导入 `RiskReductionService`、`InsurancePlatformService`；缺文件或导出时停止打包。`smoke-adapters.mjs` 对**打包后的文件**逐个动态导入、检查 `live=false` 和执行健康检查。D1 文件必须包含 `agibot-d1-ultra.js`，不能只在源码目录测试而漏打包。
 
 旧版群晖 Container Manager 可使用等价的 `/usr/local/bin/docker-compose -f compose.dev.yml up -d --build`；离线升级使用 `docker load` 后加 `--no-build`。
 
@@ -66,11 +66,13 @@ curl --fail http://127.0.0.1:18080/healthz
 curl --fail http://127.0.0.1:18080/connector/v1/demo/system
 curl --fail http://127.0.0.1:18080/connector/v1/demo/adapters
 curl --fail http://127.0.0.1:18080/connector/v1/demo/onboarding/catalog
+curl --fail http://127.0.0.1:18080/connector/v1/demo/insurance/platform/catalog
+curl --fail http://127.0.0.1:18080/connector/v1/demo/insurance/platform/bootstrap
 ```
 
-确认版本为 `0.8.0-draft.0`，`agibot-d1-ultra` 和 `agibot-aimrt` 均已加载且 `live=false`，接入目录包含九类设备与 Profile 版本。在控制台实际执行一次“接入与联调”六步流程、D1 建会话／站立／停止／释放和 X2 导览流程，再检查审计与下载证据。
+确认版本为 `0.9.0-draft.0`，`agibot-d1-ultra` 和 `agibot-aimrt` 均已加载且 `live=false`，接入目录包含九类设备与 Profile 版本。保险目录应显示风险模块 `0.2.0-draft.0`、16 个集合、12 类导入资源和无真实保险连接；bootstrap 一次返回完整工作区。在控制台实际执行保险中台机构→资产→检测→风险联动→维保→服务→模拟保险材料链，以及既有“接入与联调”六步、D1 建会话／站立／停止／释放和 X2 导览流程，再检查审计、单机档案和重启后回读。
 
-升级前备份 `/app/data` 对应卷和现有 Nginx 配置。新版本先构建、通过健康检查，再切换代理；回滚时恢复上一镜像 `ousif-connector:0.7.0-draft.5` 与配置。不得用强制推送或未验证镜像覆盖另一环境。
+升级前备份 `/app/data` 对应卷和现有 Nginx 配置。新版本先在独立端口 18081 预检、通过健康检查，再切换代理；回滚时恢复上一镜像 `ousif-connector:0.8.0-draft.0` 与配置。不得用强制推送、未验证镜像或开发机测试数据库覆盖另一环境。
 
 ## 设备专项指南
 
