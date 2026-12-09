@@ -13,6 +13,7 @@ import TeleopLab from './TeleopLab'
 import OnboardingLab from './OnboardingLab'
 import AuthorizationLab from './AuthorizationLab'
 import RiskLab from './RiskLab'
+import InsurancePlatform from './InsurancePlatform'
 import type { AdapterManifest, AuditItem, DashboardData, Device, Task } from './types'
 
 const NAV: { id: string; label: string; icon: LucideIcon }[] = [
@@ -23,6 +24,7 @@ const NAV: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'adapters', label: '适配器中心', icon: Network },
   { id: 'teleop', label: '远遥示范', icon: Gamepad2 },
   { id: 'tasks', label: '指令工作台', icon: ClipboardList },
+  { id: 'insurance', label: '保险中台', icon: ShieldCheck },
   { id: 'risk', label: '风险与保险', icon: Activity },
   { id: 'audit', label: '事件与审计', icon: History },
   { id: 'contracts', label: '契约与共建', icon: BookOpen },
@@ -34,7 +36,7 @@ const SCENES = [
   { id: 'S4', title: '马戏表演', subtitle: 'X2 指挥＋D1 模拟表演', action: 'scene.inspect / zone.set / performance.*' },
 ]
 const VIEW_TITLE: Record<string, string> = {
-  overview: '运行总览', devices: '设备与接入', onboarding: '接入与联调', authorization: '授权与离线协同', adapters: '适配器中心', teleop: '远遥示范', tasks: '指令工作台', risk: '风险与保险', audit: '事件与审计', contracts: '契约与共建',
+  overview: '运行总览', devices: '设备与接入', onboarding: '接入与联调', authorization: '授权与离线协同', adapters: '适配器中心', teleop: '远遥示范', tasks: '指令工作台', insurance: '保险中台', risk: '风险与保险', audit: '事件与审计', contracts: '契约与共建',
 }
 
 function makeId() {
@@ -207,6 +209,8 @@ export default function App() {
           {view === 'onboarding' && <OnboardingLab onFeedback={feedback} onError={setError} onChanged={() => void load()} onNavigate={setView} />}
 
           {view === 'authorization' && <AuthorizationLab devices={data.devices} onFeedback={feedback} onError={setError} onChanged={() => void load()} />}
+
+          {view === 'insurance' && <InsurancePlatform devices={data.devices} onFeedback={feedback} onError={setError} onChanged={() => void load()} />}
 
           {view === 'risk' && <RiskLab devices={data.devices} onFeedback={feedback} onError={setError} onChanged={() => void load()} />}
 

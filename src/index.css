@@ -744,3 +744,89 @@ input::placeholder { color: var(--text-muted); }
   .authorization-detail dl { grid-template-columns: 1fr; }
   .risk-ribbon { align-items: flex-start; }
 }
+
+
+/* Insurance platform: participant, asset, maintenance and evidence workflows. */
+.insurance-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.insurance-intro > div { max-width: 75ch; }
+.insurance-intro .simulation-badge { flex: 0 0 auto; margin-top: 8px; }
+.insurance-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.insurance-stat-grid > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; min-width: 0; padding: 18px; border: 1px solid var(--ink-700); border-radius: 8px; background: var(--ink-900); }
+.insurance-stat-grid svg { width: 22px; }
+.insurance-stat-grid span { color: var(--text-body); font-size: 0.8rem; }
+.insurance-stat-grid strong { font: 600 2rem "Cascadia Code", monospace; }
+.insurance-stat-grid .tone-org svg, .insurance-stat-grid .tone-org strong { color: var(--accent-600); }
+.insurance-stat-grid .tone-asset svg, .insurance-stat-grid .tone-asset strong { color: var(--ousif-violet); }
+.insurance-stat-grid .tone-part svg, .insurance-stat-grid .tone-part strong { color: var(--amber-500); }
+.insurance-stat-grid .tone-risk svg, .insurance-stat-grid .tone-risk strong { color: var(--red-500); }
+.insurance-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 8px; border: 1px solid var(--ink-700); border-radius: 8px; background: var(--ink-900); }
+.insurance-tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 46px; padding: 10px 12px; color: var(--text-body); border: 1px solid transparent; border-radius: 5px; background: transparent; cursor: pointer; transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out; }
+.insurance-tabs button svg { width: 17px; flex: 0 0 auto; }
+.insurance-tabs button:hover { background: var(--ink-850); }
+.insurance-tabs button.active { color: var(--accent-600); background: var(--accent-950); border-color: var(--accent-600); }
+.insurance-platform button:focus-visible, .insurance-platform input:focus-visible, .insurance-platform select:focus-visible, .insurance-platform textarea:focus-visible { outline: 2px solid var(--accent-600); outline-offset: 2px; }
+.insurance-overview-grid, .insurance-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.insurance-process { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; counter-reset: insurance-step; }
+.insurance-process li { display: grid; grid-template-columns: 34px 1fr; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--ink-800); counter-increment: insurance-step; }
+.insurance-process li::before { content: counter(insurance-step); grid-row: 1 / 3; display: grid; place-items: center; width: 30px; height: 30px; color: var(--accent-600); border: 1px solid var(--accent-600); border-radius: 50%; font: 0.75rem "Cascadia Code", monospace; }
+.insurance-process li:last-child { border-bottom: 0; }
+.insurance-process strong { font-size: 0.86rem; }
+.insurance-process span { color: var(--text-muted); font-size: 0.76rem; }
+.database-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.database-counts > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; background: var(--ink-850); border-radius: 4px; }
+.database-counts code { color: var(--text-muted); font-size: 0.62rem; overflow-wrap: anywhere; }
+.database-counts strong { color: var(--accent-600); }
+.participant-grid, .alignment-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.participant-grid > div, .alignment-grid > div { min-width: 0; padding: 16px; background: var(--ink-850); border: 1px solid var(--ink-800); border-radius: 6px; }
+.participant-grid strong, .alignment-grid strong { font-size: 0.82rem; }
+.participant-grid p, .alignment-grid p { margin: 7px 0 0; color: var(--text-body); font-size: 0.76rem; }
+.record-panel { margin: 0; }
+.record-panel .compact-form { margin-bottom: 0; }
+.record-panel .panel-head > svg { color: var(--accent-600); }
+.record-panel .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.record-panel label { min-width: 0; }
+.record-panel input, .record-panel select, .record-panel textarea { max-width: 100%; }
+.dossier-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.dossier-grid > div { min-width: 0; padding: 14px; background: var(--ink-850); border-radius: 5px; }
+.dossier-grid span { display: block; color: var(--text-muted); font-size: 0.7rem; }
+.dossier-grid strong { display: block; margin-top: 5px; overflow-wrap: anywhere; font-size: 0.82rem; }
+.import-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 16px; }
+.file-picker { display: grid; gap: 6px; color: var(--text-body); font-size: 0.76rem; }
+.file-picker input { max-width: 100%; min-height: 44px; padding: 9px; border: 1px solid var(--ink-700); border-radius: 4px; background: var(--ink-850); }
+.import-file { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; padding: 12px 14px; background: var(--accent-950); border-radius: 5px; }
+.import-file > svg { color: var(--accent-600); }
+.import-preview { margin-top: 18px; }
+.import-preview pre { max-height: 320px; overflow: auto; padding: 16px; border: 1px solid var(--ink-700); border-radius: 5px; background: var(--ink-950); color: var(--text-body); font-size: 0.72rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.import-result { display: grid; gap: 8px; margin-top: 18px; padding: 16px; border: 1px solid var(--accent-600); border-radius: 6px; background: var(--accent-950); }
+.import-result > strong { color: var(--accent-600); }
+.import-result p { margin: 0; color: var(--red-500); font-size: 0.75rem; overflow-wrap: anywhere; }
+.boundary-list { display: grid; gap: 10px; margin: 0; padding-left: 22px; color: var(--text-body); }
+@media (max-width: 1180px) {
+  .insurance-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .insurance-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .insurance-overview-grid, .insurance-forms { grid-template-columns: 1fr; }
+  .participant-grid, .alignment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dossier-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .import-controls { grid-template-columns: 1fr; align-items: start; }
+}
+@media (max-width: 760px) {
+  .insurance-intro { flex-direction: column; gap: 12px; }
+  .insurance-intro .simulation-badge { margin-top: 0; }
+  .insurance-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .insurance-tabs button { padding: 8px; font-size: 0.75rem; }
+  .record-panel .form-grid { grid-template-columns: 1fr; }
+  .participant-grid, .alignment-grid { grid-template-columns: 1fr; }
+  .database-counts { grid-template-columns: 1fr; }
+  .dossier-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.actor-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--ink-700); border-radius: 6px; background: var(--ink-900); }
+.actor-bar > svg { flex: 0 0 auto; color: var(--accent-600); }
+.actor-bar label { display: flex; align-items: center; gap: 8px; color: var(--text-body); font-size: 0.75rem; white-space: nowrap; }
+.actor-bar input { width: 220px; min-height: 40px; }
+.actor-bar > span { color: var(--text-muted); font-size: 0.72rem; }
+@media (max-width: 760px) {
+  .actor-bar { align-items: flex-start; flex-wrap: wrap; }
+  .actor-bar label { width: 100%; align-items: flex-start; flex-direction: column; white-space: normal; }
+  .actor-bar input { width: 100%; }
+}
