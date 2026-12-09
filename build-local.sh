@@ -20,8 +20,9 @@ rm -rf "$BUILD"
 mkdir -p "$BUILD/adapters" "$BUILD/public" "$BUILD/vendor/risk-reduction"
 cp "$ROOT/ousif-connector-core/package.json" "$ROOT/ousif-connector-core/Dockerfile" "$BUILD/"
 cp -R "$ROOT/ousif-connector-core/src" "$BUILD/src"
-cp "$ROOT/ousif-risk-reduction/src/index.js" "$BUILD/vendor/risk-reduction/index.js"
-node --check "$BUILD/vendor/risk-reduction/index.js"
+cp -R "$ROOT/ousif-risk-reduction/src/." "$BUILD/vendor/risk-reduction/"
+for module in "$BUILD"/vendor/risk-reduction/*.js; do node --check "$module"; done
+(cd "$BUILD/vendor/risk-reduction" && node --input-type=module -e "const risk = await import('./index.js'); const insurance = await import('./insurance-platform.js'); if (typeof risk.RiskReductionService !== 'function' || typeof insurance.InsurancePlatformService !== 'function') throw new Error('Packaged risk or insurance module export is missing');")
 cp -R "$ROOT/ousif-console/dist/." "$BUILD/public/"
 cp "$ROOT/ousif-adapter-dji/src/index.js" "$BUILD/adapters/dji-cloud.js"
 cp "$ROOT/ousif-adapter-ugv/src/meituan-delivery.js" "$BUILD/adapters/meituan-delivery.js"

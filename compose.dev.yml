@@ -2,7 +2,7 @@ services:
   ousif-connector:
     build:
       context: ./.build
-    image: ousif-connector:0.8.0-draft.0
+    image: ousif-connector:0.9.0-draft.0
     restart: unless-stopped
     environment:
       NODE_ENV: production
