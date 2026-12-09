@@ -1,0 +1,2 @@
+inspection_id,asset_id,organization_id,report_type,standard_refs,result,findings,issued_at,verification_state,evidence_ref
+DEMO-INSPECTION-001,DEMO-ASSET-001,DEMO-INSPECTION,PRE_OPERATION,GB 42590-2023|DEMO-METHOD-001,CONDITIONAL,合成异常：电池固定件需人工复核,2026-12-09T10:30:00+08:00,DECLARED,evidence/demo-inspection-001

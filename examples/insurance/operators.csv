@@ -1,0 +1,2 @@
+operator_id,organization_id,display_alias,subject_ref,role,privacy_notice_ref,data_purpose,retention_until
+DEMO-OP,DEMO-OPERATOR,合成操作员甲,pseudo-demo-0001,PILOT,privacy/demo-notice-v1,模拟联调与风险减量流程演示,2027-12-31T23:59:59+08:00
