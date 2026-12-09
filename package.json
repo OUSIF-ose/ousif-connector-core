@@ -1,9 +1,9 @@
 {
   "name": "@ousif/connector-core",
-  "version": "0.8.0-draft.0",
+  "version": "0.9.0-draft.0",
   "private": true,
   "type": "module",
-  "description": "OUSIF connector middleware reference implementation: contracts, adapters, leases, tasks and audit.",
+  "description": "OUSIF connector and insurance middleware draft: contracts, adapters, risk, assets, maintenance and audit.",
   "engines": {
     "node": ">=24.0.0"
   },

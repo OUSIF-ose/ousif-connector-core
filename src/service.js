@@ -45,6 +45,7 @@ export class ConnectorService {
   listClaims(tenant) { assertTenant(tenant); return this.riskRuntime.call('listClaims', tenant); }
   createClaim(tenant, input) { assertTenant(tenant); return this.riskRuntime.call('createClaim', tenant, input); }
   submitClaim(tenant, id, input) { assertTenant(tenant); return this.riskRuntime.call('submitClaim', tenant, id, input); }
+  insuranceCall(method, ...args) { if (args[0]) assertTenant(args[0]); return this.riskRuntime.call(method, ...args); }
   createTeleopSession(tenant, input) { return this.teleop.create(tenant, input); }
   heartbeatTeleopSession(tenant, id, input) { return this.teleop.heartbeat(tenant, id, input); }
   dispatchTeleopAction(tenant, id, input) { return this.teleop.action(tenant, id, input); }
@@ -64,7 +65,7 @@ export class ConnectorService {
     const devices = this.store.listDevices(tenant);
     const tasks = this.store.listTasks(tenant, 1000);
     return {
-      name: 'OUSIF 连接器中台初稿', version: '0.8.0-draft.0', runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
+      name: 'OUSIF 连接器与保险中台初稿', version: '0.9.0-draft.0', runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
       workspace: tenant, environment: process.env.NODE_ENV || 'development', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true',
       repository: 'https://github.com/OUSIF-ose', mirror: 'https://gitee.com/ousif',
       contract: { spec_version: '1.0', envelope: 'GEN-MSG-001', idempotency: 'GEN-MSG-002', lease: 'GEN-CTL-001' },

@@ -113,7 +113,7 @@ async function handle(req, res) {
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   rateLimit(req);
   const pathname = new URL(req.url, 'http://localhost').pathname.replace(/\/$/, '') || '/';
-  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: '0.8.0-draft.0', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode, storage_mode: store.storageMode }); return; }
+  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: '0.9.0-draft.0', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode, storage_mode: store.storageMode }); return; }
   if (!pathname.startsWith('/connector/v1/')) {
     if (serveStatic(req, res)) return;
     throw new HttpError(404, 'NOT_FOUND', '资源不存在');
@@ -171,6 +171,43 @@ async function handle(req, res) {
     ['GET', '/connector/v1/:tenant/insurance/claims', ({ tenant }) => service.listClaims(tenant)],
     ['POST', '/connector/v1/:tenant/insurance/claims', ({ tenant }, input) => service.createClaim(tenant, input)],
     ['POST', '/connector/v1/:tenant/insurance/claims/:claim/submit', ({ tenant, claim }, input) => service.submitClaim(tenant, claim, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/bootstrap', ({ tenant }) => service.insuranceCall('platformBootstrap', tenant)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/catalog', () => service.insuranceCall('platformCatalog')],
+    ['GET', '/connector/v1/:tenant/insurance/platform/overview', ({ tenant }) => service.insuranceCall('platformOverview', tenant)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/organizations', ({ tenant }) => service.insuranceCall('listOrganizations', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/organizations', ({ tenant }, input) => service.insuranceCall('registerOrganization', tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/models', ({ tenant }) => service.insuranceCall('listModels', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/models', ({ tenant }, input) => service.insuranceCall('registerModel', tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/assets', ({ tenant }) => service.insuranceCall('listAssets', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/assets', ({ tenant }, input) => service.insuranceCall('registerAsset', tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/assets/:asset/dossier', ({ tenant, asset }) => service.insuranceCall('assetDossier', tenant, asset)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/components', ({ tenant }) => service.insuranceCall('listComponents', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/components', ({ tenant }, input) => service.insuranceCall('registerComponent', tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/component-instances', ({ tenant }) => service.insuranceCall('listComponentInstances', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/component-instances', ({ tenant }, input) => service.insuranceCall('registerComponentInstance', tenant, input)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/component-actions', ({ tenant }, input) => service.insuranceCall('recordComponentAction', tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/installations', ({ tenant }) => service.insuranceCall('listInstallations', tenant)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/operators', ({ tenant }) => service.insuranceCall('listOperators', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/operators', ({ tenant }, input) => service.insuranceCall('registerOperator', tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/credentials', ({ tenant }) => service.insuranceCall('listCredentials', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/credentials', ({ tenant }, input) => service.insuranceCall('registerCredential', tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/observations', ({ tenant }) => service.insuranceCall('listObservations', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/observations', ({ tenant }, input) => service.insuranceCall('recordObservation', tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/inspections', ({ tenant }) => service.insuranceCall('listInspections', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/inspections', ({ tenant }, input) => service.insuranceCall('recordInspection', tenant, input)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/inspections/:inspection/risk-link', ({ tenant, inspection }, input) => service.insuranceCall('linkInspectionRisk', tenant, inspection, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/maintenance', ({ tenant }) => service.insuranceCall('listMaintenance', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/maintenance', ({ tenant }, input) => service.insuranceCall('createMaintenance', tenant, input)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/maintenance/:workorder/complete', ({ tenant, workorder }, input) => service.insuranceCall('completeMaintenance', tenant, workorder, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/service-plans', ({ tenant }) => service.insuranceCall('listServicePlans', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/service-plans', ({ tenant }, input) => service.insuranceCall('registerServicePlan', tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/products', ({ tenant }) => service.insuranceCall('listInsuranceProducts', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/products', ({ tenant }, input) => service.insuranceCall('registerInsuranceProduct', tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/partner-links', ({ tenant }) => service.insuranceCall('listPartnerLinks', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/partner-links', ({ tenant }, input) => service.insuranceCall('registerPartnerLink', tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/imports', ({ tenant }) => service.insuranceCall('listImportBatches', tenant)],
+    ['POST', '/connector/v1/:tenant/insurance/platform/imports', ({ tenant }, input) => service.insuranceCall('importRecords', tenant, input)],
+    ['GET', '/connector/v1/:tenant/insurance/platform/interventions', ({ tenant }) => service.insuranceCall('listInterventions', tenant)],
   ];
   for (const [method, pattern, handler] of routes) {
     if (req.method !== method) continue;

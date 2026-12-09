@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { json, newId, nowIso, parseJson } from './contract.js';
+import { INSURANCE_TABLES, insuranceOverview, migrateInsurance, projectInsurance } from './insurance-store.js';
 
 const DEMO_DEVICES = [
   { device_id: 'sim-dji-m30-01', name: '大疆 M30 · 只读接入演示', device_class: 'UAV', profile_id: 'dji-cloud-readonly', adapter_id: 'dji-cloud', position: { latitude: 22.5431, longitude: 114.0579, altitude_m: 0 }, battery_percent: 92, capabilities: ['拓扑发现', 'OSD 遥测', 'HMS 告警'] },
@@ -108,6 +109,7 @@ export class Store {
       );
       CREATE INDEX IF NOT EXISTS offline_receipts_authorization ON offline_receipts(tenant_id, authorization_id, created_at DESC);
     `);
+    migrateInsurance(this.db);
   }
   seed() {
     this.db.exec('BEGIN');
@@ -245,12 +247,21 @@ export class Store {
     return this.db.prepare('SELECT data FROM domain_records WHERE tenant_id = ? AND collection = ? ORDER BY updated_at DESC LIMIT ?').all(tenant, collection, safeLimit)
       .map((row) => parseJson(row.data, null)).filter(Boolean);
   }
+  insuranceDatabaseOverview(tenant) { return insuranceOverview(this.db, tenant); }
   saveDomainRecord(tenant, collection, id, record) {
     if (!/^[a-z][a-z0-9_]{0,63}$/.test(collection)) throw new Error('Invalid domain collection');
     const now = nowIso();
-    this.db.prepare(`INSERT INTO domain_records (tenant_id, collection, entity_id, data, updated_at) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT(tenant_id, collection, entity_id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at`)
-      .run(tenant, collection, id, json(record), now);
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.db.prepare(`INSERT INTO domain_records (tenant_id, collection, entity_id, data, updated_at) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(tenant_id, collection, entity_id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at`)
+        .run(tenant, collection, id, json(record), now);
+      projectInsurance(this.db, tenant, collection, id, record, now);
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
     this.persist();
     return this.getDomainRecord(tenant, collection, id);
   }
@@ -263,7 +274,7 @@ export class Store {
   persist() {
     if (this.storageMode !== 'json-snapshot' || !this.snapshotFile) return;
     const tables = {};
-    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'device_types', 'onboarding_sessions', 'audit', 'domain_records', 'offline_receipts']) {
+    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'device_types', 'onboarding_sessions', 'audit', 'domain_records', 'offline_receipts', ...INSURANCE_TABLES]) {
       tables[table] = this.db.prepare(`SELECT * FROM ${table}`).all();
     }
     const temporary = `${this.snapshotFile}.tmp`;
@@ -274,12 +285,15 @@ export class Store {
     if (!this.snapshotFile || !fs.existsSync(this.snapshotFile)) return;
     const snapshot = JSON.parse(fs.readFileSync(this.snapshotFile, 'utf8'));
     if (snapshot.version !== 1 || !snapshot.tables) throw new Error('Invalid OUSIF JSON snapshot');
-    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'device_types', 'onboarding_sessions', 'audit', 'domain_records', 'offline_receipts']) {
+    for (const table of ['devices', 'telemetry', 'tasks', 'leases', 'device_types', 'onboarding_sessions', 'audit', 'domain_records', 'offline_receipts', ...INSURANCE_TABLES]) {
       for (const row of snapshot.tables[table] || []) {
         const columns = Object.keys(row);
         const placeholders = columns.map(() => '?').join(', ');
         this.db.prepare(`INSERT OR REPLACE INTO ${table} (${columns.join(', ')}) VALUES (${placeholders})`).run(...columns.map((column) => row[column]));
       }
+    }
+    for (const row of snapshot.tables.domain_records || []) {
+      projectInsurance(this.db, row.tenant_id, row.collection, row.entity_id, parseJson(row.data, {}), row.updated_at);
     }
   }
   close() {
