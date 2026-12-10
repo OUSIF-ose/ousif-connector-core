@@ -9,8 +9,8 @@ test('real vendor adapter declarations constrain simulated X2 and D1 authorizati
   const store = new Store(':memory:');
   const registry = new AdapterRegistry();
   await registry.loadExternal([
-    fileURLToPath(new URL('../../ousif-adapter-robot/src/agibot-aimrt.js', import.meta.url)),
-    fileURLToPath(new URL('../../ousif-adapter-robot/src/agibot-d1-ultra.js', import.meta.url)),
+    fileURLToPath(new URL('../../../adapters/agibot/src/agibot-aimrt.js', import.meta.url)),
+    fileURLToPath(new URL('../../../adapters/agibot/src/agibot-d1-ultra.js', import.meta.url)),
   ]);
   const service = new ConnectorService(store, registry);
   t.after(() => { service.close(); store.close(); });

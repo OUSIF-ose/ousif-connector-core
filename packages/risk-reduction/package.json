@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "description": "Simulation-only OUSIF risk reduction, asset, maintenance and insurance collaboration interfaces.",
+  "exports": {
+    ".": "./src/index.js",
+    "./insurance-platform": "./src/insurance-platform.js"
+  },
   "engines": { "node": ">=24.0.0" },
   "scripts": {
     "test": "node --test test/*.test.js",

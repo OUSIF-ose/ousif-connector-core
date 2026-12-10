@@ -6,12 +6,12 @@ import { AdapterRegistry, SimulatorAdapter } from '../src/adapters.js';
 import { ConnectorService } from '../src/service.js';
 import { Store } from '../src/store.js';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 async function setup(t) {
   const store = new Store(':memory:');
   const registry = new AdapterRegistry();
   registry.register(new SimulatorAdapter());
-  await registry.loadExternal([path.join(root, 'ousif-adapter-robot/src/agibot-d1-ultra.js')]);
+  await registry.loadExternal([path.join(root, 'adapters/agibot/src/agibot-d1-ultra.js')]);
   const service = new ConnectorService(store, registry);
   t.after(() => { service.close(); store.close(); });
   return { store, service };

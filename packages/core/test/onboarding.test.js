@@ -9,12 +9,12 @@ import { ConnectorService } from '../src/service.js';
 import { Store } from '../src/store.js';
 import { PROFILE_PATH, profileDigest } from '../src/device-profile.js';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const adapterPaths = [
-  path.join(root, 'ousif-adapter-dji/src/index.js'),
-  path.join(root, 'ousif-adapter-ugv/src/index.js'),
-  path.join(root, 'ousif-adapter-robot/src/index.js'),
-  path.join(root, 'ousif-adapter-robot/src/agibot-d1-ultra.js'),
+  path.join(root, 'adapters/dji-cloud/src/index.js'),
+  path.join(root, 'adapters/delivery-workflow/src/index.js'),
+  path.join(root, 'adapters/agibot/src/index.js'),
+  path.join(root, 'adapters/agibot/src/agibot-d1-ultra.js'),
 ];
 async function setup(t, store = new Store(':memory:')) {
   const registry = new AdapterRegistry();

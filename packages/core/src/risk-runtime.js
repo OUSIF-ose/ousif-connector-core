@@ -2,7 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const directory = path.dirname(fileURLToPath(import.meta.url));
+// The risk-reduction library is a workspace dependency (@ousif/risk-reduction).
+// OUSIF_RISK_MODULE can still point at another copy of its src/index.js.
+const resolveWorkspacePackage = (specifier) => {
+  try {
+    return fileURLToPath(import.meta.resolve(specifier));
+  } catch {
+    return undefined;
+  }
+};
 
 export class RiskRuntime {
   constructor(store) {
@@ -11,11 +19,10 @@ export class RiskRuntime {
   async load(store) {
     const candidates = [
       process.env.OUSIF_RISK_MODULE,
-      path.resolve(directory, '../../ousif-risk-reduction/src/index.js'),
-      path.resolve(directory, '../vendor/risk-reduction/index.js'),
+      resolveWorkspacePackage('@ousif/risk-reduction'),
     ].filter(Boolean);
     const filename = candidates.find((candidate) => fs.existsSync(candidate));
-    if (!filename) throw new Error('OUSIF risk-reduction module is missing; build with ousif-risk-reduction or its packaged vendor copy.');
+    if (!filename) throw new Error('OUSIF risk-reduction module is missing; run npm install at the repository root to link the @ousif/risk-reduction workspace, or set OUSIF_RISK_MODULE.');
     const { RiskReductionService } = await import(pathToFileURL(filename).href);
     const insuranceFilename = path.join(path.dirname(filename), 'insurance-platform.js');
     if (!fs.existsSync(insuranceFilename)) throw new Error('OUSIF insurance-platform module is missing from the risk-reduction package.');

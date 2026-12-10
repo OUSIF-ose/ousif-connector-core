@@ -7,6 +7,9 @@
   "engines": {
     "node": ">=24.0.0"
   },
+  "dependencies": {
+    "@ousif/risk-reduction": "0.2.0-draft.0"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
