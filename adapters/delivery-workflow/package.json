@@ -1,0 +1,10 @@
+{
+  "name": "@ousif/adapter-delivery-workflow",
+  "version": "0.1.0-draft.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.0.0" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "exports": { ".": "./src/index.js", "./meituan": "./src/meituan-delivery.js" },
+  "license": "Apache-2.0"
+}

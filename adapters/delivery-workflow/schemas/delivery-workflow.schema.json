@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ousif.org/schemas/v1/delivery-workflow.schema.json",
+  "title": "OUSIF delivery workflow boundary (not a vendor API)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["order_ref", "segment_id", "state", "occurred_at"],
+  "properties": {
+    "order_ref": { "type": "string", "minLength": 1 },
+    "segment_id": { "type": "string", "minLength": 1 },
+    "state": { "enum": ["ORDER_ACCEPTED", "SEGMENT_ASSIGNED", "IN_TRANSIT", "HANDOFF_PREPARED", "HANDOFF_COMMITTED", "DELIVERED", "EXCEPTION"] },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "handoff": {
+      "type": ["object", "null"],
+      "properties": {
+        "handoff_id": { "type": "string" },
+        "from_device_id": { "type": "string" },
+        "to_device_id": { "type": "string" },
+        "phase": { "enum": ["PREPARE", "AUTHORIZE", "PHYSICAL_TRANSFER", "VERIFY", "COMMIT"] },
+        "evidence_ref": { "type": "string" }
+      }
+    },
+    "exception_code": { "type": ["string", "null"] }
+  }
+}

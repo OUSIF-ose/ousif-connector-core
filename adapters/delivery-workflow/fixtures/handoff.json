@@ -1,0 +1,16 @@
+{
+  "device_id": "sim-meituan-delivery-01",
+  "message": {
+    "order_ref": "DEMO-ORDER-001",
+    "segment_id": "SEGMENT-UAV-001",
+    "state": "HANDOFF_PREPARED",
+    "occurred_at": "2026-12-04T08:00:00Z",
+    "handoff": {
+      "handoff_id": "DEMO-HANDOFF-001",
+      "from_device_id": "sim-meituan-delivery-01",
+      "to_device_id": "sim-ugv-01",
+      "phase": "PREPARE",
+      "evidence_ref": "simulation-only"
+    }
+  }
+}
