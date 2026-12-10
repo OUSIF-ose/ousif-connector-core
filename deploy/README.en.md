@@ -8,29 +8,29 @@ Version `0.9.0-draft.0` provides a single-node integration environment with Node
 
 ## Repository layout
 
-Place these repositories under the same parent directory:
+Everything the deployment needs is in this repository; the repositories no longer have to sit under one parent directory:
 
-- `ousif-connector-core`
-- `ousif-console`
-- `ousif-adapter-dji`
-- `ousif-adapter-ugv`
-- `ousif-adapter-robot`
-- `ousif-risk-reduction`
-- `ousif-manifests`
+- `packages/core`: connector core
+- `packages/risk-reduction`: independent risk-reduction library, including `insurance-platform.js`
+- `adapters/dji-cloud`, `adapters/delivery-workflow`, `adapters/agibot`: simulated adapters
+- `apps/console`: React console
+- `deploy`: this directory, with Compose, the Nginx example and smoke checks
 
-Complete `npm ci` and `npm run build` for the console on the development machine. Cloud and NAS hosts need only Docker; Node.js is not required on them.
+The console's `npm ci` and `npm run build` run inside the image build. Cloud and NAS hosts need only Docker; Node.js is not required on them.
 
 ## Build and start
 
 ```bash
-cd ousif-manifests
-bash build-local.sh
-docker compose -f compose.dev.yml up -d --build
+# from the repository root
+docker build -t ousif-connector:0.9.0-draft.0 .
+docker compose -f deploy/compose.dev.yml up -d
 ```
 
-`build-local.sh` copies the core, console, four adapters and the risk library's **complete `src/`** into `vendor/risk-reduction/`, including `index.js` and `insurance-platform.js`. It checks every module's syntax and dynamically imports both `RiskReductionService` and `InsurancePlatformService`; a missing file or export stops packaging. `smoke-adapters.mjs` dynamically imports every **packaged adapter**, verifies `live=false` and runs health checks. The D1 file `agibot-d1-ultra.js` must be present; testing only the source tree is not enough to catch an omitted adapter.
+Compose can also build the image itself: `docker compose -f deploy/compose.dev.yml up -d --build`.
 
-Older Synology Container Manager versions can use the equivalent `/usr/local/bin/docker-compose -f compose.dev.yml up -d --build`. For an offline upgrade, run `docker load` followed by `--no-build`.
+The root `Dockerfile` has two stages. It first builds the console with `VITE_BASE=/ousif-lab/`, then copies the `src/` of the core, `packages/risk-reduction` and the three adapters into the runtime image and links `@ousif/risk-reduction` through npm workspaces. The core loads `RiskReductionService` and `InsurancePlatformService` at start-up and fails immediately if `insurance-platform.js` or either export is missing. `smoke-adapters.mjs` dynamically imports every adapter file, verifies `live=false` and runs health checks; run `npm run test:adapters` from the repository root. Its list includes the D1 file `agibot-d1-ultra.js`. CI builds the image and checks `/healthz` on every change.
+
+Older Synology Container Manager versions can use the equivalent `/usr/local/bin/docker-compose -f deploy/compose.dev.yml up -d --build`. For an offline upgrade, run `docker load` followed by `--no-build`.
 
 Containers run as a non-root user, drop all capabilities, enable `no-new-privileges` and persist simulated data in `/app/data`. `OUSIF_ALLOW_LIVE=false` fixes the environment to simulation.
 

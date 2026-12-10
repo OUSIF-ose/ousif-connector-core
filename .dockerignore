@@ -1,7 +1,9 @@
-node_modules
 .git
-.dev-data
+.github
+**/node_modules
+**/.dev-data
+**/dist
+**/test
 data
-phase1
-test
+legacy
 *.log

@@ -6,29 +6,29 @@
 
 ## 目录约定
 
-以下仓库应位于同一父目录：
+部署所需的代码都在本仓库内，不需要再把多个仓库放在同一父目录：
 
-- `ousif-connector-core`
-- `ousif-console`
-- `ousif-adapter-dji`
-- `ousif-adapter-ugv`
-- `ousif-adapter-robot`
-- `ousif-risk-reduction`
-- `ousif-manifests`
+- `packages/core`：连接器核心
+- `packages/risk-reduction`：独立风险减量库，含 `insurance-platform.js`
+- `adapters/dji-cloud`、`adapters/delivery-workflow`、`adapters/agibot`：模拟适配器
+- `apps/console`：React 控制台
+- `deploy`：本目录，含 Compose、Nginx 示例和冒烟检查
 
-先在开发机完成控制台的 `npm ci` 和 `npm run build`；云端／NAS 主机只需 Docker，不需要安装 Node.js。
+控制台的 `npm ci` 和 `npm run build` 在镜像构建过程中完成；云端／NAS 主机只需 Docker，不需要安装 Node.js。
 
 ## 构建与启动
 
 ```bash
-cd ousif-manifests
-bash build-local.sh
-docker compose -f compose.dev.yml up -d --build
+# 在仓库根目录执行
+docker build -t ousif-connector:0.9.0-draft.0 .
+docker compose -f deploy/compose.dev.yml up -d
 ```
 
-`build-local.sh` 复制核心、控制台、四类适配器和独立风险库的**完整 `src/`**，风险模块位于 `vendor/risk-reduction/`，包括 `index.js` 与 `insurance-platform.js`。脚本逐个执行语法检查并实际动态导入 `RiskReductionService`、`InsurancePlatformService`；缺文件或导出时停止打包。`smoke-adapters.mjs` 对**打包后的文件**逐个动态导入、检查 `live=false` 和执行健康检查。D1 文件必须包含 `agibot-d1-ultra.js`，不能只在源码目录测试而漏打包。
+也可以让 Compose 直接构建：`docker compose -f deploy/compose.dev.yml up -d --build`。
 
-旧版群晖 Container Manager 可使用等价的 `/usr/local/bin/docker-compose -f compose.dev.yml up -d --build`；离线升级使用 `docker load` 后加 `--no-build`。
+根目录的 `Dockerfile` 分两段：先用 `VITE_BASE=/ousif-lab/` 构建控制台，再把核心、`packages/risk-reduction` 和三个适配器的 `src/` 装入运行镜像，并通过 npm workspaces 链接 `@ousif/risk-reduction`。核心启动时加载 `RiskReductionService` 和 `InsurancePlatformService`，缺少 `insurance-platform.js` 或导出时直接报错。`smoke-adapters.mjs` 逐个动态导入适配器文件、检查 `live=false` 并执行健康检查；在仓库根目录运行 `npm run test:adapters` 即可，清单包含 D1 的 `agibot-d1-ultra.js`。CI 每次提交都会构建镜像并检查 `/healthz`。
+
+旧版群晖 Container Manager 可使用等价的 `/usr/local/bin/docker-compose -f deploy/compose.dev.yml up -d --build`；离线升级使用 `docker load` 后加 `--no-build`。
 
 容器使用非 root 用户、删除全部 capabilities、启用 `no-new-privileges`，并通过 `/app/data` 持久化模拟数据。`OUSIF_ALLOW_LIVE=false` 固定为模拟环境。
 

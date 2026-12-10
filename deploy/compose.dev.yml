@@ -1,7 +1,8 @@
 services:
   ousif-connector:
     build:
-      context: ./.build
+      context: ..
+      dockerfile: Dockerfile
     image: ousif-connector:0.9.0-draft.0
     restart: unless-stopped
     environment:
