@@ -1,0 +1,16 @@
+{
+  "mapping_id": "dji-cloud-readonly",
+  "mapping_version": "0.1.0-draft.0",
+  "status": "simulation-reviewed",
+  "sources": [
+    "https://developer.dji.com/doc/cloud-api-tutorial/en/api-reference/dock-to-cloud/mqtt/topic-definition.html",
+    "https://developer.dji.com/doc/cloud-api-tutorial/cn/api-reference/dock-to-cloud/mqtt/dock/dock2/wayline.html"
+  ],
+  "mappings": [
+    { "vendor": "sys/product/{sn}/status:update_topo", "ousif": "C-01 device.topology", "direction": "up", "evidence": "simulator" },
+    { "vendor": "thing/product/{sn}/osd", "ousif": "C-02 device.osd + C-03 position", "direction": "up", "evidence": "simulator" },
+    { "vendor": "thing/product/{sn}/events", "ousif": "C-06 device.event", "direction": "up", "evidence": "simulator" },
+    { "vendor": "thing/product/{sn}/services_reply", "ousif": "COMMAND_ACCEPTED", "direction": "up", "note": "Never maps directly to SUCCEEDED" },
+    { "vendor": "thing/product/{gateway_sn}/services:flighttask_prepare", "ousif": "patrol.start", "direction": "down", "status": "mapping-preview-only", "required_live_review": ["model", "firmware", "KMZ", "gateway", "control authority", "local safety"] }
+  ]
+}
