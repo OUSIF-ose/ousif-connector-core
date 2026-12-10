@@ -4,13 +4,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const sibling = path.resolve(root, '..')
-const core = path.join(sibling, 'ousif-connector-core')
+const repo = path.resolve(root, '../..')
+const core = path.join(repo, 'packages/core')
 const adapters = [
-  path.join(sibling, 'ousif-adapter-dji/src/index.js'),
-  path.join(sibling, 'ousif-adapter-ugv/src/index.js'),
-  path.join(sibling, 'ousif-adapter-robot/src/index.js'),
-  path.join(sibling, 'ousif-adapter-robot/src/agibot-d1-ultra.js'),
+  path.join(repo, 'adapters/dji-cloud/src/index.js'),
+  path.join(repo, 'adapters/delivery-workflow/src/index.js'),
+  path.join(repo, 'adapters/agibot/src/index.js'),
+  path.join(repo, 'adapters/agibot/src/agibot-d1-ultra.js'),
 ].join(path.delimiter)
 const args = process.argv.slice(2)
 if (!args.includes('--port')) args.push('--port', '7100')
