@@ -32,7 +32,7 @@ const insurance = new InsurancePlatformService({ repository, deviceDirectory, ri
 - `riskService`：保险平台复用既有事件、评估和减量服务。
 - `clock`：可测试的时间源。
 
-连接器通过 `src/risk-runtime.js` 在开发时加载本仓库，在镜像中加载 `vendor/risk-reduction/` 下的完整模块；缺少 `insurance-platform.js` 时明确失败，不静默退化。
+连接器核心以 npm workspaces 依赖 `@ousif/risk-reduction`，通过 `packages/core/src/risk-runtime.js` 加载本包，开发和镜像使用同一份代码；缺少 `insurance-platform.js` 时明确失败，不静默退化。
 
 ## 风险与模拟保险闭环
 

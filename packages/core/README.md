@@ -49,7 +49,7 @@ CR-012 评审包已提供版本化映射、5 份完整报文、23 个规范场�
 - `src/authorization.js` 实现 `SIMULATED_AUTHORIZATION`，绑定设备、操作员、Profile 摘要、动作白名单、在线锚点、离线窗口、时钟误差、撤销缓存和启动周期 nonce。拒绝离线过期、Profile 改变、撤销、重放和角色越权；恢复联网必须复核。
 - 未适配设备使用 `CONNECTOR_RELAY`，不得通过客户端参数获得离线资格。`POST /northbound/tasks` 只生成能力计划，`execution_granted=false`；新型号仅生成 `REVIEW_REQUIRED` 候选适配器，连接与控制保持禁用。
 - `GET|POST /authorizations`、`POST /authorizations/{id}/verify`、`revoke`、`GET|POST /coordination-domains`、`POST /coordination-domains/{id}/execute` 和 `GET|POST /model-adapters` 提供完整模拟链路。
-- 独立 `ousif-risk-reduction` 通过 `src/risk-runtime.js` 加载。`risk/events`、`risk/mitigations`、`insurance/policies`、`coverage/check` 和 `insurance/claims` 绑定事件、设备、操作员及证据；保险方固定为 `SIM-INSURER-01`，不产生真实受理或理赔结论。
+- 独立风险库 `packages/risk-reduction`（`@ousif/risk-reduction`）通过 `src/risk-runtime.js` 加载。`risk/events`、`risk/mitigations`、`insurance/policies`、`coverage/check` 和 `insurance/claims` 绑定事件、设备、操作员及证据；保险方固定为 `SIM-INSURER-01`，不产生真实受理或理赔结论。
 - 标准候选见 `ousif-docs/AUTHORIZATION_RISK_REDUCTION.md`。OpenAPI 已补充全部路径；JSON 快照包含授权、协同、风险及防重放记录，旧快照缺失新表时按空表恢复。
 
 ## 保险中台与全生命周期数据库
@@ -57,27 +57,27 @@ CR-012 评审包已提供版本化映射、5 份完整报文、23 个规范场�
 本能力使用独立风险减量与保险模块 `0.2.0-draft.0`。
 
 - `src/insurance-store.js` 建立 16 张租户隔离的规范化投影表，覆盖机构、主机厂型号、整机、零部件型号／实例、操作者、资质、运行、检测、维保、装拆、服务计划、保险产品、合作、导入和风险联动。
-- `src/risk-runtime.js` 同时加载 `RiskReductionService` 与 `InsurancePlatformService`；开发读取同级风险库，镜像读取完整 vendor 模块。权威 JSON 记录和 SQL 投影同事务更新，恢复快照后重建投影。
+- `src/risk-runtime.js` 同时加载 `RiskReductionService` 与 `InsurancePlatformService`；通过 npm workspaces 解析 `@ousif/risk-reduction`，开发和镜像使用同一份代码，`OUSIF_RISK_MODULE` 可指定其他副本。权威 JSON 记录和 SQL 投影同事务更新，恢复快照后重建投影。
 - `src/server.js` 新增 23 个保险平台路径、37 个操作及 `/insurance/platform/bootstrap` 聚合读取。请求字段和必填项由 `ousif-protocol-spec/schemas/insurance-platform.schema.json` 定义，OpenAPI 总计 65 个路径、89 个操作并与实际路由自动比对。
 - 检测异常可复用既有 RiskEvent、`OUSIF-DEMO-RISK@1.0.0` 演示评分和 Mitigation；同一检测重复联动返回既有记录。无真实保险连接、无自动费率／承保／赔付决定，亦不自动控机。
 - CSV 支持 12 类资源，每批 1–500 行，先预览再写入同一内容，明确返回 `COMPLETED／PARTIAL／FAILED`。角色操作和标准工作稿见 `ousif-docs/INSURANCE_PARTICIPANT_GUIDE.md` 与 `ousif-docs/standards/insurance/`。
 
 ## 快速验证
 
-要求 Node.js 24 或更高版本，无第三方运行依赖；完整风险测试需要同级 `ousif-risk-reduction`，镜像则使用打包的 vendor 副本。
+要求 Node.js 24 或更高版本，无第三方运行依赖。以下命令都在仓库根目录执行；`npm install` 只建立 npm workspaces 链接，让核心找到 `packages/risk-reduction` 中的独立风险库。
 
 ```bash
-npm test          # 80 项核心测试；独立风险库另有 17 项测试，均含正向与负向路径
+npm install       # 建立工作区链接
+npm test          # 80 项核心测试；独立风险库另有 17 项测试，均含正向与负向路径；同时运行三个适配器的测试
 npm start         # 默认 8080，仅内置通用模拟器
 curl http://localhost:8080/healthz
 ```
 
-同一 `npm test` 命令也会检查本中英文 README。核心仓库可通过 `OUSIF_ADAPTER_PATHS` 加载相邻适配器仓库。更简单的完整开发入口是在同级目录放置 `ousif-console`、`ousif-adapter-dji`、`ousif-adapter-ugv`、`ousif-adapter-robot`，然后运行：
+只测核心可用 `npm test --workspace @ousif/connector-core`，同一命令也会检查本中英文 README。核心通过 `OUSIF_ADAPTER_PATHS` 加载 `adapters/` 下的适配器。完整开发入口：
 
 ```bash
-cd ../ousif-console
-npm ci
-npm run dev
+npm run console:install
+npm run console:dev
 ```
 
 该命令启动核心 API 和适配器，并在 `http://localhost:7100/` 提供控制台。控制台包含场景运行、设备注册、样例报文、D1 远遥、X2 远程导览、事务重放、审计搜索和快照导出。
@@ -134,7 +134,7 @@ D1 远遥会话只保存在内存中，心跳不写审计；创建、离散动�
 
 ## 部署
 
-Docker 和双环境清单见 [`ousif-manifests`](https://github.com/OUSIF-ose/ousif-manifests)。D1 与 X2 部署门禁见 `ousif-docs` 中两份设备部署指南。GitHub 主站为 [OUSIF-ose](https://github.com/OUSIF-ose)，Gitee 国内镜像为 [ousif](https://gitee.com/ousif)。
+Docker 镜像由仓库根目录的 `Dockerfile` 构建，双环境清单见 [`deploy/`](../../deploy/README.md)。D1 与 X2 部署门禁见 `ousif-docs` 中两份设备部署指南。GitHub 主站为 [OUSIF-ose](https://github.com/OUSIF-ose)，Gitee 国内镜像为 [ousif](https://gitee.com/ousif)。
 
 <!-- OUSIF-ENGLISH-SECTION -->
 ## Full English version

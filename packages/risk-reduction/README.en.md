@@ -32,7 +32,7 @@ The caller must inject:
 - `riskService`, allowing the insurance platform to reuse existing event, assessment and mitigation services.
 - `clock` as a testable time source.
 
-The connector loads this repository during development through `src/risk-runtime.js`, and loads the complete module under `vendor/risk-reduction/` in the image. A missing `insurance-platform.js` fails explicitly rather than silently degrading.
+The connector core depends on `@ousif/risk-reduction` through npm workspaces and loads this package through `packages/core/src/risk-runtime.js`; development and images use the same code. A missing `insurance-platform.js` fails explicitly rather than silently degrading.
 
 ## Risk and simulated-insurance workflow
 

@@ -41,7 +41,7 @@ X2 uses HTTP JSON RPC only for low-frequency business control and ROS 2 Topics o
 ```bash
 npm test
 
-# After starting the complete adapters in the adjacent core repository, run separately:
+# After starting the connector with the adapters loaded from the repository root (set OUSIF_ADAPTER_PATHS, then npm start), run separately:
 node examples/d1-teleop-client.mjs
 node examples/x2-remote-guide-client.mjs
 ```
@@ -50,7 +50,7 @@ S4 can be triggered with `POST /connector/v1/demo/scenarios/S4/run` or through t
 
 The default API is `http://127.0.0.1:8080/connector/v1/demo` and can be changed with `OUSIF_API_ROOT`. The two clients access only the simulated devices `sim-agibot-d1-ultra-01` and `sim-agibot-x2-01`.
 
-Twenty adapter tests currently pass. The core repository provides another 37 tests, including S4 dual-robot coordination and end-to-end validation of both example clients through the real HTTP API. `vendor_path=null`, `vendor_method=null` and `vendor_topic=null` indicate that private RPC, Topic and SDK methods are not guessed.
+Twenty adapter tests currently pass. The core package `packages/core` provides another 37 tests, including S4 dual-robot coordination and end-to-end validation of both example clients through the real HTTP API. `vendor_path=null`, `vendor_method=null` and `vendor_topic=null` indicate that private RPC, Topic and SDK methods are not guessed.
 
 The same `npm test` command also checks this Chinese-English README pair for reciprocal links, shared identifiers and safety semantics.
 

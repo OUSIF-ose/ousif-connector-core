@@ -51,7 +51,7 @@ The CR-012 review package provides versioned mappings, five complete messages, 2
 - `src/authorization.js` implements `SIMULATED_AUTHORIZATION`, binding device, operator, Profile digest, action allowlist, online anchor, offline window, clock tolerance, revocation cache and boot-scoped nonce. Offline expiry, Profile changes, revocation, replay and excessive roles are denied; reconnection requires a fresh online check.
 - Unadapted devices use `CONNECTOR_RELAY` and cannot gain offline eligibility through client parameters. `POST /northbound/tasks` creates a capability plan with `execution_granted=false`; a new model produces only a `REVIEW_REQUIRED` candidate with connection and dispatch disabled.
 - Routes include `GET|POST /authorizations`, `POST /authorizations/{id}/verify`, `revoke`, `GET|POST /coordination-domains`, `POST /coordination-domains/{id}/execute` and `GET|POST /model-adapters`.
-- The independent `ousif-risk-reduction` module is loaded through `src/risk-runtime.js`. `risk/events`, `risk/mitigations`, `insurance/policies`, `coverage/check` and `insurance/claims` bind events, devices, operators and evidence. The only insurer is `SIM-INSURER-01`; no live acceptance or claim decision is produced.
+- The independent risk library in `packages/risk-reduction` (`@ousif/risk-reduction`) is loaded through `src/risk-runtime.js`. `risk/events`, `risk/mitigations`, `insurance/policies`, `coverage/check` and `insurance/claims` bind events, devices, operators and evidence. The only insurer is `SIM-INSURER-01`; no live acceptance or claim decision is produced.
 - See `ousif-docs/AUTHORIZATION_RISK_REDUCTION.en.md`. OpenAPI includes every new path; JSON snapshots retain authorization, coordination, risk and anti-replay records, with new tables treated as empty when absent from an old snapshot.
 
 ## Insurance platform and lifecycle databases
@@ -59,27 +59,27 @@ The CR-012 review package provides versioned mappings, five complete messages, 2
 This capability uses the independent risk-reduction and insurance module `0.2.0-draft.0`.
 
 - `src/insurance-store.js` provides 16 tenant-isolated normalized projection tables for organizations, OEM models, assets, component models/instances, operators, credentials, observations, inspections, maintenance, component actions, service plans, products, partnerships, imports and risk interventions.
-- `src/risk-runtime.js` loads both `RiskReductionService` and `InsurancePlatformService`, from the sibling risk repository in development or the complete vendored module in images. Authoritative JSON records and SQL projections update in one transaction; projections are rebuilt after snapshot recovery.
+- `src/risk-runtime.js` loads both `RiskReductionService` and `InsurancePlatformService`. It resolves `@ousif/risk-reduction` through npm workspaces, so development and images use the same code; `OUSIF_RISK_MODULE` can point at another copy. Authoritative JSON records and SQL projections update in one transaction; projections are rebuilt after snapshot recovery.
 - `src/server.js` adds 23 insurance-platform paths and 37 operations, including aggregated `/insurance/platform/bootstrap`. `ousif-protocol-spec/schemas/insurance-platform.schema.json` defines request fields. OpenAPI now contains 65 paths and 89 operations with automated actual-route parity checks.
 - Non-PASS inspections can reuse existing RiskEvent, `OUSIF-DEMO-RISK@1.0.0` demonstration assessment and Mitigation. Repeating an inspection returns the existing intervention. There is no live insurer, automatic pricing, underwriting or claim decision, and no automatic device control.
 - CSV supports 12 resources and 1–500 rows per batch, with preview before importing unchanged content and explicit `COMPLETED`, `PARTIAL` or `FAILED` results. See `ousif-docs/INSURANCE_PARTICIPANT_GUIDE.en.md` and `ousif-docs/standards/insurance/`.
 
 ## Quick verification
 
-Node.js 24 or later is required, with no third-party runtime dependencies. Full risk tests require a sibling `ousif-risk-reduction`; packaged images use the vendored copy.
+Node.js 24 or later is required, with no third-party runtime dependencies. Run the commands below from the repository root; `npm install` only creates the npm workspace links that let the core find the independent risk library in `packages/risk-reduction`.
 
 ```bash
-npm test          # 80 core tests; the independent risk library adds 17 tests, including negative paths
+npm install       # create the workspace links
+npm test          # 80 core tests; the independent risk library adds 17 tests, including negative paths; the three adapters' tests also run
 npm start         # port 8080 by default; built-in generic simulator only
 curl http://localhost:8080/healthz
 ```
 
-The same `npm test` command also validates this Chinese-English README pair. The core can load adjacent adapter repositories through `OUSIF_ADAPTER_PATHS`. For the simplest full development setup, place `ousif-console`, `ousif-adapter-dji`, `ousif-adapter-ugv` and `ousif-adapter-robot` beside this repository, then run:
+To test only the core, run `npm test --workspace @ousif/connector-core`; it also validates this Chinese-English README pair. The core loads the adapters under `adapters/` through `OUSIF_ADAPTER_PATHS`. For the full development setup:
 
 ```bash
-cd ../ousif-console
-npm ci
-npm run dev
+npm run console:install
+npm run console:dev
 ```
 
 This starts the core API and adapters and serves the console at `http://localhost:7100/`. The console includes scenario execution, device registration, sample messages, D1 teleoperation, X2 remote guidance, transaction replay, audit search and snapshot export.
@@ -136,4 +136,4 @@ D1 teleoperation sessions exist only in memory and heartbeats are not audited. C
 
 ## Deployment
 
-See [`ousif-manifests`](https://github.com/OUSIF-ose/ousif-manifests) for Docker and dual-environment deployment. See the two device deployment guides in `ousif-docs` for the D1 and X2 admission gates. Primary site: [OUSIF-ose on GitHub](https://github.com/OUSIF-ose); domestic mirror: [ousif on Gitee](https://gitee.com/ousif).
+The root `Dockerfile` builds the Docker image; see [`deploy/`](../../deploy/README.en.md) for dual-environment deployment. See the two device deployment guides in `ousif-docs` for the D1 and X2 admission gates. Primary site: [OUSIF-ose on GitHub](https://github.com/OUSIF-ose); domestic mirror: [ousif on Gitee](https://gitee.com/ousif).

@@ -25,7 +25,7 @@
 
 ## 本地开发
 
-要求 Node.js 24＋。如果同级目录存在 `ousif-connector-core` 和适配器仓库，`npm run dev` 会同时启动 API、适配器和 Vite；命令行 `--host`、`--port` 参数会转发给 Vite。
+要求 Node.js 24＋。先在仓库根目录执行一次 `npm install`，之后 `npm run dev` 会同时启动 `packages/core` 的 API、`adapters/` 下的适配器和 Vite；命令行 `--host`、`--port` 参数会转发给 Vite。
 
 ```bash
 npm ci
@@ -57,7 +57,7 @@ MSYS_NO_PATHCONV=1 VITE_BASE=/ousif-lab/ npm run build
 VITE_BASE=/ousif-lab/ npm run build
 ```
 
-生成的 `dist/` 由 `ousif-manifests/build-local.sh` 打包进容器。默认前端不保存账号或真实业务数据，运行数据由连接器服务的 SQLite／JSON 快照卷持久化。D1 与 X2 的详细部署和实机门禁见 `ousif-docs` 的两份设备指南。
+生成的 `dist/` 由仓库根目录的 `Dockerfile` 在镜像构建时打包。默认前端不保存账号或真实业务数据，运行数据由连接器服务的 SQLite／JSON 快照卷持久化。D1 与 X2 的详细部署和实机门禁见 `ousif-docs` 的两份设备指南。
 
 许可：Apache-2.0。设备图片不因此获得独立开源许可，来源与版权见 `CREDITS.md`。GitHub：[OUSIF-ose](https://github.com/OUSIF-ose)；Gitee：[ousif](https://gitee.com/ousif)。
 
@@ -69,8 +69,8 @@ VITE_BASE=/ousif-lab/ npm run build
 **Scope:** OUSIF Console is the React + TypeScript console for simulated integration, admission review and developer-conference demonstrations. Version `0.9.0-draft.0` preserves official OUSIF / USYS Research branding, CR-014 onboarding, CR-015 authorization and every existing demo, while adding six insurance-platform workspaces, 16 database projections, 12 two-stage CSV resources, inspection-risk linkage and asset-dossier export. The release gate includes production build, ESLint, dependency audit and real-browser checks. The new local insurance workflow passes 18 checks, plus actual import/readback of 18 synthetic rows across 12 CSV resources. Existing 85-check regression and Tencent Cloud / NAS acceptance must run independently in each environment; remote results are never inferred from local results. Simulated authorization is not formal certification, and simulated insurance submission is not live acceptance or a claim decision.
 
 **Features:** runtime overview with real API metrics; the six-step CR-014 onboarding workflow with downloadable Profile and evidence; S1–S4 scenario demos; S4 dual-robot coordination with five linked cue groups and 18 transactions; device registration and adapter samples; D1 Ultra teleoperation with 20 Hz heartbeat; X2 low-frequency remote guidance; command idempotency and audit; simulated authorization, offline verification, revocation and online recheck; X2 / D1 offline coordination policy; northbound capability plans and inert REVIEW_REQUIRED model adapters; risk events, versioned demo assessments, mitigation, simulated policies, coverage prechecks and evidence-based claim submission; insurance ecosystem, asset/component, runtime/inspection, maintenance/service, insurance-collaboration and import workspaces. Device, operator, event, responsible-actor and evidence IDs are visible throughout.
-**Local development:** Node.js 24+. With `ousif-connector-core` and adapter repositories side by side, `npm ci && npm run dev` starts API, adapters and Vite at `http://localhost:7100/`. Quality gates: `npm run lint`, `npm run build`, `npm audit`.
-**Deployment build:** `MSYS_NO_PATHCONV=1 VITE_BASE=/ousif-lab/ npm run build` on Windows Git Bash (or without the MSYS prefix on Linux/macOS); `dist/` is packaged by `ousif-manifests/build-local.sh`.
+**Local development:** Node.js 24+. Run `npm install` once at the repository root; then `npm ci && npm run dev` here starts the `packages/core` API, the adapters under `adapters/` and Vite at `http://localhost:7100/`. Quality gates: `npm run lint`, `npm run build`, `npm audit`.
+**Deployment build:** `MSYS_NO_PATHCONV=1 VITE_BASE=/ousif-lab/ npm run build` on Windows Git Bash (or without the MSYS prefix on Linux/macOS); `dist/` is packaged by the root `Dockerfile` during the image build.
 **Boundaries:** All vendor devices and results are explicitly marked simulated. Software stop is not a hardware emergency stop; site safety and human takeover take priority. Device image sources and rights are documented in `CREDITS.md`.
 
 **Contributing:** Issues and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/OUSIF-ose/.github/blob/main/CONTRIBUTING.md) and [ousif-docs/COMMUNITY.md](https://github.com/OUSIF-ose/ousif-docs/blob/main/COMMUNITY.md). Please label evidence as *implemented*, *simulated*, *pending integration* or *planned*; never present plans or simulations as certified results.

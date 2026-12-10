@@ -39,7 +39,7 @@ X2 的 HTTP JSON RPC 仅用于低频业务控制，ROS 2 Topic 仅按需用于�
 ```bash
 npm test
 
-# 在相邻核心仓库启动完整适配器后，分别运行：
+# 在仓库根目录启动已加载适配器的连接器后（设置 OUSIF_ADAPTER_PATHS 再 npm start），分别运行：
 node examples/d1-teleop-client.mjs
 node examples/x2-remote-guide-client.mjs
 ```
@@ -48,7 +48,7 @@ S4 可通过 `POST /connector/v1/demo/scenarios/S4/run` 或控制台按钮运行
 
 默认 API 为 `http://127.0.0.1:8080/connector/v1/demo`，可通过 `OUSIF_API_ROOT` 修改。两个客户端只访问模拟设备 `sim-agibot-d1-ultra-01` 和 `sim-agibot-x2-01`。
 
-当前 20 项适配器测试通过；核心仓库另有 37 项测试，其中包含 S4 双机协同和两个示例客户端的真实 HTTP 端到端验证。`vendor_path=null`、`vendor_method=null`、`vendor_topic=null` 表示不会猜测私有 RPC、Topic 或 SDK 方法。
+当前 20 项适配器测试通过；核心包 `packages/core` 另有 37 项测试，其中包含 S4 双机协同和两个示例客户端的真实 HTTP 端到端验证。`vendor_path=null`、`vendor_method=null`、`vendor_topic=null` 表示不会猜测私有 RPC、Topic 或 SDK 方法。
 
 同一 `npm test` 命令还会检查本中英文 README 的双向链接、共享标识符和安全语义。
 
