@@ -1,0 +1,10 @@
+{
+  "name": "@ousif/adapter-agibot",
+  "version": "0.3.0-draft.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.0.0" },
+  "scripts": { "test": "node --test test/*.test.js && node scripts/check-bilingual.mjs", "check:bilingual": "node scripts/check-bilingual.mjs" },
+  "exports": { ".": "./src/index.js", "./agibot": "./src/agibot-aimrt.js" },
+  "license": "Apache-2.0"
+}

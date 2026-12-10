@@ -1,0 +1,40 @@
+# 灵犀 X2 边缘远程导览代理示例。不得把本配置当作厂商 RPC 文档。
+adapter_id: agibot-aimrt
+mode: simulation
+vendor:
+  model: Lingxi X2 flagship
+  guide_package_subscription_required: true
+  aimdk_version: null
+  firmware_version: null
+  rpc_base_url: null
+  rpc_paths_and_methods: null
+network:
+  os: Ubuntu 22.04
+  ros2: Humble
+  wired_candidates: [10.0.1.2, 10.0.1.41]
+  ap_candidate: 192.168.88.88
+  verify_with_official_delivery: true
+  expose_robot_rpc_to_internet: false
+control:
+  transport: HTTP_JSON_RPC
+  low_frequency_only: true
+  joystick_enabled: false
+  cmd_vel_enabled: false
+  ros2_topics: on-demand-state-and-events-only
+  request_timeout_ms: 3000
+  maximum_retries: 0
+safety:
+  clear_radius_m: 1.0
+  minimum_battery_for_new_session_percent: 50
+  charging_control_forbidden: true
+  onsite_operator_required: true
+  app_pause_ready: true
+  controller_takeover_ready: true
+  protection_frame_ready_for_estop_training: true
+  hardware_estop: L1+R1+创建键
+  hardware_estop_effect: full_body_power_loss_and_collapse
+recovery:
+  app_disconnected: controller_takeover
+  localization_lost: stop_and_request_human_help
+  repeated_obstacle_failure: app_pause_then_controller_takeover
+  rollback: return_to_Ready_or_restart_official_application

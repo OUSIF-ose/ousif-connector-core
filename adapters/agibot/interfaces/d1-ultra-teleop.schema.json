@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ousif.org/schemas/v1/d1-ultra-teleop.schema.json",
+  "title": "D1 Ultra OUSIF teleoperation command (simulator boundary)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["interface", "sequence", "linear_x_m_s", "angular_z_rad_s", "ttl_ms", "heartbeat_hz"],
+  "properties": {
+    "interface": { "const": "ousif.d1.teleop.v1" },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "linear_x_m_s": { "type": "number", "minimum": -1.0, "maximum": 1.0 },
+    "angular_z_rad_s": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+    "ttl_ms": { "const": 250 },
+    "heartbeat_hz": { "const": 20 },
+    "sdk_binding": { "type": "string" },
+    "vendor_method": { "type": "null" },
+    "simulation": { "const": true }
+  }
+}

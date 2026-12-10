@@ -1,0 +1,26 @@
+{
+  "profile_id": "agibot-d1-ultra-highlevel",
+  "profile_version": "0.1.0-draft.0",
+  "vendor": "AgiBot",
+  "model": "D1 Ultra",
+  "model_code": "ZYCXD105U",
+  "sdk_model": "ZSL-1",
+  "status": "simulation-only",
+  "sdk": {
+    "repository": "https://github.com/AgibotTech/agibot_D1_Edu-Ultra",
+    "documentation": "https://agibottech.github.io/agibot_D1_Edu-Ultra/",
+    "minimum_sdk_version": "0.2.6",
+    "minimum_motion_control_version": "0.2.6",
+    "minimum_body_version": "0.2.0",
+    "level": "HighLevel only",
+    "target_port": 43988,
+    "wifi_ip": "192.168.234.1",
+    "wired_ip": "192.168.168.168"
+  },
+  "runtime": { "os": "Ubuntu 22.04", "gcc": "11+", "cmake": ">=3.8", "boost": "1.74", "eigen": "Eigen3" },
+  "state_rates_hz": { "highlevel": 50, "lowlevel": 500 },
+  "project_teleop_policy": { "send_rate_hz": 20, "command_ttl_ms": 250, "session_timeout_ms": 1200, "max_linear_x_m_s": 1.0, "people_present_max_linear_x_m_s": 0.5, "max_angular_z_rad_s": 0.5 },
+  "performance_policy": { "simulation_only": true, "work_zone_required": true, "actions": ["jump", "backflip", "forward", "backward", "circle"], "vendor_methods_verified": false, "live_hardware_estop_claim": false },
+  "hardware_behavior": { "sdk_timeout_seconds": 3, "sdk_timeout_action": "damping_and_lie", "sdk_owns_control": true, "sdk_battery_protection": false },
+  "unsupported": ["ROS native API", "navigation", "mapping", "waypoints", "automatic charging", "LowLevel in deployment", "unattended operation"]
+}
