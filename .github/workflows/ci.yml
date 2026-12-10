@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Workspaces and adapters
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Core, risk reduction, adapters and bilingual checks
+        run: npm test
+      - name: Load every packaged adapter and run its health check
+        run: npm run test:adapters
+
+  console:
+    name: Console lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/console
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/console/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm audit
+
+  image:
+    name: Image build and health check
+    runs-on: ubuntu-latest
+    needs: [test, console]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the deployable image from this repository
+        run: docker build --tag ousif-connector:ci .
+      - name: Start the image and wait for /healthz
+        run: |
+          docker run --detach --name ousif --publish 127.0.0.1:18080:8080 ousif-connector:ci
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18080/healthz; then
+              echo
+              curl --fail --silent http://127.0.0.1:18080/connector/v1/demo/adapters > /dev/null
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs ousif
+          exit 1
