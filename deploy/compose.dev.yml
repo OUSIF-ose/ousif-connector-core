@@ -1,0 +1,30 @@
+services:
+  ousif-connector:
+    build:
+      context: ./.build
+    image: ousif-connector:0.9.0-draft.0
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      OUSIF_ALLOW_LIVE: "false"
+      OUSIF_RATE_LIMIT: "600"
+      OUSIF_TELEOP_RATE_LIMIT: "1800"
+      OUSIF_SIMULATION_DELAY_MS: "800"
+      OUSIF_API_KEY: "${OUSIF_API_KEY:-}"
+      OUSIF_SQLITE_JOURNAL: "${OUSIF_SQLITE_JOURNAL:-DELETE}"
+      OUSIF_STORAGE_MODE: "${OUSIF_STORAGE_MODE:-json-snapshot}"
+    volumes:
+      - ousif-data:/app/data
+    ports:
+      - "${OUSIF_BIND_HOST:-127.0.0.1}:${OUSIF_BIND_PORT:-18080}:8080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  ousif-data:
