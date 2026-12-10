@@ -1,0 +1,2 @@
+component_model_id,component_type,model_name,manufacturer_org_id,origin_state,certification_state,specifications
+DEMO-BATTERY-MODEL,BATTERY,合成智能电池示范型号,DEMO-PARTS,OEM_NEW,UNKNOWN,"{""chemistry"":""demo"",""synthetic"":true}"

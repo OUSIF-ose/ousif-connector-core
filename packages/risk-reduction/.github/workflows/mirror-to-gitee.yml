@@ -1,0 +1,47 @@
+name: Mirror to Gitee
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    if: github.repository_owner == 'OUSIF-ose'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Push main or version tags without force
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITEE_USER: calvinusys
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GITEE_TOKEN}" ]; then
+            echo "GITEE_TOKEN is not configured; mirror skipped."
+            exit 0
+          fi
+          REPO=${GITHUB_REPOSITORY#*/}
+          AUTH=$(printf '%s:%s' "$GITEE_USER" "$GITEE_TOKEN" | base64 -w0)
+          URL="https://gitee.com/ousif/${REPO}.git"
+          if [ "$REF_TYPE" = "tag" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            git -c http.extraHeader="Authorization: Basic ${AUTH}" push "$URL" --tags
+          fi
+          if [ "$REF_TYPE" = "branch" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if ! git -c http.extraHeader="Authorization: Basic ${AUTH}" push "$URL" HEAD:refs/heads/main; then
+              REMOTE=$(git ls-remote "$URL" refs/heads/main | awk '{print $1}')
+              if [ "$REMOTE" = "$GITHUB_SHA" ]; then
+                echo "Gitee main already points to $GITHUB_SHA; concurrent mirror treated as synchronized."
+              else
+                echo "Gitee main diverged: remote=$REMOTE expected=$GITHUB_SHA"
+                exit 1
+              fi
+            fi
+          fi

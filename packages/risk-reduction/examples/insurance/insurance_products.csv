@@ -1,0 +1,2 @@
+product_id,insurer_org_id,broker_org_id,product_code,product_name,coverage,terms_version,effective_from,effective_to,review_state,document_ref
+DEMO-PRODUCT-001,DEMO-INSURER,DEMO-BROKER,DEMO-NOT-FILED,合成保险产品工作稿（非销售产品）,THIRD_PARTY_LIABILITY|HULL_DAMAGE,DEMO-TERMS-0.1,2027-01-01T00:00:00+08:00,2027-12-31T23:59:59+08:00,DRAFT,evidence/demo-unfiled-product-terms

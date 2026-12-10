@@ -1,0 +1,2 @@
+model_id,oem_org_id,model_name,asset_class,specifications
+DEMO-MODEL-UAV,DEMO-OEM,合成四旋翼示范型号,UAV,"{""max_takeoff_mass_kg"":9.5,""synthetic"":true}"
