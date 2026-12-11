@@ -86,6 +86,8 @@ This starts the core API and adapters and serves the console at `http://localhos
 
 ## API and contracts
 
+`ousif-protocol-spec` is the authority for the API. `ousif.specVersion` in `package.json` declares the specification version this implementation follows, and the specification is pinned as a dependency by the tag of the same name. `npm test` checks the specification version, checks that every operation in the OpenAPI document matches a route of this service and the other way round, and checks the reference mapping against the CR-012 mapping, messages and cases in the specification. The specification repository never reads this repository's code.
+
 - `GET /healthz`
 - `GET|POST /connector/v1/{tenant}/devices`
 - `POST /connector/v1/{tenant}/telemetry`

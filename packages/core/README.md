@@ -84,6 +84,8 @@ npm run console:dev
 
 ## API 与契约
 
+接口以 `ousif-protocol-spec` 为准。`package.json` 的 `ousif.specVersion` 声明本实现对应的规范版本，并按同名 tag 固定依赖规范；`npm test` 会核对规范版本、OpenAPI 中的每个操作与本服务的路由一一对应，并用规范中的 CR-012 映射、报文和场景检查参考映射。规范仓库不读取本仓库的代码。
+
 - `GET /healthz`
 - `GET|POST /connector/v1/{tenant}/devices`
 - `POST /connector/v1/{tenant}/telemetry`
