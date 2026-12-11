@@ -1,0 +1,10 @@
+{
+  "device_id": "sim-agibot-x2-01",
+  "message": {
+    "interface": "ousif.robot.task.v1",
+    "task_id": "DEMO-GUIDE-001",
+    "state": "RUNNING",
+    "progress": 0.25,
+    "diagnostics": { "source": "simulator", "local_safety": "not-connected" }
+  }
+}

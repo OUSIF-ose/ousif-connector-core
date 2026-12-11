@@ -1,0 +1,8 @@
+organization_id,legal_name,display_name,role,registration_ref
+DEMO-OEM,合成示范整机企业（非真实机构）,示范主机厂,OEM,DECLARED-DEMO-OEM
+DEMO-OPERATOR,合成示范运营企业（非真实机构）,示范运营方,OPERATOR,DECLARED-DEMO-OPERATOR
+DEMO-PARTS,合成示范零部件企业（非真实机构）,示范零部件方,COMPONENT_SUPPLIER,DECLARED-DEMO-PARTS
+DEMO-MAINTAINER,合成示范维保企业（非真实机构）,示范维保方,MAINTAINER,DECLARED-DEMO-MAINTAINER
+DEMO-INSPECTION,合成示范检测机构（非真实机构）,示范检测方,INSPECTION,DECLARED-DEMO-INSPECTION
+DEMO-INSURER,合成示范保险机构（非真实机构）,示范保险方,INSURER,DECLARED-DEMO-INSURER
+DEMO-BROKER,合成示范经纪机构（非真实机构）,示范经纪方,BROKER,DECLARED-DEMO-BROKER

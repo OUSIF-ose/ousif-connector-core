@@ -1,0 +1,37 @@
+# D1 Ultra 边缘远遥代理示例。所有 project_* 均为本项目保守策略，不是厂商官方参数。
+adapter_id: agibot-d1-ultra
+mode: simulation
+vendor:
+  model_code: ZYCXD105U
+  sdk_model: ZSL-1
+  sdk_level: HighLevel
+  sdk_config: /opt/agibot/sdk_config.yaml
+  target_ip: 192.168.168.168
+  target_port: 43988
+network:
+  preferred: wired_ethernet
+  isolated_robot_vlan: true
+  expose_sdk_to_lan: false
+control:
+  send_rate_hz: 20
+  command_ttl_ms: 250
+  session_timeout_ms: 1200
+  stop_on_sequence_gap: true
+  stop_on_clock_error: true
+  max_linear_x_m_s: 1.0
+  max_angular_z_rad_s: 0.5
+  lowlevel_enabled: false
+safety:
+  minimum_battery_for_new_session_percent: 30
+  end_task_battery_percent: 20
+  clear_radius_m: 1.0
+  onsite_operator_required: true
+  sdk_process_kill_command_ready: true
+  remote_controller_recovery_tested: true
+  hardware_estop_tested: true
+  navigation_enabled: false
+  automatic_charging_enabled: false
+recovery:
+  heartbeat_lost: zero_command_then_stop
+  sdk_stream_lost: expect_vendor_damping_and_lie_within_3_seconds
+  restore_control: terminate_sdk_release_port_then_manual_controller

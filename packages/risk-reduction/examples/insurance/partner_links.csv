@@ -1,0 +1,2 @@
+link_id,from_org_id,to_org_id,relation_type,agreement_ref,valid_from,valid_until,verification_state
+DEMO-LINK-001,DEMO-INSURER,DEMO-BROKER,BROKERAGE,private-demo-agreement-ref,2026-12-09T00:00:00+08:00,2027-12-31T23:59:59+08:00,DECLARED

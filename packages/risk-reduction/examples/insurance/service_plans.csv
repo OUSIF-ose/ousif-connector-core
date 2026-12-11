@@ -1,0 +1,2 @@
+plan_id,provider_org_id,plan_type,asset_ids,valid_from,valid_until,entitlements,verification_state,document_ref
+DEMO-SERVICE-001,DEMO-OEM,SERVICE_CONTRACT,DEMO-ASSET-001,2026-12-09T00:00:00+08:00,2027-12-31T23:59:59+08:00,"[{""name"":""demo-repair"",""limit"":1}]",DECLARED,evidence/demo-service-contract

@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "platform_version": "0.2.0-draft.0",
+  "simulation_only": true,
+  "character_encoding": "UTF-8",
+  "delimiter": ",",
+  "array_delimiter": "|",
+  "maximum_rows_per_batch": 500,
+  "maximum_file_bytes_in_console": 1048576,
+  "request_schema": "../../../ousif-protocol-spec/schemas/insurance-platform.schema.json",
+  "import_order": ["organizations", "models", "assets", "component_models", "component_instances", "operators", "credentials", "observations", "inspections", "service_plans", "insurance_products", "partner_links"],
+  "resources": {
+    "organizations": { "file": "organizations.csv", "input_definition": "OrganizationInput" },
+    "models": { "file": "models.csv", "input_definition": "ModelInput" },
+    "assets": { "file": "assets.csv", "input_definition": "AssetInput" },
+    "component_models": { "file": "component_models.csv", "input_definition": "ComponentModelInput" },
+    "component_instances": { "file": "component_instances.csv", "input_definition": "ComponentInstanceInput" },
+    "operators": { "file": "operators.csv", "input_definition": "OperatorInput" },
+    "credentials": { "file": "credentials.csv", "input_definition": "CredentialInput" },
+    "observations": { "file": "observations.csv", "input_definition": "ObservationInput" },
+    "inspections": { "file": "inspections.csv", "input_definition": "InspectionInput" },
+    "service_plans": { "file": "service_plans.csv", "input_definition": "ServicePlanInput" },
+    "insurance_products": { "file": "insurance_products.csv", "input_definition": "InsuranceProductInput" },
+    "partner_links": { "file": "partner_links.csv", "input_definition": "PartnerLinkInput" }
+  },
+  "normalization": {
+    "pipe_arrays": ["service_regions", "asset_ids", "standard_refs", "coverage", "findings"],
+    "json_objects": ["specifications", "readings"],
+    "json_arrays": ["entitlements"],
+    "numbers": ["battery_percent"]
+  },
+  "boundaries": [
+    "All examples are synthetic and are not real organizations, products, qualifications, policies or certifications.",
+    "Validate the unchanged selected content before formal import; PARTIAL is not full success.",
+    "The current implementation does not connect to an insurer, set premiums, underwrite, determine coverage or pay claims."
+  ]
+}

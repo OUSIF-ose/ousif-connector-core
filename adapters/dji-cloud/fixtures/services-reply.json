@@ -1,0 +1,9 @@
+{
+  "topic": "thing/product/DOCK-SIM-001/services_reply",
+  "message": {
+    "bid": "00000000-0000-4000-8000-000000000003",
+    "tid": "00000000-0000-4000-8000-000000000004",
+    "method": "flighttask_prepare",
+    "data": { "result": 0 }
+  }
+}

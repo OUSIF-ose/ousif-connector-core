@@ -1,0 +1,2 @@
+asset_id,model_id,device_id,owner_org_id,serial_ref,lifecycle_state
+DEMO-ASSET-001,DEMO-MODEL-UAV,sim-dji-m30-01,DEMO-OPERATOR,SYNTHETIC-SN-001,ACTIVE

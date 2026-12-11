@@ -1,0 +1,16 @@
+{
+  "topic": "thing/product/AIRCRAFT-SIM-001/osd",
+  "message": {
+    "bid": "00000000-0000-4000-8000-000000000001",
+    "tid": "00000000-0000-4000-8000-000000000002",
+    "timestamp": 1786300000000,
+    "data": {
+      "latitude": 22.5431,
+      "longitude": 114.0579,
+      "height": 0,
+      "flight_mode": 0,
+      "battery": { "capacity_percent": 92 },
+      "storage": { "usage_percent": 15 }
+    }
+  }
+}

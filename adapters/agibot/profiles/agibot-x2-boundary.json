@@ -1,0 +1,26 @@
+{
+  "profile_id": "agibot-x2-remote-guide",
+  "profile_version": "0.2.0-draft.0",
+  "vendor": "AgiBot",
+  "model": "Lingxi X2 flagship",
+  "status": "simulation-only",
+  "sources": [
+    "https://x2-aimdk.agibot.com/zh-cn/v0.8.2/index.html",
+    "https://github.com/AimRT/AimRT"
+  ],
+  "source_basis": "用户提供的灵犀 X2 旗舰版使用与二开指南；公开资料仅作候选参考，实际接口以厂商交付版本为准",
+  "capabilities": [
+    { "cluster": "C-01", "name": "capability.declaration", "requirement": "MANDATORY", "status": "DECLARED" },
+    { "cluster": "C-02", "name": "business.state", "requirement": "OPTIONAL", "status": "SIMULATED" },
+    { "cluster": "C-05", "name": "task.state", "requirement": "MANDATORY", "status": "SIMULATED" },
+    { "cluster": "S3-02", "name": "guide.start/pause/resume/stop", "requirement": "OPTIONAL", "status": "SIMULATED" },
+    { "cluster": "S3-02", "name": "speech.play", "requirement": "OPTIONAL", "status": "SIMULATED" },
+    { "cluster": "C-05", "name": "scene.inspect", "requirement": "OPTIONAL", "status": "SIMULATED" },
+    { "cluster": "S3-02", "name": "pose.perform", "requirement": "OPTIONAL", "status": "SIMULATED" }
+  ],
+  "interface_policy": { "rpc": "low-frequency business control", "ros2": "on-demand state and events", "motion_commands": false },
+  "runtime_candidates": { "os": "Ubuntu 22.04", "ros2": "Humble", "languages": ["Python", "C++"] },
+  "safety": { "clear_radius_m": 1.0, "startup_battery_percent": ">50", "charging_control_forbidden": true, "hardware_estop_effect": "full-body power loss and collapse" },
+  "unsupported": ["high-frequency joystick", "joint-level commands", "velocity commands", "RPC motion control", "unattended autonomous navigation", "safety certification"],
+  "required_for_live": ["approved P3A-D01 boundary", "official guide package and valid subscription", "exact RPC paths and methods", "model and hardware variant", "firmware and AimDK compatibility", "ROS 2 distro", "network boundary", "APP pause and controller takeover", "hardware emergency-stop training", "P3A-D04 rollback", "on-robot test report"]
+}

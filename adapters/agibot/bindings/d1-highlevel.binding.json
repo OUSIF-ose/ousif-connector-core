@@ -1,0 +1,21 @@
+{
+  "binding_id": "d1-ultra-highlevel",
+  "binding_version": "0.2.0-draft.0",
+  "status": "semantic-preview-only",
+  "official_sdk_review_required": true,
+  "sdk_repository": "https://github.com/AgibotTech/agibot_D1_Edu-Ultra",
+  "primitives": [
+    { "ousif": "robot.stand", "semantic": "stand", "vendor_method": null, "status": "pending-official-api-verification" },
+    { "ousif": "robot.lie", "semantic": "lie", "vendor_method": null, "status": "pending-official-api-verification" },
+    { "ousif": "robot.stop", "semantic": "zero_velocity", "vendor_method": null, "status": "pending-official-api-verification" },
+    { "ousif": "teleop.velocity", "semantic": "bounded_highlevel_velocity", "vendor_method": null, "status": "pending-official-api-verification" },
+    { "ousif": "zone.set", "semantic": "set_simulated_work_zone", "vendor_method": null, "status": "simulation-only" },
+    { "ousif": "performance.jump", "semantic": "jump", "vendor_method": null, "status": "simulation-only-pending-official-capability-review" },
+    { "ousif": "performance.backflip", "semantic": "backflip", "vendor_method": null, "status": "simulation-only-pending-official-capability-review" },
+    { "ousif": "performance.forward", "semantic": "move_forward", "vendor_method": null, "status": "simulation-only" },
+    { "ousif": "performance.backward", "semantic": "move_backward", "vendor_method": null, "status": "simulation-only" },
+    { "ousif": "performance.circle", "semantic": "circle", "vendor_method": null, "status": "simulation-only" }
+  ],
+  "required_review": ["official function signatures", "coordinate frame", "units", "stand/lie preconditions", "stop behavior", "SDK ownership", "20-50Hz loop", "3s stream loss", "battery monitoring", "controller recovery", "performance availability and safety envelopes", "onsite geofence verification"],
+  "forbidden_in_this_binding": ["LowLevel motorCmd", "unreviewed live jump or backflip", "unattended autonomous navigation", "automatic charging"]
+}

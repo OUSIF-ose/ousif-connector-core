@@ -1,0 +1,2 @@
+observation_id,asset_id,operator_id,observed_at,control_mode,health_state,battery_percent,readings,evidence_ref
+DEMO-OBSERVATION-001,DEMO-ASSET-001,DEMO-OP,2026-12-09T10:00:00+08:00,REMOTE,NORMAL,86,"{""wind_m_s"":2.1,""synthetic"":true}",evidence/demo-observation-001

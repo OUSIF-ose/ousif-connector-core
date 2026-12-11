@@ -1,0 +1,20 @@
+{
+  "binding_id": "x2-remote-guide-rpc",
+  "binding_version": "0.2.0-draft.0",
+  "status": "semantic-preview-only",
+  "official_sdk_review_required": true,
+  "transport": "HTTP JSON RPC for low-frequency business operations; ROS 2 Topic only for optional state/events",
+  "operations": [
+    { "ousif": "status.query", "semantic": "read_business_state", "vendor_path": null, "vendor_method": null },
+    { "ousif": "scene.inspect", "semantic": "simulated_site_survey_and_work_zone", "vendor_path": null, "vendor_method": null, "status": "simulation-only" },
+    { "ousif": "guide.start", "semantic": "start_preconfigured_route_or_point", "vendor_path": null, "vendor_method": null },
+    { "ousif": "guide.pause", "semantic": "pause_current_guide", "vendor_path": null, "vendor_method": null },
+    { "ousif": "guide.resume", "semantic": "resume_paused_guide", "vendor_path": null, "vendor_method": null },
+    { "ousif": "guide.stop", "semantic": "stop_current_guide_software_only", "vendor_path": null, "vendor_method": null },
+    { "ousif": "speech.play", "semantic": "play_reviewed_content_or_cue", "vendor_path": null, "vendor_method": null },
+    { "ousif": "pose.perform", "semantic": "perform_reviewed_preset_cue", "vendor_path": null, "vendor_method": null, "status": "simulation-only-pending-official-interface-review" },
+    { "ousif": "safety.stop", "semantic": "software_safety_stop_not_hardware_estop", "vendor_path": null, "vendor_method": null }
+  ],
+  "required_review": ["exact RPC URL and methods", "request and response schemas", "AimDK and firmware compatibility", "official guide-package subscription", "site survey and map evidence", "route and point IDs", "preset pose IDs and cue timing", "pause/resume preconditions", "RPC error and timeout handling", "Ready and Develop mode switching", "APP pause and controller takeover", "100-call test with average and P95 latency"],
+  "forbidden_in_this_binding": ["high-frequency joystick", "/cmd_vel", "joint commands", "torque commands", "unattended navigation", "unreviewed live pose generation", "software command described as hardware emergency stop"]
+}
