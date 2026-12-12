@@ -4,7 +4,7 @@
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
 
-Version `0.9.0` provides a single-node integration environment with Node.js 24 and a prebuilt React console, including simulated D1 Ultra teleoperation, Lingxi X2 remote guidance and the S4 dual-robot circus. Cloud and NAS deployments default to in-memory SQL with JSON snapshots and report `storage_mode=json-snapshot` through `/healthz`; local SQLite WAL is available. Snapshot mode is for simulated integration only and provides no production-grade transactions, concurrent writes or high availability. Kubernetes, EMQX, PostgreSQL, sidecar sandboxes, multiple replicas and 10k-device load testing are future migration goals, not accepted capabilities in this version.
+Version `0.9.1` provides a single-node integration environment with Node.js 24 and a prebuilt React console, including simulated D1 Ultra teleoperation, Lingxi X2 remote guidance and the S4 dual-robot circus. Cloud and NAS deployments default to in-memory SQL with JSON snapshots and report `storage_mode=json-snapshot` through `/healthz`; local SQLite WAL is available. Snapshot mode is for simulated integration only and provides no production-grade transactions, concurrent writes or high availability. Kubernetes, EMQX, PostgreSQL, sidecar sandboxes, multiple replicas and 10k-device load testing are future migration goals, not accepted capabilities in this version.
 
 ## Repository layout
 
@@ -22,7 +22,7 @@ The console's `npm ci` and `npm run build` run inside the image build. Cloud and
 
 ```bash
 # from the repository root
-docker build -t ousif-connector:0.9.0 .
+docker build -t ousif-connector:0.9.1 .
 docker compose -f deploy/compose.dev.yml up -d
 ```
 
@@ -72,9 +72,9 @@ curl --fail http://127.0.0.1:18080/connector/v1/demo/insurance/platform/catalog
 curl --fail http://127.0.0.1:18080/connector/v1/demo/insurance/platform/bootstrap
 ```
 
-Verify version `0.9.0`, confirm that `agibot-d1-ultra` and `agibot-aimrt` are loaded with `live=false`, and check that the onboarding catalog contains nine device classes and the Profile version. The insurance catalog must report risk module `0.2.0-draft.0`, 16 collections, 12 import resources and no live insurer; bootstrap returns the full workspace in one request. In the console, run the insurance organization → asset → inspection → risk-linkage → maintenance → service → simulated insurance-material chain, the existing six-step onboarding flow, D1 create/stand/stop/release and X2 guidance. Then inspect audit, the asset dossier and post-restart readback.
+Verify version `0.9.1`, confirm that `agibot-d1-ultra` and `agibot-aimrt` are loaded with `live=false`, and check that the onboarding catalog contains nine device classes and the Profile version. The insurance catalog must report risk module `0.2.0-draft.0`, 16 collections, 12 import resources and no live insurer; bootstrap returns the full workspace in one request. In the console, run the insurance organization → asset → inspection → risk-linkage → maintenance → service → simulated insurance-material chain, the existing six-step onboarding flow, D1 create/stand/stop/release and X2 guidance. Then inspect audit, the asset dossier and post-restart readback.
 
-Before upgrading, back up the volume mapped to `/app/data` and the current Nginx configuration. Preflight the new version on independent port 18081 before switching the proxy. For rollback, restore the image and configuration that ran before the upgrade (when upgrading from `0.9.0-draft.0` to `0.9.0`, that is `ousif-connector:0.9.0-draft.0`; both use the same database format, so no migration is needed). Never overwrite another environment with a force push, unverified image or development test database.
+Before upgrading, back up the volume mapped to `/app/data` and the current Nginx configuration. Preflight the new version on independent port 18081 before switching the proxy. For rollback, restore the image and configuration that ran before the upgrade (for an upgrade from `0.9.0-draft.0`, that is `ousif-connector:0.9.0-draft.0`); versions `0.9.0-draft.0` to `0.9.1` use the same database format, so no migration is needed. Never overwrite another environment with a force push, unverified image or development test database.
 
 ## Device-specific guides
 

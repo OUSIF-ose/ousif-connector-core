@@ -4,7 +4,7 @@
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
 
-The current version is `0.9.0`, a single-node Node.js reference implementation. It connects only to simulated devices and does not connect to or control real devices.
+The current version is `0.9.1`, a single-node Node.js reference implementation. It connects only to simulated devices and does not connect to or control real devices.
 
 ## Layout
 
@@ -37,7 +37,7 @@ Console development: run `npm run console:install`, then `npm run console:dev`, 
 ## Build and deploy
 
 ```bash
-docker build -t ousif-connector:0.9.0 .
+docker build -t ousif-connector:0.9.1 .
 docker compose -f deploy/compose.dev.yml up -d
 ```
 
