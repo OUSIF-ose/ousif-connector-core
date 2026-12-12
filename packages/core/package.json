@@ -21,6 +21,7 @@
   },
   "license": "Apache-2.0",
   "devDependencies": {
+    "@ousif/protocol-spec": "github:OUSIF-ose/ousif-protocol-spec#v0.9.0",
     "yaml": "^2.9.1"
   }
 }
