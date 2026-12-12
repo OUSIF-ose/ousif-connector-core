@@ -77,6 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -100,3 +101,10 @@ jobs:
           gh release create "$TAG" --target "$GITHUB_SHA" $prerelease \
             --title "ousif-connector-core $TAG" --notes-file release-notes.md \
             reports/conformance-report.json reports/conformance-report.md
+      - name: Copy the new tag to the Gitee mirror
+        # A tag created with the workflow token does not start other workflows, so start the
+        # mirror explicitly. When an Owner pushed the tag, the mirror already ran for that push.
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run mirror-to-gitee.yml --ref main
