@@ -6,7 +6,7 @@
 
 ## Status
 
-Version `0.2.0-draft.0` accompanies connector release `0.9.0-draft.0` and is licensed under Apache-2.0. Every insurance interaction is simulated. The only existing provider is `SIM-INSURER-01`, with `live_connection=false`.
+Version `0.2.0-draft.0` accompanies connector release `0.9.0` and is licensed under Apache-2.0. Every insurance interaction is simulated. The only existing provider is `SIM-INSURER-01`, with `live_connection=false`.
 
 The new `InsurancePlatformService` covers 11 organization roles, 7 asset classes, 13 component types, 16 persisted collections, 12 CSV import resources and idempotent linkage from non-PASS inspections to risk reduction. OEM models, asset instances, component models and component instances are stored separately; service contracts, maintenance entitlements and insurance policies are separate objects.
 

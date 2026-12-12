@@ -2,7 +2,7 @@
 
 > OUSIF 连接器中台参考实现：核心、风险减量库、适配器、控制台和部署清单放在同一个仓库里，一起测试、一起构建、一起发版。
 
-当前版本 `0.9.0-draft.0`，是 Node.js 单节点工程初稿，只连接模拟设备，不连接或控制实机。
+当前版本 `0.9.0`，是 Node.js 单节点参考实现，只连接模拟设备，不连接或控制实机。
 
 ## 目录
 
@@ -35,11 +35,17 @@ npm start              # 启动连接器核心，默认端口 8080
 ## 构建与部署
 
 ```bash
-docker build -t ousif-connector:0.9.0-draft.0 .
+docker build -t ousif-connector:0.9.0 .
 docker compose -f deploy/compose.dev.yml up -d
 ```
 
 详见 [deploy/README.md](deploy/README.md)。
+
+## 版本与发布
+
+版本号只以 `package.json` 为准。`packages/core/package.json` 的 `ousif.specVersion` 和 `ousif.conformanceVersion` 声明本版本对应的规范和一致性测试版本。
+
+发布时先合并更新了版本号和 `releases/vX.Y.Z.md` 发布说明的 PR，再由 Owner 在 Actions 页对 `main` 运行 `Release` 工作流（或推送 `vX.Y.Z` tag）。`release.yml` 会核对版本号，重新运行全部测试、控制台构建和镜像构建，用声明版本的一致性测试对镜像跑全部用例；全部通过后才创建 tag 和 GitHub Release，并附上一致性测试报告。各版本的说明见 [Releases](https://github.com/OUSIF-ose/ousif-connector-core/releases) 和 `releases/` 目录。
 
 ## 相关仓库
 

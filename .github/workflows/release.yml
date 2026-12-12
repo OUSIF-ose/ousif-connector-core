@@ -1,0 +1,102 @@
+name: Release
+
+# An Owner runs this from the Actions tab (Run workflow on main), or pushes a version tag.
+# The tag v<package.json version> and the release are created only if every check and
+# every case of the declared conformance-suite version pass.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify the version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.versions.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Work out the tag and the declared versions
+        id: versions
+        run: |
+          version=$(node -p "require('./package.json').version")
+          core=$(node -p "require('./packages/core/package.json').version")
+          tag="v$version"
+          if [ "$core" != "$version" ]; then echo "packages/core $core does not match package.json $version"; exit 1; fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then echo "Tag $GITHUB_REF_NAME does not match package.json $version"; exit 1; fi
+          if [ "$GITHUB_REF_TYPE" = "branch" ] && [ "$GITHUB_REF_NAME" != "main" ]; then echo "Release only from main"; exit 1; fi
+          if [ "$GITHUB_REF_TYPE" = "branch" ] && git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then echo "$tag already exists"; exit 1; fi
+          test -f "releases/$tag.md" || { echo "Missing releases/$tag.md"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "conformance_ref=v$(node -p "require('./packages/core/package.json').ousif.conformanceVersion")" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:adapters
+      - name: Console lint and build
+        run: |
+          npm ci --prefix apps/console
+          npm run lint --prefix apps/console
+          npm run build --prefix apps/console
+      - name: Build and start the image
+        run: |
+          docker build --tag ousif-connector:release .
+          docker run --detach --name ousif --publish 127.0.0.1:18080:8080 ousif-connector:release
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18080/healthz; then exit 0; fi
+            sleep 2
+          done
+          docker logs ousif
+          exit 1
+      - name: Check out the declared conformance suite
+        uses: actions/checkout@v4
+        with:
+          repository: OUSIF-ose/ousif-conformance-suite
+          ref: ${{ steps.versions.outputs.conformance_ref }}
+          path: conformance
+      - name: Run every conformance case against the image
+        working-directory: conformance
+        run: |
+          npm ci
+          node run-all.mjs --target http://127.0.0.1:18080 --report-dir "$GITHUB_WORKSPACE/reports" --strict
+      - name: Keep the conformance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: conformance-report
+          path: reports/
+
+  publish:
+    name: Create the tag and the GitHub Release
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: conformance-report
+          path: reports
+      - name: Create the release with the conformance report attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          prerelease=""
+          case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+          {
+            cat "releases/$TAG.md"
+            echo
+            echo "---"
+            echo
+            sed 's/^# /## /' reports/conformance-report.md
+          } > release-notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" $prerelease \
+            --title "ousif-connector-core $TAG" --notes-file release-notes.md \
+            reports/conformance-report.json reports/conformance-report.md
