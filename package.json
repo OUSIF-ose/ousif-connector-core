@@ -1,6 +1,6 @@
 {
   "name": "@ousif/connector",
-  "version": "0.9.0-draft.0",
+  "version": "0.9.0",
   "private": true,
   "description": "OUSIF connector reference implementation: core, risk reduction, adapters, console and deployment in one repository.",
   "license": "Apache-2.0",

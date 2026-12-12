@@ -4,7 +4,7 @@
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
 
-The current version is `0.9.0-draft.0`, a single-node Node.js engineering draft. It connects only to simulated devices and does not connect to or control real devices.
+The current version is `0.9.0`, a single-node Node.js reference implementation. It connects only to simulated devices and does not connect to or control real devices.
 
 ## Layout
 
@@ -37,11 +37,17 @@ Console development: run `npm run console:install`, then `npm run console:dev`, 
 ## Build and deploy
 
 ```bash
-docker build -t ousif-connector:0.9.0-draft.0 .
+docker build -t ousif-connector:0.9.0 .
 docker compose -f deploy/compose.dev.yml up -d
 ```
 
 See [deploy/README.en.md](deploy/README.en.md).
+
+## Versions and releases
+
+`package.json` is the only source of version numbers. `ousif.specVersion` and `ousif.conformanceVersion` in `packages/core/package.json` declare the specification and conformance-suite versions that this version follows.
+
+To release, merge a pull request that updates the version and adds the release notes `releases/vX.Y.Z.md`; an Owner then runs the `Release` workflow on `main` from the Actions tab (or pushes the tag `vX.Y.Z`). `release.yml` checks the version, reruns all tests, the console build and the image build, and runs every case of the declared conformance-suite version against the image; only if they all pass does it create the tag and a GitHub Release with the conformance report attached. Notes for each version are in [Releases](https://github.com/OUSIF-ose/ousif-connector-core/releases) and the `releases/` directory.
 
 ## Related repositories
 
