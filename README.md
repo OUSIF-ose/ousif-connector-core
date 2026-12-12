@@ -2,7 +2,7 @@
 
 > OUSIF 连接器中台参考实现：核心、风险减量库、适配器、控制台和部署清单放在同一个仓库里，一起测试、一起构建、一起发版。
 
-当前版本 `0.9.0`，是 Node.js 单节点参考实现，只连接模拟设备，不连接或控制实机。
+当前版本 `0.9.1`，是 Node.js 单节点参考实现，只连接模拟设备，不连接或控制实机。
 
 ## 目录
 
@@ -35,7 +35,7 @@ npm start              # 启动连接器核心，默认端口 8080
 ## 构建与部署
 
 ```bash
-docker build -t ousif-connector:0.9.0 .
+docker build -t ousif-connector:0.9.1 .
 docker compose -f deploy/compose.dev.yml up -d
 ```
 

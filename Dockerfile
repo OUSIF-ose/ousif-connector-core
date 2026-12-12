@@ -1,5 +1,5 @@
 # Build the deployable connector image from this repository alone.
-# docker build -t ousif-connector:0.9.0 .
+# docker build -t ousif-connector:0.9.1 .
 
 # 1. Console: built with the base path the deployments serve it under.
 FROM node:24-alpine AS console
