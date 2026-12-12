@@ -2,7 +2,7 @@
 
 > 开放式无人系统接口标准体系的可执行连接器初稿：统一契约、设备注册、遥测、适配器、控制租约、幂等事务、受控远遥会话与审计。
 
-[![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](../../LICENSE)
 
 ## 当前版本
 
