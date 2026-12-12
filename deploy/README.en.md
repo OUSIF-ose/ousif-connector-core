@@ -74,7 +74,7 @@ curl --fail http://127.0.0.1:18080/connector/v1/demo/insurance/platform/bootstra
 
 Verify version `0.9.0`, confirm that `agibot-d1-ultra` and `agibot-aimrt` are loaded with `live=false`, and check that the onboarding catalog contains nine device classes and the Profile version. The insurance catalog must report risk module `0.2.0-draft.0`, 16 collections, 12 import resources and no live insurer; bootstrap returns the full workspace in one request. In the console, run the insurance organization → asset → inspection → risk-linkage → maintenance → service → simulated insurance-material chain, the existing six-step onboarding flow, D1 create/stand/stop/release and X2 guidance. Then inspect audit, the asset dossier and post-restart readback.
 
-Before upgrading, back up the volume mapped to `/app/data` and the current Nginx configuration. Preflight the new version on independent port 18081 before switching the proxy. For rollback, restore the previous image `ousif-connector:0.8.0-draft.0` and its configuration. Never overwrite another environment with a force push, unverified image or development test database.
+Before upgrading, back up the volume mapped to `/app/data` and the current Nginx configuration. Preflight the new version on independent port 18081 before switching the proxy. For rollback, restore the image and configuration that ran before the upgrade (when upgrading from `0.9.0-draft.0` to `0.9.0`, that is `ousif-connector:0.9.0-draft.0`; both use the same database format, so no migration is needed). Never overwrite another environment with a force push, unverified image or development test database.
 
 ## Device-specific guides
 
