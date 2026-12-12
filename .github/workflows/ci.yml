@@ -53,9 +53,12 @@ jobs:
       - name: Start the image and wait for /healthz
         run: |
           docker run --detach --name ousif --publish 127.0.0.1:18080:8080 ousif-connector:ci
+          expected=$(node -p "require('./packages/core/package.json').version")
           for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:18080/healthz; then
-              echo
+            if health=$(curl --fail --silent http://127.0.0.1:18080/healthz); then
+              echo "$health"
+              reported=$(echo "$health" | node -e "process.stdin.on('data', (d) => console.log(JSON.parse(d).version))")
+              if [ "$reported" != "$expected" ]; then echo "healthz reports $reported, package.json says $expected"; exit 1; fi
               curl --fail --silent http://127.0.0.1:18080/connector/v1/demo/adapters > /dev/null
               exit 0
             fi

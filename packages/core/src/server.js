@@ -7,6 +7,7 @@ import { AdapterRegistry, createDefaultRegistry } from './adapters.js';
 import { HttpError, uuid } from './contract.js';
 import { ConnectorService } from './service.js';
 import { Store } from './store.js';
+import { VERSION } from './version.js';
 
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || '0.0.0.0';
@@ -113,7 +114,7 @@ async function handle(req, res) {
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   rateLimit(req);
   const pathname = new URL(req.url, 'http://localhost').pathname.replace(/\/$/, '') || '/';
-  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: '0.9.0-draft.0', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode, storage_mode: store.storageMode }); return; }
+  if (pathname === '/healthz') { send(res, 200, { ok: true, service: 'ousif-connector-core', version: VERSION, simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true', sqlite_journal: store.journalMode, storage_mode: store.storageMode }); return; }
   if (!pathname.startsWith('/connector/v1/')) {
     if (serveStatic(req, res)) return;
     throw new HttpError(404, 'NOT_FOUND', '资源不存在');
