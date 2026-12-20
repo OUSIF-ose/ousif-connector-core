@@ -4,7 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { AdapterRegistry, createDefaultRegistry } from './adapters.js';
-import { HttpError, uuid } from './contract.js';
+import { HttpError, assertTenant, uuid } from './contract.js';
 import { ConnectorService } from './service.js';
 import { Store } from './store.js';
 import { VERSION } from './version.js';
@@ -214,6 +214,8 @@ async function handle(req, res) {
     if (req.method !== method) continue;
     const params = match(pathname, pattern);
     if (!params) continue;
+    // Every API path is tenant-scoped; reject an invalid tenant before any handler runs.
+    assertTenant(params.tenant);
     const input = ['POST', 'DELETE'].includes(req.method) ? await body(req) : {};
     const result = await handler(params, input);
     if (req.method === 'POST' && pattern === '/connector/v1/:tenant/tasks') completeSimulation(result);

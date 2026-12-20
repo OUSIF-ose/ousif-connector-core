@@ -46,7 +46,10 @@ jobs:
       - name: Build and start the image
         run: |
           docker build --tag ousif-connector:release .
-          docker run --detach --name ousif --publish 127.0.0.1:18080:8080 ousif-connector:release
+          # A throwaway API key, so that the conformance suite can check that the key is enforced, and a rate
+          # limit high enough for the few hundred requests of one conformance run.
+          docker run --detach --name ousif --publish 127.0.0.1:18080:8080 \
+            --env OUSIF_API_KEY=conformance-release-key --env OUSIF_RATE_LIMIT=6000 ousif-connector:release
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:18080/healthz; then exit 0; fi
             sleep 2
@@ -63,7 +66,7 @@ jobs:
         working-directory: conformance
         run: |
           npm ci
-          node run-all.mjs --target http://127.0.0.1:18080 --report-dir "$GITHUB_WORKSPACE/reports" --strict
+          node run-all.mjs --target http://127.0.0.1:18080 --api-key conformance-release-key --report-dir "$GITHUB_WORKSPACE/reports" --strict
       - name: Keep the conformance report
         if: always()
         uses: actions/upload-artifact@v4
