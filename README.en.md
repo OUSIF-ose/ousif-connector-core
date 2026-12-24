@@ -4,7 +4,7 @@
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
 
-The current version is `0.9.1`, a single-node Node.js reference implementation. Public deployments connect only to simulated devices. In a lab, edge agents can give read-only access to physical AgiBot D1 Ultra and Lingxi X2 robots. The connector never sends a command to a physical robot, not even a software stop.
+The current version is `0.10.0`, a single-node Node.js reference implementation. Public deployments connect only to simulated devices. In a lab, physical devices of any vendor can be connected read-only through an edge agent, without a change to the connector. Readers exist for the AgiBot D1 Ultra and Lingxi X2 so far. The connector never sends a command to a physical device, not even a software stop.
 
 ## Layout
 
@@ -12,9 +12,11 @@ The current version is `0.9.1`, a single-node Node.js reference implementation. 
 | --- | --- | --- |
 | `packages/core` | Connector core: unified envelope, control leases, device Profiles, authorization, insurance-platform storage and HTTP API | ousif-connector-core |
 | `packages/risk-reduction` | Independent risk-reduction library and insurance collaboration logic (`@ousif/risk-reduction`) | ousif-risk-reduction |
+| `packages/edge` | What read-only access of physical devices shares across all vendors: edge agent, common state fields, format checks and the command for a new vendor (`@ousif/edge`) | — |
+| `adapters/example` | Example vendor: for rehearsals without a robot, and the template for a new vendor | — |
 | `adapters/dji-cloud` | DJI Cloud read-only mapping demo (`@ousif/adapter-dji-cloud`) | ousif-adapter-dji |
 | `adapters/delivery-workflow` | Meituan delivery workflow boundary adapter (`@ousif/adapter-delivery-workflow`) | ousif-adapter-ugv |
-| `adapters/agibot` | AgiBot Lingxi X2 and D1 Ultra: simulated adapters, and edge agents (`edge/`) that read the state of physical robots (`@ousif/adapter-agibot`) | ousif-adapter-robot |
+| `adapters/agibot` | AgiBot Lingxi X2 and D1 Ultra: simulated adapters, and programs (`edge/`) that read the state of physical robots (`@ousif/adapter-agibot`) | ousif-adapter-robot |
 | `apps/console` | React console | ousif-console |
 | `deploy` | Compose (integration and physical-robot lab), Nginx example, smoke checks and deployment guide | ousif-manifests |
 | `legacy/phase1` | Early Python historical simulator, kept for reference only | `phase1/` of ousif-connector-core |
@@ -30,6 +32,7 @@ npm install            # create the npm workspace links; there are no third-part
 npm test               # every test: core, risk library, adapters and edge agents, plus bilingual document checks
 npm run test:adapters  # load each of the 4 adapter files and run its health check
 npm start              # start the connector core on port 8080 by default
+npm run new-adapter -- acme r2  # create a set of files that runs, for model r2 of the new vendor acme
 ```
 
 Console development: run `npm run console:install`, then `npm run console:dev`, and open `http://localhost:7100/`.
@@ -37,11 +40,11 @@ Console development: run `npm run console:install`, then `npm run console:dev`, 
 ## Build and deploy
 
 ```bash
-docker build -t ousif-connector:0.9.1 .
+docker build -t ousif-connector:0.10.0 .
 docker compose -f deploy/compose.dev.yml up -d
 ```
 
-See [deploy/README.en.md](deploy/README.en.md). To connect a physical robot, start with the [device manuals](https://github.com/OUSIF-ose/ousif-docs/tree/main/devices) in `ousif-docs`.
+See [deploy/README.en.md](deploy/README.en.md). To connect a physical device, or to adapt one of a new vendor, start with the [device manuals](https://github.com/OUSIF-ose/ousif-docs/tree/main/devices) in `ousif-docs`.
 
 ## Versions and releases
 

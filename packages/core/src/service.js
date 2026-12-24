@@ -97,10 +97,11 @@ export class ConnectorService {
     assertTenant(tenant); assertDevice(input.device_id);
     if (!input.profile_id || !input.adapter_id || !input.name) throw new HttpError(400, 'MISSING_DEVICE_FIELDS', '设备名称、profile_id 和 adapter_id 为必填项');
     if (!DATA_LEVELS.has(input.data_level || 'L1')) throw new HttpError(400, 'INVALID_DATA_LEVEL', '数据保护级别必须为 L0–L3');
+    const physical = input.simulation === false;
+    if (physical && !liveEnabled()) throw new HttpError(403, 'LIVE_DEVICE_DISABLED', '公开环境不允许注册真实设备');
     this.registry.get(input.adapter_id);
     if (input.profile_digest !== undefined && !/^[a-f0-9]{64}$/.test(input.profile_digest)) throw new HttpError(400, 'INVALID_PROFILE_DIGEST', 'profile_digest 必须是 SHA-256 的 64 位小写十六进制');
-    if (input.simulation !== false) return this.store.registerDevice(tenant, input);
-    if (!liveEnabled()) throw new HttpError(403, 'LIVE_DEVICE_DISABLED', '公开环境不允许注册真实设备');
+    if (!physical) return this.store.registerDevice(tenant, input);
     // The connector has no command path to a physical device, so the caller cannot declare it ready for operation.
     return withCurrentHealth(this.store.registerDevice(tenant, { ...input, gate_state: 'TECH_IDENTIFIED', health: 'OFFLINE', access: 'READ_ONLY' }));
   }

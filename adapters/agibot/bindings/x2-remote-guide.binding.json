@@ -1,11 +1,12 @@
 {
   "binding_id": "x2-aimdk-ros2",
-  "binding_version": "0.3.0",
+  "binding_version": "0.4.0",
   "status": "documented-not-verified-on-robot",
   "status_note": "话题、服务和字段取自 AimDK_X2 1.1.0 官方文档，尚未在实机上验证。模拟适配器不调用这些接口；只读边缘代理只订阅 state 中的三个话题。",
   "vendor_sdk": {"name": "AimDK_X2", "manual_version": "1.1.0", "manual": "https://x2-aimdk.agibot.com/zh-cn/latest/", "runtime": "Ubuntu 22.04, ROS 2 Humble", "firmware": "SDK 版本必须与机器人固件版本一致"},
   "transport": "ROS 2 services and topics",
   "transport_note": "AimDK 1.1.0 的接口页只有 ROS 2 服务和话题。此前绑定假设的 HTTP JSON RPC 没有找到官方依据，已去掉。",
+  "connection": {"vendor_interface": "订阅 state 中的话题", "takes_control": false, "note": "只订阅话题，不发布、不调用服务，不改变遥控器和 APP 的控制权"},
   "variants": {"X2 Ultra": {"development_unit": "PC2 10.0.1.41", "navigation": "选装"}, "X2 EDU": {"development_unit": null, "navigation": "不支持"}, "forbidden_unit": "PC1 10.0.1.40（运控计算单元），官方禁止在其上开发或运行程序"},
   "state": [
     {"ousif": "battery_percent", "vendor_topic": "/aima/hal/pmu/state", "type": "PmuState", "field": "battery_remaining_capacity_percentage", "rate_hz": 1, "qos": "BEST_EFFORT + TRANSIENT_LOCAL", "used_by": "edge/x2_readonly.py"},
@@ -15,7 +16,7 @@
     {"ousif": "alert_codes", "vendor_topic": "/aima/hds/alert_code_list", "type": "aimdk_msgs/msg/AlertCodeArray", "field": "code", "rate_hz": 20, "qos": "BEST_EFFORT + TRANSIENT_LOCAL", "used_by": "edge/x2_readonly.py"}
   ],
   "system_status": {"0": "IN_INITIAL", "1": "IN_READY", "2": "IN_MOVE", "3": "IN_ROLLBACK", "4": "IN_FALLBACK", "5": "IN_FALLBACK_MOVE"},
-  "operations": [
+  "actions": [
     {"ousif": "status.query", "vendor_interface": "订阅 state 中的话题", "status": "documented"},
     {"ousif": "speech.play", "vendor_service": "/aimdk_5Fmsgs/srv/PlayTts", "request": "text、priority_level、priority_weight（0–99）、is_interrupted", "result": "is_success；error_code 为 1 表示有更高优先级的播报", "status": "documented", "note": "平台播报用 INTERACTION_L6 或更低，不占用 SAFETY_L10、WARNING_L8"},
     {"ousif": "pose.perform", "vendor_service": "/aimdk_5Fmsgs/srv/SetMcPresetMotion", "request": "motion、area、interrupt=false", "result": "response.header.code 为 0 表示受理；用 GetMcPresetMotionState 查询，400 执行中，1 已完成", "precondition": "稳定站立模式（STAND_DEFAULT）", "presets": {"挥手": [1002, "右 2 / 左 1"], "握手": [1003, "右 2 / 左 1"], "举手": [1001, "右 2 / 左 1"], "敬礼": [1013, "右 2 / 左 1"], "鞠躬": [3001, 11], "鼓掌": [3017, 11], "拜拜": [3031, 11]}, "status": "documented"},

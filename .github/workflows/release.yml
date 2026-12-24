@@ -67,6 +67,18 @@ jobs:
         run: |
           npm ci
           node run-all.mjs --target http://127.0.0.1:18080 --api-key conformance-release-key --report-dir "$GITHUB_WORKSPACE/reports" --strict
+      - name: Run the cases for physical test devices against a second instance
+        working-directory: conformance
+        run: |
+          # This instance accepts physical test devices. None is connected: the cases check that every command is refused.
+          docker run --detach --name ousif-live --publish 127.0.0.1:18081:8080 --env OUSIF_ALLOW_LIVE=true \
+            --env OUSIF_API_KEY=conformance-release-key --env OUSIF_RATE_LIMIT=6000 ousif-connector:release
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18081/healthz; then break; fi
+            sleep 2
+          done
+          node run-all.mjs --target http://127.0.0.1:18081 --api-key conformance-release-key --live-devices \
+            --only OUSIF-NEG-021,OUSIF-NEG-022,OUSIF-NEG-023 --report-dir "$GITHUB_WORKSPACE/reports/physical-devices" --strict
       - name: Keep the conformance report
         if: always()
         uses: actions/upload-artifact@v7
@@ -100,10 +112,15 @@ jobs:
             echo "---"
             echo
             sed 's/^# /## /' reports/conformance-report.md
+            echo
+            echo "---"
+            echo
+            sed 's/^# .*/## Read-only boundary of physical devices/' reports/physical-devices/conformance-report.md
           } > release-notes.md
+          cp reports/physical-devices/conformance-report.json physical-devices-report.json
           gh release create "$TAG" --target "$GITHUB_SHA" $prerelease \
             --title "ousif-connector-core $TAG" --notes-file release-notes.md \
-            reports/conformance-report.json reports/conformance-report.md
+            reports/conformance-report.json reports/conformance-report.md physical-devices-report.json
       - name: Copy the new tag to the Gitee mirror
         # A tag created with the workflow token does not start other workflows, so start the
         # mirror explicitly. When an Owner pushed the tag, the mirror already ran for that push.

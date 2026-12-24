@@ -1,12 +1,12 @@
 {
   "name": "@ousif/connector-core",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "description": "OUSIF connector and insurance middleware draft: contracts, adapters, risk, assets, maintenance and audit.",
   "ousif": {
-    "specVersion": "0.9.1",
-    "conformanceVersion": "0.9.1"
+    "specVersion": "0.10.0",
+    "conformanceVersion": "0.10.0"
   },
   "engines": {
     "node": ">=24.0.0"
@@ -22,7 +22,7 @@
   },
   "license": "Apache-2.0",
   "devDependencies": {
-    "@ousif/protocol-spec": "github:OUSIF-ose/ousif-protocol-spec#v0.9.1",
+    "@ousif/protocol-spec": "github:OUSIF-ose/ousif-protocol-spec#v0.10.0",
     "yaml": "^2.9.1"
   }
 }

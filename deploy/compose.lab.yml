@@ -9,7 +9,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_BASE: /
-    image: ousif-connector-lab:0.9.1
+    image: ousif-connector-lab:0.10.0
     restart: unless-stopped
     environment:
       NODE_ENV: production

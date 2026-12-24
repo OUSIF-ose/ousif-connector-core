@@ -56,7 +56,7 @@ S4 can be triggered with `POST /connector/v1/demo/scenarios/S4/run` or through t
 
 The default API is `http://127.0.0.1:8080/connector/v1/demo` and can be changed with `OUSIF_API_ROOT`. The two clients access only the simulated devices `sim-agibot-d1-ultra-01` and `sim-agibot-x2-01`.
 
-The tests cover both simulated adapters, the unit tests of the edge agents, and a complete run of both agents against a real connector process. The core package `packages/core` also tests S4 dual-robot coordination and both example clients. Messages from the simulated adapters always carry `vendor_path=null`, `vendor_method=null` and `vendor_topic=null`, which means that no vendor interface was called.
+The tests cover both simulated adapters and a complete run of both edge agents against a real connector process. The unit tests of the agents and the checks of their files run in `packages/edge`, in the same way for every vendor. The core package `packages/core` also tests S4 dual-robot coordination and both example clients. Messages from the simulated adapters always carry `vendor_path=null`, `vendor_method=null` and `vendor_topic=null`, which means that no vendor interface was called.
 
 The same `npm test` command also checks this Chinese-English README pair for reciprocal links, shared identifiers and safety semantics.
 

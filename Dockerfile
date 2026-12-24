@@ -1,5 +1,5 @@
 # Build the deployable connector image from this repository alone.
-# docker build -t ousif-connector:0.9.1 .
+# docker build -t ousif-connector:0.10.0 .
 
 # 1. Console: built with the base path the deployments serve it under.
 FROM node:24-alpine AS console
@@ -7,6 +7,7 @@ WORKDIR /src/apps/console
 COPY apps/console/package.json apps/console/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY apps/console/ ./
+COPY packages/edge/device-state.schema.json /src/packages/edge/
 ARG VITE_BASE=/ousif-lab/
 ENV VITE_BASE=${VITE_BASE}
 RUN npm run build
@@ -18,6 +19,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/package.json
 COPY packages/risk-reduction/package.json packages/risk-reduction/package.json
+COPY packages/edge/package.json packages/edge/package.json
 COPY adapters/dji-cloud/package.json adapters/dji-cloud/package.json
 COPY adapters/delivery-workflow/package.json adapters/delivery-workflow/package.json
 COPY adapters/agibot/package.json adapters/agibot/package.json

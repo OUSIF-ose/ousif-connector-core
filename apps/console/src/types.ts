@@ -13,6 +13,9 @@ export interface Device {
   device_id: string
   name: string
   device_class: string
+  vendor?: string
+  model?: string
+  firmware_version?: string
   profile_id: string
   adapter_id: string
   simulation: boolean
@@ -22,7 +25,7 @@ export interface Device {
   capabilities?: string[]
   unsupported?: string[]
   telemetry_age_ms?: number | null
-  telemetry?: { position?: { latitude: number; longitude: number; altitude_m?: number }; battery_percent?: number; observed_at?: string } | null
+  telemetry?: { position?: { latitude: number; longitude: number; altitude_m?: number }; battery_percent?: number; observed_at?: string; [field: string]: unknown } | null
 }
 export interface AdapterManifest {
   id: string

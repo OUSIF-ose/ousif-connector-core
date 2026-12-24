@@ -1,0 +1,55 @@
+{
+  "profile_version": "1.1.0",
+  "profile_id": "example-rover",
+  "media_type": "application/ousif-device-profile+json",
+  "spec_version": "1.0",
+  "device": {
+    "device_id": "example-rover-lab-01",
+    "name": "示例巡检车 实验室 01",
+    "device_type": "UGV",
+    "vendor": "EXAMPLE",
+    "model": "Rover",
+    "serial_ref": "asset-register/example-rover-01",
+    "firmware_version": "1.0.0"
+  },
+  "capabilities": {
+    "level": "Level 1",
+    "actions": ["status.query"],
+    "properties": ["battery_percent", "speed_m_s", "position_m", "rpy_rad", "system_mode", "alert_codes", "example_tray_open"],
+    "events": ["availability_state"]
+  },
+  "performance": {
+    "max_speed_m_s": 1.5,
+    "max_payload_kg": 20
+  },
+  "interfaces": {
+    "adapter_id": "ousif-edge-readonly",
+    "endpoint": "192.0.2.10",
+    "transport": "VENDOR_SDK",
+    "heartbeat_ms": 1000,
+    "clock_source": "NTP"
+  },
+  "collaboration": {
+    "roles": ["OBSERVER"],
+    "lease_required": true,
+    "time_sync_required": true
+  },
+  "safety": {
+    "local_safety": true,
+    "offline_policy": "READ_ONLY",
+    "minimal_risk_state": "STOPPED_WITH_BRAKE",
+    "software_stop_not_estop": true
+  },
+  "security": {
+    "identity_mode": "API_KEY",
+    "data_level": "L1",
+    "profile_signature": "UNSIGNED_TEST",
+    "trust_state": "TEST_UNTRUSTED",
+    "credential_fields_allowed": false
+  },
+  "integration": {
+    "stage": "READ_ONLY",
+    "vendor_sdk": "example-rover-sdk 1.0.0",
+    "onsite_stop": "按下车身后部的红色急停按钮，车辆立即刹停"
+  }
+}

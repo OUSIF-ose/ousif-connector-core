@@ -14,7 +14,8 @@ import sys
 import time
 from pathlib import Path
 
-from ousif_edge import ConfigError, DeviceLost, main
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "packages/edge"))
+from ousif_edge import ConfigError, Confirm, DeviceLost, ReadOnly, Reader, main  # noqa: E402
 
 # HighLevel::getCurrentCtrlmode(), chapter 4.1.22 of the SDK manual
 CONTROL_MODES = {0: "趴下（阻尼）", 1: "站立", 10: "趴下（电机自由）", 18: "移动", 21: "动作", 51: "趴下"}
@@ -23,39 +24,32 @@ LYING = {0, 10, 51}
 LOW_BATTERY_PERCENT = 20
 
 
-class ReadOnlyHighLevel:
-    """The only door to the SDK object: calling anything but these functions raises AttributeError."""
-
-    ALLOWED = frozenset({"initRobot", "checkConnect", "getBatteryPower", "getCurrentCtrlmode", "getRPY",
-                         "getBodyVelocity", "getPosition"})
-
-    def __init__(self, sdk_object):
-        self._sdk_object = sdk_object
-
-    def __getattr__(self, name):
-        if name not in ReadOnlyHighLevel.ALLOWED:
-            raise AttributeError(f"{name} is not a read-only function")
-        return getattr(self._sdk_object, name)
-
-
-class D1Reader:
+class D1Reader(Reader):
+    profile_id = "agibot-d1-ultra-highlevel"
+    adapter_id = "agibot-d1-ultra"
     source = "agibot-d1-highlevel"
+    confirm = Confirm(
+        "--robot-is-lying-down",
+        "确认机器狗已经趴在地上、周围 1 米没有人。连接 SDK 会夺走遥控器的控制权",
+        "连接 SDK 会夺走遥控器的控制权，程序退出约 3 秒后机器狗会进入阻尼并趴下。"
+        "请先让机器狗趴在地上、清空周围 1 米，再加上参数 --robot-is-lying-down")
+    FUNCTIONS = {"initRobot", "checkConnect", "getBatteryPower", "getCurrentCtrlmode", "getRPY", "getBodyVelocity", "getPosition"}
 
     def __init__(self, config: dict):
+        super().__init__(config)
         self.settings = config["d1"]
         self.robot = None
-        self.warned = set()
 
     def connect(self) -> None:
         architecture = {"amd64": "x86_64", "arm64": "aarch64"}.get(platform.machine().lower(), platform.machine().lower())
-        library = Path(self.settings["sdk_lib"]) / architecture
+        library = Path(self.config.get("folder", ""), self.settings["sdk_lib"], architecture)
         sys.path.insert(0, str(library))
         try:
             sdk = importlib.import_module("mc_sdk_zsl_1_py")
         except ImportError as error:
             raise ConfigError(f"加载不了 D1 SDK（{library}）：{error}。SDK 只提供 Python 3.10 的库，"
                               f"当前是 {platform.python_version()}") from None
-        self.robot = ReadOnlyHighLevel(sdk.HighLevel())
+        self.robot = ReadOnly(sdk.HighLevel(), self.FUNCTIONS)
         self.robot.initRobot(self.settings["local_ip"], int(self.settings.get("local_port", 43988)), self.settings["robot_ip"])
         deadline = time.monotonic() + float(self.settings.get("connect_timeout_s", 10))
         while not (self.robot.checkConnect() and int(self.robot.getBatteryPower()) > 0):
@@ -88,16 +82,5 @@ class D1Reader:
         self.robot = None  # the SDK has no disconnect function; the robot damps about 3 seconds after the last data
 
 
-def arguments(parser) -> None:
-    parser.add_argument("--robot-is-lying-down", action="store_true",
-                        help="确认机器狗已经趴在地上、周围 1 米没有人。连接 SDK 会夺走遥控器的控制权")
-
-
-def confirm(parsed) -> None:
-    if not parsed.robot_is_lying_down:
-        raise ConfigError("连接 SDK 会夺走遥控器的控制权，程序退出约 3 秒后机器狗会进入阻尼并趴下。"
-                          "请先让机器狗趴在地上、清空周围 1 米，再加上参数 --robot-is-lying-down")
-
-
 if __name__ == "__main__":
-    sys.exit(main("agibot-d1-ultra", D1Reader, "D1 Ultra 只读边缘代理：只上报状态，不发送任何动作", arguments, confirm))
+    sys.exit(main(D1Reader, "D1 Ultra 只读边缘代理：只上报状态，不发送任何动作"))

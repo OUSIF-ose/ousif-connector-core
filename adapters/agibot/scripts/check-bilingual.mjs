@@ -23,10 +23,10 @@ for (const term of ['Current delivery', 'D1 Ultra', 'Lingxi X2', 'S4', 'Run the 
   check(en.includes(term), `README.en.md: required section or safety term missing: ${term}`);
 }
 check(!en.includes('work fence'), 'README.en.md: invalid work-fence wording found');
-// The edge agents have their own README pair: same commands, same exit codes, same safety warning.
+// The readers have their own README pair: same commands, same safety warning.
 const edgeZh = read('edge/README.md');
 const edgeEn = read('edge/README.en.md');
-for (const token of ['--robot-is-lying-down', '--once', '--record', '--samples', 'OUSIF_API_KEY', 'd1_readonly.py', 'x2_readonly.py', '| 0 |', '| 1 |', '| 2 |', '| 3 |']) {
+for (const token of ['--robot-is-lying-down', '--once', '--record', 'OUSIF_API_KEY', 'd1_readonly.py', 'x2_readonly.py', '../../../packages/edge/README']) {
   check(edgeZh.includes(token), `edge/README.md: shared token missing: ${token}`);
   check(edgeEn.includes(token), `edge/README.en.md: shared token missing: ${token}`);
 }

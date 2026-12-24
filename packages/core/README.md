@@ -6,7 +6,7 @@
 
 ## 当前版本
 
-`0.9.1` 是可运行的参考实现，不是正式标准发布或生产认证版本。
+`0.10.0` 是可运行的参考实现，不是正式标准发布或生产认证版本。
 
 | 能力 | 当前状态 |
 |---|---|
@@ -20,7 +20,7 @@
 | 模拟场景 S1／S2／S3 与完整审计 | 已实现 |
 | S4 马戏表演：X2 指挥、D1 表演、虚拟围栏与 5 组联动 cue | 模拟实现；18 项事务，跳跃／后空翻不声明实机能力 |
 | DJI、配送工作流、智元 D1／X2 边界 | 模拟适配器与接口样例 |
-| 真机只读接入：登记、状态上报、在线判断、拒绝指令并审计 | 已实现；边缘代理支持智元 D1 Ultra 和灵犀 X2，尚未在真实机器人上运行 |
+| 真机只读接入：登记、状态上报、在线判断、拒绝指令并审计 | 已实现，适用于任何厂商；写好读取程序的有智元 D1 Ultra 和灵犀 X2，尚未在真实机器人上运行 |
 | mTLS/PKI、Sidecar 沙箱、EMQX 集群、万级压测 | 尚未实现，不在本版本声明范围内 |
 
 ## 蓝本目标架构对照
@@ -33,7 +33,7 @@
 - 南向目标 Topic 为 `ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}`，协议版本由 `spec_version` 表达；既有 `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` 仅作显式迁移输入，控制消息不双写。
 - 18 位“2＋4＋12”编码是待标准会议共识的候选内部主键，不替代法定产品识别码、实名登记号或厂商 SN。
 
-蓝本 v1.0 的 Go 核心、8 款内置适配器、万级并发、99.9% 可用性和相关 P99 指标仍是目标，不是本 `0.9.1` 的验收结果。D1／X2／S4 是已确认的模拟工程增强；S4 不替代蓝本 S3-01 编队表演标准场景。完整对照见 `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md`。
+蓝本 v1.0 的 Go 核心、8 款内置适配器、万级并发、99.9% 可用性和相关 P99 指标仍是目标，不是本 `0.10.0` 的验收结果。D1／X2／S4 是已确认的模拟工程增强；S4 不替代蓝本 S3-01 编队表演标准场景。完整对照见 `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md`。
 
 CR-012 评审包已提供版本化映射、5 份完整报文、23 个规范场景和无 I/O 参考映射器。`src/topic-migration.js` 只生成只读或控制预演结果，禁止发布和双写，不改变当前在线路由。详见 `ousif-docs/CR-012_TOPIC_MIGRATION.md`。
 
@@ -144,7 +144,7 @@ D1 远遥会话只保存在内存中，心跳不写审计；创建、离散动�
 
 ## 部署
 
-Docker 镜像由仓库根目录的 `Dockerfile` 构建，双环境清单见 [`deploy/`](../../deploy/README.md)。接入 D1 与 X2 真机见 `ousif-docs/devices/` 的设备接入手册。GitHub 主站为 [OUSIF-ose](https://github.com/OUSIF-ose)，Gitee 国内镜像为 [ousif](https://gitee.com/ousif)。
+Docker 镜像由仓库根目录的 `Dockerfile` 构建，双环境清单见 [`deploy/`](../../deploy/README.md)。接入真机见 `ousif-docs/devices/` 的设备接入手册。GitHub 主站为 [OUSIF-ose](https://github.com/OUSIF-ose)，Gitee 国内镜像为 [ousif](https://gitee.com/ousif)。
 
 <!-- OUSIF-ENGLISH-SECTION -->
 ## Full English version

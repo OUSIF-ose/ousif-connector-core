@@ -54,7 +54,7 @@ S4 可通过 `POST /connector/v1/demo/scenarios/S4/run` 或控制台按钮运行
 
 默认 API 为 `http://127.0.0.1:8080/connector/v1/demo`，可通过 `OUSIF_API_ROOT` 修改。两个客户端只访问模拟设备 `sim-agibot-d1-ultra-01` 和 `sim-agibot-x2-01`。
 
-测试包括两个模拟适配器、边缘代理自身的单元测试，以及两个边缘代理连接真实连接器进程的完整流程；核心包 `packages/core` 另外测试 S4 双机协同和两个示例客户端。模拟适配器生成的消息固定为 `vendor_path=null`、`vendor_method=null`、`vendor_topic=null`，表示没有调用任何厂商接口。
+测试包括两个模拟适配器，以及两个边缘代理连接真实连接器进程的完整流程。边缘代理的单元测试和文件格式检查由 `packages/edge` 对所有厂商统一运行；核心包 `packages/core` 另外测试 S4 双机协同和两个示例客户端。模拟适配器生成的消息固定为 `vendor_path=null`、`vendor_method=null`、`vendor_topic=null`，表示没有调用任何厂商接口。
 
 同一 `npm test` 命令还会检查本中英文 README 的双向链接、共享标识符和安全语义。
 

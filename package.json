@@ -1,6 +1,6 @@
 {
   "name": "@ousif/connector",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "private": true,
   "description": "OUSIF connector reference implementation: core, risk reduction, adapters, console and deployment in one repository.",
   "license": "Apache-2.0",
@@ -11,6 +11,7 @@
   "workspaces": [
     "packages/core",
     "packages/risk-reduction",
+    "packages/edge",
     "adapters/dji-cloud",
     "adapters/delivery-workflow",
     "adapters/agibot",
@@ -19,6 +20,7 @@
   "scripts": {
     "start": "npm start --workspace @ousif/connector-core",
     "test": "npm test --workspaces",
+    "new-adapter": "npm run --silent new-adapter --workspace @ousif/edge --",
     "test:adapters": "node deploy/smoke-adapters.mjs adapters/dji-cloud/src/index.js adapters/delivery-workflow/src/meituan-delivery.js adapters/agibot/src/agibot-aimrt.js adapters/agibot/src/agibot-d1-ultra.js",
     "console:install": "npm ci --prefix apps/console",
     "console:dev": "npm run dev --prefix apps/console",

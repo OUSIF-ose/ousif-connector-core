@@ -3,7 +3,7 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
-    image: ousif-connector:0.9.1
+    image: ousif-connector:0.10.0
     restart: unless-stopped
     environment:
       NODE_ENV: production

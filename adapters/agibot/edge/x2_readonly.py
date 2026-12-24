@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import sys
 import time
+from pathlib import Path
 
-from ousif_edge import ConfigError, DeviceLost, main
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "packages/edge"))
+from ousif_edge import ConfigError, DeviceLost, Reader, main  # noqa: E402
 
 BATTERY, SYSTEM, ALERTS = "/aima/hal/pmu/state", "/aima/sm/system_state", "/aima/hds/alert_code_list"
 SYSTEM_STATUS = {0: "IN_INITIAL", 1: "IN_READY", 2: "IN_MOVE", 3: "IN_ROLLBACK", 4: "IN_FALLBACK", 5: "IN_FALLBACK_MOVE"}
@@ -49,10 +51,13 @@ def alert_codes(message) -> list[str]:
     return []
 
 
-class X2Reader:
+class X2Reader(Reader):
+    profile_id = "agibot-x2-remote-guide"
+    adapter_id = "agibot-aimrt"
     source = "agibot-x2-aimdk"
 
     def __init__(self, config: dict):
+        super().__init__(config)
         self.settings = config.get("x2", {})
         self.max_age_s = float(self.settings.get("max_age_s", 5))
         self.drain_s = 0.2
@@ -141,4 +146,4 @@ class X2Reader:
 
 
 if __name__ == "__main__":
-    sys.exit(main("agibot-aimrt", X2Reader, "灵犀 X2 只读边缘代理：只订阅状态话题，不发布、不调用服务"))
+    sys.exit(main(X2Reader, "灵犀 X2 只读边缘代理：只订阅状态话题，不发布、不调用服务"))

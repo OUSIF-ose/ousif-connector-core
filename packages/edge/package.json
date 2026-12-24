@@ -1,0 +1,19 @@
+{
+  "name": "@ousif/edge",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared part of the read-only edge agents (Python), the common state fields and the checks for every vendor's adapter.",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js && node scripts/check-bilingual.mjs",
+    "check:bilingual": "node scripts/check-bilingual.mjs",
+    "new-adapter": "node scripts/new-adapter.mjs"
+  },
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "ajv": "^8.20.0"
+  }
+}

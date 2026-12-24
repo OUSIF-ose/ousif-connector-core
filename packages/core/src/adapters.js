@@ -32,6 +32,21 @@ export class SimulatorAdapter {
   }
 }
 
+// For physical devices of any vendor that have no adapter of their own: an edge agent reports their state through
+// /telemetry. It declares no action and never answers a command, so connecting a new vendor needs no code in the connector.
+export class EdgeReadOnlyAdapter {
+  constructor() {
+    this.manifest = {
+      id: 'ousif-edge-readonly', name: '真机只读接入（通用）', vendor: '任何厂商', protocol: '边缘代理 → HTTPS / JSON',
+      version: VERSION, status: 'read-only', live: true,
+      capabilities: ['状态上报'], actions: [], unsupported: ['任何控制指令'],
+    };
+  }
+  async healthCheck() { return { status: 'healthy', live: true }; }
+  supports() { return false; }
+  async dispatch(envelope) { throw new HttpError(400, 'ACTION_NOT_SUPPORTED', `只读接入不支持 ${envelope.name}`); }
+}
+
 export class AdapterRegistry {
   constructor() { this.adapters = new Map(); }
   register(adapter) {
@@ -62,6 +77,7 @@ export class AdapterRegistry {
 export async function createDefaultRegistry() {
   const registry = new AdapterRegistry();
   registry.register(new SimulatorAdapter());
+  if (process.env.OUSIF_ALLOW_LIVE === 'true') registry.register(new EdgeReadOnlyAdapter());
   const paths = (process.env.OUSIF_ADAPTER_PATHS || '').split(path.delimiter).map((item) => item.trim()).filter(Boolean);
   await registry.loadExternal(paths);
   await registry.initializeAll();

@@ -1,4 +1,5 @@
-// The edge agents are Python programs. This runs their own tests, then both agents against a real connector process.
+// Runs both edge agents against a real connector process. Their unit tests and the checks that apply to every vendor are
+// in packages/edge/test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,12 +16,6 @@ const version = spawnSync(python, ['--version'], { encoding: 'utf8' });
 // CI must run these; a developer machine without Python skips them.
 const skip = version.status === 0 || process.env.CI ? false : `${python} is not installed`;
 const run = (args, env = {}) => spawnSync(python, args, { encoding: 'utf8', timeout: 60_000, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8', ...env } });
-
-test('edge agent unit tests', { skip }, () => {
-  const result = run(['-m', 'unittest', 'discover', '-s', path.join(edge, 'test')]);
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stderr, /Ran 12 tests/);
-});
 
 test('both edge agents report to a connector that then shows the robots online and refuses to command them', { skip }, async (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'ousif-edge-'));

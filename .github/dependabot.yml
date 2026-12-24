@@ -19,7 +19,7 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # Held until the console code is migrated (0.10.0, issue #19); each upgrade below fails the
+      # Held until the console code is migrated (0.11.0, issue #19); each upgrade below fails the
       # console lint or build today. Remove an entry when its upgrade is done.
       - dependency-name: eslint
         update-types: ["version-update:semver-major"]
