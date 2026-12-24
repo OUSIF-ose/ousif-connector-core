@@ -12,6 +12,16 @@ import { VERSION } from './version.js';
 const CONTROL_ACTIONS = new Set(['patrol.start', 'inspection.start', 'scene.inspect', 'delivery.start', 'guide.start', 'guide.pause', 'guide.resume', 'guide.stop', 'speech.play', 'pose.perform', 'zone.set', 'performance.jump', 'performance.backflip', 'performance.forward', 'performance.backward', 'performance.circle', 'robot.stand', 'robot.lie', 'robot.stop', 'safety.stop']);
 const VALID_RESULT_STATES = new Set(['RUNNING', 'PAUSED', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'ABORTED', 'EXPIRED', 'UNKNOWN']);
 
+const liveEnabled = () => process.env.OUSIF_ALLOW_LIVE === 'true';
+const offlineAfterMs = () => Number(process.env.OUSIF_LIVE_OFFLINE_AFTER_MS || 15_000);
+// A simulated device keeps its declared health. A physical device is online only while its edge agent reports.
+const withCurrentHealth = (device) => {
+  if (device?.simulation !== false) return device;
+  const receivedAt = Date.parse(device.telemetry?.received_at ?? '');
+  const age = Number.isFinite(receivedAt) ? Math.max(0, Date.now() - receivedAt) : null;
+  return { ...device, health: age !== null && age <= offlineAfterMs() ? 'ONLINE' : 'OFFLINE', telemetry_age_ms: age };
+};
+
 export class ConnectorService {
   constructor(store, registry) {
     this.store = store;
@@ -63,11 +73,11 @@ export class ConnectorService {
   close() { this.teleop.close(); }
   system(tenant = 'demo') {
     assertTenant(tenant);
-    const devices = this.store.listDevices(tenant);
+    const devices = this.devices(tenant);
     const tasks = this.store.listTasks(tenant, 1000);
     return {
       name: 'OUSIF 连接器与保险中台初稿', version: VERSION, runtime: `Node.js ${process.versions.node} + ${this.store.storageMode === 'json-snapshot' ? 'in-memory SQL + JSON snapshot' : `SQLite ${this.store.journalMode}`}`,
-      workspace: tenant, environment: process.env.NODE_ENV || 'development', simulation_only: process.env.OUSIF_ALLOW_LIVE !== 'true',
+      workspace: tenant, environment: process.env.NODE_ENV || 'development', simulation_only: !liveEnabled(),
       repository: 'https://github.com/OUSIF-ose', mirror: 'https://gitee.com/ousif',
       contract: { spec_version: '1.0', envelope: 'GEN-MSG-001', idempotency: 'GEN-MSG-002', lease: 'GEN-CTL-001' },
       metrics: {
@@ -76,10 +86,10 @@ export class ConnectorService {
         tasks: tasks.length, running: tasks.filter((item) => !TERMINAL_STATES.has(item.state) && item.state !== 'UNKNOWN').length,
         unknown: tasks.filter((item) => item.state === 'UNKNOWN').length,
       },
-      boundaries: ['当前公开环境仅用于模拟联调', '厂商映射不等于实机兼容', '软件自检不等于正式认证', '本地安全面优先于平台指令'],
+      boundaries: [liveEnabled() ? '真实设备只读接入：只接收状态，不发送任何指令' : '当前公开环境仅用于模拟联调', '厂商映射不等于实机兼容', '软件自检不等于正式认证', '本地安全面优先于平台指令'],
     };
   }
-  devices(tenant) { assertTenant(tenant); return this.store.listDevices(tenant); }
+  devices(tenant) { assertTenant(tenant); return this.store.listDevices(tenant).map(withCurrentHealth); }
   adapters() { return this.registry.list(); }
   tasks(tenant) { assertTenant(tenant); return this.store.listTasks(tenant); }
   audit(tenant) { assertTenant(tenant); return this.store.listAudit(tenant); }
@@ -88,20 +98,34 @@ export class ConnectorService {
     if (!input.profile_id || !input.adapter_id || !input.name) throw new HttpError(400, 'MISSING_DEVICE_FIELDS', '设备名称、profile_id 和 adapter_id 为必填项');
     if (!DATA_LEVELS.has(input.data_level || 'L1')) throw new HttpError(400, 'INVALID_DATA_LEVEL', '数据保护级别必须为 L0–L3');
     this.registry.get(input.adapter_id);
-    if (input.simulation === false && process.env.OUSIF_ALLOW_LIVE !== 'true') throw new HttpError(403, 'LIVE_DEVICE_DISABLED', '公开环境不允许注册真实设备');
-    return this.store.registerDevice(tenant, input);
+    if (input.profile_digest !== undefined && !/^[a-f0-9]{64}$/.test(input.profile_digest)) throw new HttpError(400, 'INVALID_PROFILE_DIGEST', 'profile_digest 必须是 SHA-256 的 64 位小写十六进制');
+    if (input.simulation !== false) return this.store.registerDevice(tenant, input);
+    if (!liveEnabled()) throw new HttpError(403, 'LIVE_DEVICE_DISABLED', '公开环境不允许注册真实设备');
+    // The connector has no command path to a physical device, so the caller cannot declare it ready for operation.
+    return withCurrentHealth(this.store.registerDevice(tenant, { ...input, gate_state: 'TECH_IDENTIFIED', health: 'OFFLINE', access: 'READ_ONLY' }));
+  }
+  // Refuses anything that would act on a physical device. Without this, the simulated adapters would confirm a command,
+  // even a software stop, that never reached the device.
+  requireSimulated(tenant, device, action, issuer, transactionId = null) {
+    if (device.simulation !== false) return;
+    this.store.audit(tenant, 'LIVE_COMMAND_REFUSED', device.device_id, transactionId, { action, issuer });
+    throw new HttpError(409, 'LIVE_CONTROL_UNAVAILABLE', '该真实设备为只读接入，没有向它发送任何指令，软件停止也没有发送。需要停止时，请现场人员使用遥控器或急停。', { device_id: device.device_id, action });
   }
   reportTelemetry(tenant, input) {
     assertTenant(tenant); assertDevice(input.device_id);
     if (!input.message_id) throw new HttpError(400, 'MESSAGE_ID_REQUIRED', '遥测必须携带唯一 message_id');
-    if (!this.store.getDevice(tenant, input.device_id)) throw new HttpError(404, 'DEVICE_NOT_FOUND', '设备未注册');
+    const device = this.store.getDevice(tenant, input.device_id);
+    if (!device) throw new HttpError(404, 'DEVICE_NOT_FOUND', '设备未注册');
     parseTime(input.occurred_at || nowIso(), 'occurred_at');
-    return this.store.recordTelemetry(tenant, { ...input, occurred_at: input.occurred_at || nowIso(), sequence: input.sequence || 0, payload: input.payload || {} });
+    const payload = device.simulation === false ? { ...input.payload, simulation: false, received_at: nowIso() } : input.payload || {};
+    return this.store.recordTelemetry(tenant, { ...input, occurred_at: input.occurred_at || nowIso(), sequence: input.sequence || 0, payload });
   }
   ingestVendor(tenant, adapterId, input) {
     assertTenant(tenant); assertDevice(input.device_id);
     const adapter = this.registry.get(adapterId);
     if (!adapter.parseMessage) throw new HttpError(400, 'INGEST_NOT_SUPPORTED', '该适配器未实现报文解析');
+    // The vendor parsers label their output as simulated, which would be false evidence for a physical device.
+    if (this.store.getDevice(tenant, input.device_id)?.simulation === false) throw new HttpError(400, 'INGEST_NOT_SUPPORTED', '真实设备请由边缘代理通过 /telemetry 上报');
     const parsed = adapter.parseMessage(input);
     if (['invalid', 'unsupported'].includes(parsed?.kind)) {
       this.store.audit(tenant, 'VENDOR_MESSAGE_REJECTED', input.device_id, input.transaction_id || null, { adapter_id: adapterId, kind: parsed.kind, notice: parsed.notice || 'unsupported message' });
@@ -116,9 +140,11 @@ export class ConnectorService {
   }
   acquireLease(tenant, input) {
     assertTenant(tenant); assertDevice(input.device_id);
-    if (!this.store.getDevice(tenant, input.device_id)) throw new HttpError(404, 'DEVICE_NOT_FOUND', '设备未注册');
+    const device = this.store.getDevice(tenant, input.device_id);
+    if (!device) throw new HttpError(404, 'DEVICE_NOT_FOUND', '设备未注册');
     const owner = String(input.owner || '').trim();
     if (!/^[A-Za-z0-9_.:@-]{2,128}$/.test(owner)) throw new HttpError(400, 'INVALID_OWNER', '租约 owner 格式无效');
+    this.requireSimulated(tenant, device, 'lease.acquire', owner);
     const ttl = Math.min(Math.max(Number(input.ttl_seconds) || 60, 5), 300);
     const current = this.store.getLatestLease(tenant, input.device_id);
     const active = current?.state === 'ACTIVE' && parseTime(current.expires_at, 'expires_at') > Date.now();
@@ -159,6 +185,7 @@ export class ConnectorService {
     if (parseTime(request.expires_at, 'expires_at') <= Date.now()) throw new HttpError(410, 'COMMAND_EXPIRED', '指令已超过执行期限');
     const device = this.store.getDevice(tenant, input.device_id);
     if (!device) throw new HttpError(404, 'DEVICE_NOT_FOUND', '设备未注册');
+    this.requireSimulated(tenant, device, input.action, source, transactionId);
     const adapter = this.registry.get(device.adapter_id);
     if (!adapter.supports(input.action)) throw new HttpError(400, 'ACTION_NOT_SUPPORTED', '设备定义或适配器未声明该动作', { action: input.action, adapter_id: device.adapter_id });
     if (device.gate_state !== 'OPERATION_READY' && input.action !== 'safety.stop' && input.action !== 'status.query') throw new HttpError(409, 'OPERATION_NOT_READY', `当前门禁状态为 ${device.gate_state}，不得下发该动作`);

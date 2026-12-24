@@ -1,13 +1,13 @@
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
-import { json, newId, nowIso, parseJson } from './contract.js';
+import { HttpError, json, newId, nowIso, parseJson } from './contract.js';
 import { INSURANCE_TABLES, insuranceOverview, migrateInsurance, projectInsurance } from './insurance-store.js';
 
 const DEMO_DEVICES = [
   { device_id: 'sim-dji-m30-01', name: '大疆 M30 · 只读接入演示', device_class: 'UAV', profile_id: 'dji-cloud-readonly', adapter_id: 'dji-cloud', position: { latitude: 22.5431, longitude: 114.0579, altitude_m: 0 }, battery_percent: 92, capabilities: ['拓扑发现', 'OSD 遥测', 'HMS 告警'] },
   { device_id: 'sim-meituan-delivery-01', name: '美团物流 · 交接流程演示', device_class: 'UAV', profile_id: 'meituan-delivery-workflow', adapter_id: 'meituan-delivery', position: { latitude: 22.5452, longitude: 114.0612, altitude_m: 0 }, battery_percent: 88, capabilities: ['订单任务', '运输段', '交接追溯'] },
-  { device_id: 'sim-agibot-x2-01', name: '智元灵犀 X2 · 远程导览演示', device_class: 'ROBOT', profile_id: 'agibot-x2-remote-guide', adapter_id: 'agibot-aimrt', position: { latitude: 22.5418, longitude: 114.0601, altitude_m: 0 }, battery_percent: 95, capabilities: ['RPC 状态读取', '导览启停', '暂停／继续', '讲解调度', '按需状态感知'] },
+  { device_id: 'sim-agibot-x2-01', name: '智元灵犀 X2 · 远程导览演示', device_class: 'ROBOT', profile_id: 'agibot-x2-remote-guide', adapter_id: 'agibot-aimrt', position: { latitude: 22.5418, longitude: 114.0601, altitude_m: 0 }, battery_percent: 95, capabilities: ['业务状态读取', '导览启停', '暂停／继续', '讲解调度', '按需状态感知'] },
   { device_id: 'sim-agibot-d1-ultra-01', name: '智元 D1 Ultra · HighLevel 远遥演示', device_class: 'ROBOT_DOG', profile_id: 'agibot-d1-ultra-highlevel', adapter_id: 'agibot-d1-ultra', position: { latitude: 22.5424, longitude: 114.0592, altitude_m: 0 }, battery_percent: 90, capabilities: ['HighLevel 状态', '站立／趴下', '20 Hz 限速远遥', '250 ms 指令有效期', '超时零速度'] },
   { device_id: 'sim-ugv-01', name: '园区配送车 · 通用模拟器', device_class: 'UGV', profile_id: 'generic-ugv', adapter_id: 'ousif-simulator', position: { latitude: 22.5405, longitude: 114.0586, altitude_m: 0 }, battery_percent: 81, capabilities: ['区域巡逻', '运输段', '安全停止'] },
   { device_id: 'sim-dock-01', name: '自动机场 · 设施联动演示', device_class: 'INFRA', profile_id: 'generic-dock', adapter_id: 'ousif-simulator', position: { latitude: 22.5434, longitude: 114.0582, altitude_m: 0 }, battery_percent: 100, capabilities: ['在线状态', '联锁状态', '事件审计'] },
@@ -132,6 +132,14 @@ export class Store {
   }
   registerDevice(tenant, input) {
     const now = nowIso();
+    // A device_id stands for either a simulated or a physical device for good: a physical device that became
+    // "simulated" would get simulated receipts for its commands.
+    const existing = this.getDevice(tenant, input.device_id);
+    if (existing && (existing.simulation === false) !== (input.simulation === false)) {
+      throw new HttpError(409, 'DEVICE_MODE_CONFLICT', existing.simulation === false
+        ? '该 device_id 已登记为真实设备，不能改成模拟设备'
+        : '该 device_id 已登记为模拟设备，不能改成真实设备；请换一个 device_id');
+    }
     const device = { ...input, tenant_id: tenant, simulation: input.simulation !== false, gate_state: input.gate_state || 'TECH_IDENTIFIED', health: input.health || 'ONLINE', data_level: input.data_level || 'L1', aliases: input.aliases || {} };
     this.db.prepare(`INSERT INTO devices (tenant_id, device_id, adapter_id, profile_id, data, telemetry, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(tenant_id, device_id) DO UPDATE SET
