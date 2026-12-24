@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { api, post } from './api'
+import { api, post, setApiKey, UnauthorizedError } from './api'
 import TeleopLab from './TeleopLab'
 import OnboardingLab from './OnboardingLab'
 import AuthorizationLab from './AuthorizationLab'
@@ -54,10 +54,21 @@ function Empty({ children }: { children: string }) {
   return <div className="empty"><FileJson size={24} /><p>{children}</p></div>
 }
 
+function UnlockForm({ message, onSubmit }: { message: string; onSubmit: (key: string) => void }) {
+  const [value, setValue] = useState('')
+  return <form className="unlock" onSubmit={(event) => { event.preventDefault(); onSubmit(value) }}>
+    <h2>{message}</h2>
+    <p>接入真机的连接器都设有访问密钥，由部署工程师保管。密钥只留在当前标签页，关闭页面后需要重新输入。</p>
+    <label>访问密钥<input type="password" autoComplete="off" required value={value} onChange={(event) => setValue(event.target.value)} /></label>
+    <Button type="submit" className="primary-action">进入控制台</Button>
+  </form>
+}
+
 export default function App() {
   const [view, setView] = useState('overview')
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState('')
+  const [locked, setLocked] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState('')
   const [scene, setScene] = useState('S1')
@@ -76,15 +87,21 @@ export default function App() {
       ])
       setData({ system, devices, adapters, tasks, audit })
       setError('')
+      setLocked('')
     } catch (cause) {
+      if (cause instanceof UnauthorizedError) {
+        setData(null)
+        setLocked(cause.message)
+        return
+      }
       setError(cause instanceof Error ? cause.message : '无法连接连接器服务')
     }
   }, [])
   useEffect(() => {
     void load()
-    const timer = window.setInterval(() => void load(), 4000)
+    const timer = window.setInterval(() => { if (!locked) void load() }, 4000)
     return () => window.clearInterval(timer)
-  }, [load])
+  }, [load, locked])
   const feedback = useCallback((message: string) => {
     setError('')
     setNotice(message)
@@ -173,11 +190,12 @@ export default function App() {
       <div className="main-shell">
         <header className="topbar">
           <div><p className="breadcrumb">OUSIF / 连接器中台 / {VIEW_TITLE[view]}</p><h1>{VIEW_TITLE[view]}</h1></div>
-          <div className="topbar-actions"><Badge variant="outline" className="simulation-badge"><ShieldCheck size={13} />仅模拟联调</Badge><Button variant="outline" size="sm" onClick={() => void load()} aria-label="刷新全部数据"><RefreshCw size={15} />刷新</Button></div>
+          <div className="topbar-actions">{data && <Badge variant="outline" className="simulation-badge"><ShieldCheck size={13} />{data.system.simulation_only ? '仅模拟联调' : '真机只读接入'}</Badge>}<Button variant="outline" size="sm" onClick={() => void load()} aria-label="刷新全部数据"><RefreshCw size={15} />刷新</Button></div>
         </header>
         {error && <div className="alert error" role="alert"><Activity size={17} /><span>{error}</span><button onClick={() => setError('')} aria-label="关闭错误提示"><X size={16} /></button></div>}
         {notice && <div className="alert success" role="status"><CheckCircle2 size={17} /><span>{notice}</span><button onClick={() => setNotice('')} aria-label="关闭成功提示"><X size={16} /></button></div>}
-        {!data && !error && <div className="loading"><Loader2 className="spin" size={28} /><p>正在读取连接器契约与运行状态…</p></div>}
+        {locked && <UnlockForm message={locked} onSubmit={(key) => { setApiKey(key); void load() }} />}
+        {!data && !error && !locked && <div className="loading"><Loader2 className="spin" size={28} /><p>正在读取连接器契约与运行状态…</p></div>}
         {data && <main className="content">
           {view === 'overview' && <>
             <section className="hero-panel">
@@ -185,7 +203,7 @@ export default function App() {
               <div className="architecture" aria-label="连接器架构示意"><div><BookOpen size={19} />北向业务平台</div><span>REST / JSON</span><div><Code2 size={19} />OUSIF 统一契约</div><span>租约 · 幂等 · 审计</span><div><Network size={19} />适配器边界</div><span>能力声明</span><div><Cpu size={19} />设备与基础设施</div></div>
             </section>
             <section className="metrics" aria-label="运行指标">
-              <div className="metric-devices"><span>登记设备</span><strong>{data.system.metrics.devices}</strong><small>{data.system.metrics.simulations} 台模拟 · 0 台真实</small></div>
+              <div className="metric-devices"><span>登记设备</span><strong>{data.system.metrics.devices}</strong><small>{data.system.metrics.simulations} 台模拟 · {data.system.metrics.devices - data.system.metrics.simulations} 台真实</small></div>
               <div className="metric-health"><span>在线健康</span><strong>{data.system.metrics.online}</strong><small>按当前设备健康状态统计</small></div>
               <div className="metric-transactions"><span>事务记录</span><strong>{data.system.metrics.tasks}</strong><small>{data.system.metrics.running} 项进行中</small></div>
               <div className="metric-unknown"><span>待对账</span><strong>{data.system.metrics.unknown}</strong><small>UNKNOWN 不自动重发</small></div>
@@ -218,7 +236,7 @@ export default function App() {
 
           {view === 'teleop' && <TeleopLab onFeedback={feedback} onError={setError} />}
 
-          {view === 'tasks' && <div className="view-stack"><div className="task-layout"><section className="panel command-panel"><div className="panel-head"><div><p className="section-kicker">COMMAND CONSOLE</p><h2>指令事务验证</h2></div><Code2 size={20} /></div><form onSubmit={(event) => void dispatchTask(event)}><label>目标设备<select value={deviceId} onChange={(event) => setDeviceId(event.target.value)}>{data.devices.map((device) => <option key={device.device_id} value={device.device_id}>{device.name} / {device.device_id}</option>)}</select></label><label>标准动作<select value={action} onChange={(event) => setAction(event.target.value)}>{['status.query', 'patrol.start', 'inspection.start', 'scene.inspect', 'delivery.start', 'guide.start', 'guide.pause', 'guide.resume', 'guide.stop', 'speech.play', 'pose.perform', 'zone.set', 'performance.jump', 'performance.backflip', 'performance.forward', 'performance.backward', 'performance.circle', 'robot.stand', 'robot.lie', 'robot.stop', 'safety.stop'].map((item) => <option key={item}>{item}</option>)}</select></label><label>事务 ID（留空自动生成）<input value={transactionId} onChange={(event) => setTransactionId(event.target.value)} placeholder="重复使用同一 ID 可验证幂等" /></label><label>载荷 JSON<textarea rows={7} value={payloadText} onChange={(event) => setPayloadText(event.target.value)} spellCheck={false} /></label><p className="form-note">控制动作将先获取 120 秒模拟租约；安全停止不依赖普通控制租约。真实设备不会收到任何消息。</p><Button type="submit" disabled={!!busy} className="primary-action">{busy === 'task' ? <Loader2 className="spin" /> : <Play />}提交模拟事务</Button></form></section><section className="panel contract-note"><ShieldCheck size={22} /><h3>两阶段回执</h3><div><strong>ACCEPTED</strong><span>适配器已受理，不代表完成</span></div><div><strong>SUCCEEDED / FAILED</strong><span>独立结果消息确认终态</span></div><div><strong>UNKNOWN</strong><span>保留资源占用并对账，不盲目重试</span></div></section></div><section className="panel table-panel"><div className="panel-head"><h2>事务账本</h2><Badge variant="outline">{data.tasks.length} 条</Badge></div><TaskTable tasks={data.tasks} /></section></div>}
+          {view === 'tasks' && <div className="view-stack"><div className="task-layout"><section className="panel command-panel"><div className="panel-head"><div><p className="section-kicker">COMMAND CONSOLE</p><h2>指令事务验证</h2></div><Code2 size={20} /></div><form onSubmit={(event) => void dispatchTask(event)}><label>目标设备<select value={deviceId} onChange={(event) => setDeviceId(event.target.value)}>{data.devices.filter((device) => device.simulation).map((device) => <option key={device.device_id} value={device.device_id}>{device.name} / {device.device_id}</option>)}</select></label><label>标准动作<select value={action} onChange={(event) => setAction(event.target.value)}>{['status.query', 'patrol.start', 'inspection.start', 'scene.inspect', 'delivery.start', 'guide.start', 'guide.pause', 'guide.resume', 'guide.stop', 'speech.play', 'pose.perform', 'zone.set', 'performance.jump', 'performance.backflip', 'performance.forward', 'performance.backward', 'performance.circle', 'robot.stand', 'robot.lie', 'robot.stop', 'safety.stop'].map((item) => <option key={item}>{item}</option>)}</select></label><label>事务 ID（留空自动生成）<input value={transactionId} onChange={(event) => setTransactionId(event.target.value)} placeholder="重复使用同一 ID 可验证幂等" /></label><label>载荷 JSON<textarea rows={7} value={payloadText} onChange={(event) => setPayloadText(event.target.value)} spellCheck={false} /></label><p className="form-note">控制动作将先获取 120 秒模拟租约；安全停止不依赖普通控制租约。真实设备不会收到任何消息。</p><Button type="submit" disabled={!!busy} className="primary-action">{busy === 'task' ? <Loader2 className="spin" /> : <Play />}提交模拟事务</Button></form></section><section className="panel contract-note"><ShieldCheck size={22} /><h3>两阶段回执</h3><div><strong>ACCEPTED</strong><span>适配器已受理，不代表完成</span></div><div><strong>SUCCEEDED / FAILED</strong><span>独立结果消息确认终态</span></div><div><strong>UNKNOWN</strong><span>保留资源占用并对账，不盲目重试</span></div></section></div><section className="panel table-panel"><div className="panel-head"><h2>事务账本</h2><Badge variant="outline">{data.tasks.length} 条</Badge></div><TaskTable tasks={data.tasks} /></section></div>}
 
           {view === 'audit' && <section className="panel"><div className="panel-head"><div><p className="section-kicker">AUDIT TRAIL</p><h2>事件与证据链</h2><p>注册、遥测、租约、受理和结果分别留痕，不使用后补日志掩盖链路缺口。</p></div><label className="search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索事件、设备或事务" /></label></div>{filteredAudit.length ? <div className="audit-list">{filteredAudit.map((item) => <article key={item.id}><span className="audit-dot" /><div><strong>{item.event_type}</strong><p>{item.entity_id}{item.transaction_id ? ` · ${item.transaction_id}` : ''}</p><code>{JSON.stringify(item.payload)}</code></div><time>{formatTime(item.created_at)}</time></article>)}</div> : <Empty>没有符合搜索条件的审计记录</Empty>}</section>}
 
@@ -241,5 +259,5 @@ function TaskTable({ tasks }: { tasks: Task[] }) {
   return <div className="table-wrap"><table><thead><tr><th>状态</th><th>动作</th><th>目标设备</th><th>事务 ID</th><th>证据</th><th>更新时间</th></tr></thead><tbody>{tasks.map((task) => <tr key={`${task.source}-${task.transaction_id}-${task.action}`}><td data-label="状态"><TaskBadge state={task.state} /></td><td data-label="动作"><code>{task.action}</code></td><td data-label="目标设备">{task.device_id}</td><td data-label="事务 ID"><span className="mono truncate">{task.transaction_id}</span></td><td data-label="证据"><span className="evidence">{task.result?.evidence_type || 'SIMULATED_ACCEPTANCE'}</span></td><td data-label="更新时间">{formatTime(task.updated_at)}</td></tr>)}</tbody></table></div>
 }
 function DeviceTable({ devices }: { devices: Device[] }) {
-  return <div className="table-wrap"><table><thead><tr><th>设备</th><th>类型 / 门禁</th><th>适配器</th><th>位置</th><th>电量</th><th>证据</th></tr></thead><tbody>{devices.map((device) => <tr key={device.device_id}><td data-label="设备"><div className="device-name"><Cpu size={17} /><span><strong>{device.name}</strong><small>{device.device_id}</small></span></div></td><td data-label="类型 / 门禁"><span>{device.device_class}</span><small className="table-sub">{device.gate_state}</small></td><td data-label="适配器"><code>{device.adapter_id}</code></td><td data-label="位置">{device.telemetry?.position ? <span className="location"><MapPin size={13} />{device.telemetry.position.latitude.toFixed(4)}, {device.telemetry.position.longitude.toFixed(4)}</span> : '—'}</td><td data-label="电量">{device.telemetry?.battery_percent ?? '—'}{typeof device.telemetry?.battery_percent === 'number' && '%'}</td><td data-label="证据"><Badge variant="outline" className="simulation-badge">模拟</Badge></td></tr>)}</tbody></table></div>
+  return <div className="table-wrap"><table><thead><tr><th>设备</th><th>类型 / 门禁</th><th>适配器</th><th>位置</th><th>电量</th><th>证据</th></tr></thead><tbody>{devices.map((device) => <tr key={device.device_id}><td data-label="设备"><div className="device-name"><Cpu size={17} /><span><strong>{device.name}</strong><small>{device.device_id}</small></span></div></td><td data-label="类型 / 门禁"><span>{device.device_class}</span><small className="table-sub">{device.gate_state}</small></td><td data-label="适配器"><code>{device.adapter_id}</code></td><td data-label="位置">{device.telemetry?.position ? <span className="location"><MapPin size={13} />{device.telemetry.position.latitude.toFixed(4)}, {device.telemetry.position.longitude.toFixed(4)}</span> : '—'}</td><td data-label="电量">{device.telemetry?.battery_percent ?? '—'}{typeof device.telemetry?.battery_percent === 'number' && '%'}</td><td data-label="证据">{device.simulation ? <Badge variant="outline" className="simulation-badge">模拟</Badge> : <Badge variant="outline" className={device.health === 'ONLINE' ? 'live-badge online' : 'live-badge offline'}>真机 · 只读 · {device.health === 'ONLINE' ? '在线' : '离线'}</Badge>}</td></tr>)}</tbody></table></div>
 }
