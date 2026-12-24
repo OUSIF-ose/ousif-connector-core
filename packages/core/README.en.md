@@ -8,7 +8,7 @@
 
 ## Current version
 
-`0.9.1` is a runnable reference implementation, not a formal standards release or a certified production version.
+`0.10.0` is a runnable reference implementation, not a formal standards release or a certified production version.
 
 | Capability | Current status |
 |---|---|
@@ -22,7 +22,7 @@
 | S1/S2/S3 scenarios with complete audit | Implemented |
 | S4 circus: X2 conductor, D1 performer, virtual fence and five linked cue groups | Simulated implementation with 18 transactions; jumps and backflips are not claimed as live-device capabilities |
 | DJI, delivery workflow and AgiBot D1/X2 boundaries | Simulated adapters and interface examples |
-| Read-only access of physical devices: registration, state reports, online state, refused and audited commands | Implemented; edge agents exist for the AgiBot D1 Ultra and Lingxi X2 and have not run on a physical robot yet |
+| Read-only access of physical devices: registration, state reports, online state, refused and audited commands | Implemented for any vendor; readers exist for the AgiBot D1 Ultra and Lingxi X2 and have not run on a physical robot yet |
 | mTLS/PKI, sidecar sandbox, EMQX cluster and 10k-device load testing | Not implemented and not claimed in this version |
 
 ## Blueprint target architecture
@@ -35,7 +35,7 @@ The revised blueprint defines the connector platform as the executable carrier o
 - The target southbound topic is `ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}`, with the protocol version carried by `spec_version`. The existing `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` is only an explicit migration input; control messages must not be dual-written.
 - The 18-character 2 + 4 + 12 code is a candidate internal key subject to standards-meeting consensus. It does not replace statutory product identifiers, real-name registration numbers or vendor serial numbers.
 
-The blueprint v1.0 Go core, eight built-in adapters, 10k-device concurrency, 99.9% availability and associated P99 metrics remain targets, not acceptance results for this `0.9.1`. D1 / X2 / S4 are confirmed simulated engineering enhancements; S4 does not replace the blueprint's S3-01 formation-performance standards scenario. See `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md` for the full alignment record.
+The blueprint v1.0 Go core, eight built-in adapters, 10k-device concurrency, 99.9% availability and associated P99 metrics remain targets, not acceptance results for this `0.10.0`. D1 / X2 / S4 are confirmed simulated engineering enhancements; S4 does not replace the blueprint's S3-01 formation-performance standards scenario. See `ousif-docs/BLUEPRINT_ALIGNMENT_2026-12-05.md` for the full alignment record.
 
 The CR-012 review package provides versioned mappings, five complete messages, 23 normative cases and an I/O-free reference mapper. `src/topic-migration.js` produces only read-only or control-preview results, prohibits publication and dual writes, and does not change current online routing. See `ousif-docs/CR-012_TOPIC_MIGRATION.md`.
 
@@ -146,4 +146,4 @@ D1 teleoperation sessions exist only in memory and heartbeats are not audited. C
 
 ## Deployment
 
-The root `Dockerfile` builds the Docker image; see [`deploy/`](../../deploy/README.en.md) for dual-environment deployment. To connect a physical D1 or X2, see the device manuals in `ousif-docs/devices/`. Primary site: [OUSIF-ose on GitHub](https://github.com/OUSIF-ose); domestic mirror: [ousif on Gitee](https://gitee.com/ousif).
+The root `Dockerfile` builds the Docker image; see [`deploy/`](../../deploy/README.en.md) for dual-environment deployment. To connect a physical device, see the device manuals in `ousif-docs/devices/`. Primary site: [OUSIF-ose on GitHub](https://github.com/OUSIF-ose); domestic mirror: [ousif on Gitee](https://gitee.com/ousif).

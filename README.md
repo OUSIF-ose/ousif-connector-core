@@ -2,7 +2,7 @@
 
 > OUSIF 连接器中台参考实现：核心、风险减量库、适配器、控制台和部署清单放在同一个仓库里，一起测试、一起构建、一起发版。
 
-当前版本 `0.9.1`，是 Node.js 单节点参考实现。公开部署只连接模拟设备；在实验室里，可以用边缘代理只读接入智元 D1 Ultra 和灵犀 X2 真机。连接器不会向真机发送任何指令，软件停止也不发送。
+当前版本 `0.10.0`，是 Node.js 单节点参考实现。公开部署只连接模拟设备；在实验室里，任何厂商的真机都可以通过边缘代理只读接入，不用改连接器的代码。目前写好读取程序的有智元 D1 Ultra 和灵犀 X2。连接器不会向真机发送任何指令，软件停止也不发送。
 
 ## 目录
 
@@ -10,9 +10,11 @@
 | --- | --- | --- |
 | `packages/core` | 连接器核心：统一信封、控制租约、设备 Profile、授权、保险中台存储与 HTTP API | ousif-connector-core |
 | `packages/risk-reduction` | 独立风险减量库与保险协作逻辑（`@ousif/risk-reduction`） | ousif-risk-reduction |
+| `packages/edge` | 真机只读接入的公共部分，所有厂商共用：边缘代理、通用状态字段、格式检查和新厂商生成命令（`@ousif/edge`） | — |
+| `adapters/example` | 示例厂商：没有真机时用来演练，接新厂商时作模板 | — |
 | `adapters/dji-cloud` | DJI Cloud 只读映射演示（`@ousif/adapter-dji-cloud`） | ousif-adapter-dji |
 | `adapters/delivery-workflow` | 美团配送流程边界适配（`@ousif/adapter-delivery-workflow`） | ousif-adapter-ugv |
-| `adapters/agibot` | 智元灵犀 X2 与 D1 Ultra：模拟适配器，以及读取真机状态的边缘代理（`edge/`）（`@ousif/adapter-agibot`） | ousif-adapter-robot |
+| `adapters/agibot` | 智元灵犀 X2 与 D1 Ultra：模拟适配器，以及读取真机状态的程序（`edge/`）（`@ousif/adapter-agibot`） | ousif-adapter-robot |
 | `apps/console` | React 控制台 | ousif-console |
 | `deploy` | Compose（联调环境和实验室真机环境）、Nginx 示例、冒烟检查与部署说明 | ousif-manifests |
 | `legacy/phase1` | 早期 Python 历史模拟器，只作追溯 | ousif-connector-core 的 `phase1/` |
@@ -28,6 +30,7 @@ npm install            # 建立 npm workspaces 链接，没有第三方运行依
 npm test               # 全部测试：核心、风险库、适配器和边缘代理，并检查中英文文档
 npm run test:adapters  # 逐个加载 4 个适配器文件并执行健康检查
 npm start              # 启动连接器核心，默认端口 8080
+npm run new-adapter -- acme r2  # 为新厂商 acme 的型号 r2 生成一套可以运行的文件
 ```
 
 控制台开发：`npm run console:install`，然后 `npm run console:dev`，在浏览器打开 `http://localhost:7100/`。
@@ -35,11 +38,11 @@ npm start              # 启动连接器核心，默认端口 8080
 ## 构建与部署
 
 ```bash
-docker build -t ousif-connector:0.9.1 .
+docker build -t ousif-connector:0.10.0 .
 docker compose -f deploy/compose.dev.yml up -d
 ```
 
-详见 [deploy/README.md](deploy/README.md)。要接入真机，请从 `ousif-docs` 的[设备接入手册](https://github.com/OUSIF-ose/ousif-docs/tree/main/devices)开始。
+详见 [deploy/README.md](deploy/README.md)。要接入真机，或者给新厂商做适配，请从 `ousif-docs` 的[设备接入手册](https://github.com/OUSIF-ose/ousif-docs/tree/main/devices)开始。
 
 ## 版本与发布
 
