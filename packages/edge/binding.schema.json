@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ousif.example/schemas/device-binding.schema.json",
+  "title": "OUSIF Interface Binding",
+  "description": "接口绑定：一个型号的 OUSIF 状态和动作，分别对应厂商的哪个接口。所有厂商用同一种格式，可以增加自己需要的字段。 / Interface binding: which vendor interface provides each OUSIF state and action of one model. Every vendor uses the same format and may add fields.",
+  "type": "object",
+  "required": ["binding_id", "binding_version", "status", "status_note", "vendor_sdk", "connection", "state", "actions", "verify_on_robot"],
+  "properties": {
+    "binding_id": { "type": "string", "pattern": "^[a-z][a-z0-9-]+$" },
+    "binding_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "status": { "enum": ["documented-not-verified-on-robot", "verified-on-robot"], "description": "资料核对过，还是已经在真机上验证过 / Checked against the documents only, or verified on the robot" },
+    "status_note": { "type": "string", "minLength": 1, "description": "来源和核对日期 / Sources and the date of the check" },
+    "vendor_sdk": { "type": "object", "required": ["name"], "description": "SDK 或接口文档的名称、版本和网址 / Name, version and address of the SDK or interface document" },
+    "connection": {
+      "type": "object",
+      "required": ["takes_control", "note"],
+      "properties": {
+        "takes_control": { "type": "boolean", "description": "连接后遥控器会不会失去控制权 / Whether connecting takes control away from the remote controller" },
+        "note": { "type": "string", "minLength": 1, "description": "连接和断开时设备会做什么 / What the device does when the connection opens and closes" }
+      }
+    },
+    "state": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/entry" } },
+    "actions": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/entry" }, { "type": "object", "required": ["status"] }] } },
+    "verify_on_robot": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "第一次接真机时要核对的事项 / What to check on the first robot" }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["ousif"],
+      "properties": {
+        "ousif": { "type": "string", "description": "状态字段或标准动作 / State field or standard action" },
+        "vendor_method": { "type": ["string", "null"], "description": "函数 / Function" },
+        "vendor_topic": { "type": ["string", "null"], "description": "ROS 话题或 MQTT 主题 / ROS or MQTT topic" },
+        "vendor_service": { "type": ["string", "null"], "description": "ROS 服务或 HTTP 接口 / ROS service or HTTP endpoint" },
+        "vendor_interface": { "type": ["string", "null"], "description": "其他接口 / Any other interface" },
+        "status": { "enum": ["documented", "documented-optional-package", "documented-high-dynamic", "verified", "no-equivalent", "ousif-only"] }
+      },
+      "anyOf": [{ "required": ["vendor_method"] }, { "required": ["vendor_topic"] }, { "required": ["vendor_service"] }, { "required": ["vendor_interface"] }]
+    }
+  }
+}

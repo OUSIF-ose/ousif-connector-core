@@ -1,6 +1,6 @@
 {
   "binding_id": "d1-ultra-highlevel",
-  "binding_version": "0.3.0",
+  "binding_version": "0.4.0",
   "status": "documented-not-verified-on-robot",
   "status_note": "函数名、参数和错误码取自官方头文件与手册，尚未在实机上验证。模拟适配器不调用这些函数；只读边缘代理只调用 state 中的读取函数。",
   "vendor_sdk": {"name": "agibot_D1_Edu-Ultra", "manual_version": "0.2.7", "commit": "b5fe0a8", "header": "include/zsl-1/highlevel.h", "python_module": "mc_sdk_zsl_1_py (CPython 3.10)", "repository": "https://github.com/AgibotTech/agibot_D1_Edu-Ultra", "manual": "https://agibottech.github.io/agibot_D1_Edu-Ultra/", "minimum_motion_control_version": "0.2.6"},
@@ -14,7 +14,7 @@
   ],
   "coordinate_frame": "前 X、左 Y、上 Z，右手系",
   "control_modes": {"0": "趴下，电机阻尼", "1": "站立或打招呼", "10": "趴下，短时间后电机自由", "18": "移动", "21": "动作（姿态、跳跃、双腿站立等）", "51": "趴下"},
-  "primitives": [
+  "actions": [
     {"ousif": "robot.stand", "vendor_method": "standUp()", "precondition": "阻尼状态；从匍匐站起要先调用 passive()（官方状态图）；移动中不能直接切入", "status": "documented"},
     {"ousif": "robot.lie", "vendor_method": "lieDown()", "precondition": "移动中不能直接切入", "effect": "匍匐，关节锁定", "status": "documented"},
     {"ousif": "robot.stop", "vendor_method": "move(0, 0, 0)", "precondition": "站立或移动状态", "effect": "停止移动，保持站立", "status": "documented"},

@@ -6,7 +6,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { AdapterRegistry, SimulatorAdapter } from '../src/adapters.js';
+import { AdapterRegistry, createDefaultRegistry, SimulatorAdapter } from '../src/adapters.js';
 import { ACTIONS } from '../src/contract.js';
 import { ConnectorService } from '../src/service.js';
 import { Store } from '../src/store.js';
@@ -71,6 +71,26 @@ test('every command to a physical device is refused and audited, the software st
   const refused = store.listAudit('demo').filter((item) => item.event_type === 'LIVE_COMMAND_REFUSED');
   assert.ok(refused.length >= ACTIONS.size);
   assert.ok(refused.some((item) => item.payload.action === 'safety.stop'));
+});
+
+test('a device of a vendor without an adapter of its own is registered through the built-in read-only one', async (t) => {
+  const adapters = process.env.OUSIF_ADAPTER_PATHS;
+  delete process.env.OUSIF_ADAPTER_PATHS;
+  const services = [];
+  t.after(() => { services.forEach((service) => { service.close(); service.store.close(); }); delete process.env.OUSIF_ALLOW_LIVE; if (adapters !== undefined) process.env.OUSIF_ADAPTER_PATHS = adapters; });
+  const start = async (live) => { process.env.OUSIF_ALLOW_LIVE = live; services.push(new ConnectorService(new Store(':memory:'), await createDefaultRegistry())); return services.at(-1); };
+  const rover = { device_id: 'acme-r2-lab-01', name: 'ACME R2 实验室 01', vendor: 'ACME', model: 'R2', device_class: 'UGV', profile_id: 'acme-r2', adapter_id: 'ousif-edge-readonly', simulation: false };
+
+  const closed = await start('false');
+  assert.deepEqual(closed.adapters().filter((adapter) => adapter.live), [], 'a simulation-only deployment lists no adapter for physical devices');
+  assert.throws(() => closed.register('demo', rover), code('LIVE_DEVICE_DISABLED'), 'the reason is the deployment, not a missing adapter');
+
+  const lab = await start('true');
+  const device = lab.register('demo', rover);
+  assert.deepEqual([device.vendor, device.model, device.access], ['ACME', 'R2', 'READ_ONLY']);
+  await assert.rejects(lab.dispatch('demo', { device_id: rover.device_id, action: 'status.query', issuer: 'operator' }), code('LIVE_CONTROL_UNAVAILABLE'));
+  lab.register('demo', { ...rover, device_id: 'sim-acme-r2', simulation: true });
+  await assert.rejects(lab.dispatch('demo', { device_id: 'sim-acme-r2', action: 'status.query', issuer: 'operator' }), code('ACTION_NOT_SUPPORTED'), 'a simulated device gets no receipt from it either');
 });
 
 test('a device_id cannot switch between simulated and physical', async (t) => {

@@ -1,0 +1,35 @@
+{
+  "binding_id": "example-rover",
+  "binding_version": "0.1.0",
+  "status": "documented-not-verified-on-robot",
+  "status_note": "示例：设备和 SDK 都不存在。给新设备做适配时，每一条都要改成厂商资料里的内容。",
+  "vendor_sdk": {
+    "name": "example-rover-sdk",
+    "version": "1.0.0",
+    "manual": "厂商手册的网址或文件名",
+    "runtime": "Python 3.10，Ubuntu 22.04"
+  },
+  "connection": {
+    "vendor_method": "connect(address, timeout_s)",
+    "takes_control": false,
+    "note": "写明连接和断开时设备会做什么。会夺走遥控器控制权的，takes_control 写 true"
+  },
+  "coordinate_frame": "地面坐标系，X 向东，Y 向北，原点在开机位置",
+  "state": [
+    {"ousif": "battery_percent", "vendor_method": "battery()", "returns": "0–1", "conversion": "乘以 100", "used_by": "edge/rover_readonly.py"},
+    {"ousif": "speed_m_s", "vendor_method": "speed()", "returns": "km/h", "conversion": "除以 3.6", "used_by": "edge/rover_readonly.py"},
+    {"ousif": "position_m", "vendor_method": "pose()", "returns": "x、y，单位 m", "conversion": "z 固定为 0", "used_by": "edge/rover_readonly.py"},
+    {"ousif": "rpy_rad", "vendor_method": "pose()", "returns": "朝向，单位 °，逆时针为正", "conversion": "换算成 rad，放在第 3 个数", "used_by": "edge/rover_readonly.py"},
+    {"ousif": "system_mode", "vendor_method": "mode()", "returns": "IDLE、PATROL、CHARGING、ESTOP", "used_by": "edge/rover_readonly.py"},
+    {"ousif": "alert_codes", "vendor_method": "alerts()", "returns": "故障码列表，没有故障时为空", "used_by": "edge/rover_readonly.py"},
+    {"ousif": "example_tray_open", "vendor_method": "tray_is_open()", "returns": "true 或 false", "used_by": "edge/rover_readonly.py"}
+  ],
+  "actions": [
+    {"ousif": "status.query", "vendor_method": "上面的读取函数", "status": "documented"},
+    {"ousif": "robot.stop", "vendor_method": "stop()", "precondition": "任何模式", "effect": "减速到停止，保持通电", "status": "documented"},
+    {"ousif": "patrol.start", "vendor_method": "drive(speed_kmh, turn_deg_s)", "precondition": "IDLE 模式", "status": "documented", "note": "没有路线功能，要由上层分解成速度指令"},
+    {"ousif": "safety.stop", "vendor_method": null, "status": "no-equivalent", "note": "软件不能触发硬件急停"}
+  ],
+  "verify_on_robot": ["固件版本", "电量与仪表是否一致", "朝向的正负号", "断开连接后设备的动作", "急停后的状态"],
+  "sources": {"手册": "厂商手册的网址或文件名、版本和章节"}
+}

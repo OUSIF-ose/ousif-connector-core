@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ousif.example/schemas/device-state.schema.json",
+  "title": "OUSIF Device State",
+  "description": "通用状态字段：所有厂商的设备用同一套名称、单位和含义上报状态。读不到的字段不写，不用 0 或 null 代替。表里没有的状态用厂商名开头，例如 acme_gait。试用中，真机测试后写入规范。 / Common state fields: devices of every vendor report their state with the same names, units and meanings. A value that cannot be read is left out, never replaced by 0 or null. A state that is not listed starts with the name of the vendor, such as acme_gait. On trial; it moves into the specification after the tests on physical devices.",
+  "type": "object",
+  "properties": {
+    "battery_percent": {
+      "type": "number", "minimum": 0, "maximum": 100, "x-unit": "%", "x-group": "power",
+      "title": "剩余电量 / Battery level",
+      "description": "0–100。SDK 给的是 0–1 时乘以 100 / 0 to 100; multiply by 100 if the SDK returns 0 to 1"
+    },
+    "battery_voltage_v": {
+      "type": "number", "minimum": 0, "x-unit": "V", "x-group": "power",
+      "title": "电池电压 / Battery voltage",
+      "description": "整组电池的电压 / Voltage of the whole pack"
+    },
+    "battery_current_a": {
+      "type": "number", "x-unit": "A", "x-group": "power",
+      "title": "电池电流 / Battery current",
+      "description": "充电为正，放电为负 / Positive while charging, negative while discharging"
+    },
+    "battery_temperature_c": {
+      "type": "number", "x-unit": "°C", "x-group": "power",
+      "title": "电池温度 / Battery temperature",
+      "description": "有多个测点时取最高值 / The highest value if there are several sensors"
+    },
+    "charging": {
+      "type": "boolean", "x-group": "power",
+      "title": "正在充电 / Charging",
+      "description": "true 或 false / true or false"
+    },
+    "position": {
+      "type": "object", "x-group": "pose",
+      "properties": {
+        "latitude": { "type": "number", "minimum": -90, "maximum": 90, "x-unit": "°" },
+        "longitude": { "type": "number", "minimum": -180, "maximum": 180, "x-unit": "°" },
+        "altitude_m": { "type": "number", "x-unit": "m" }
+      },
+      "required": ["latitude", "longitude"],
+      "title": "经纬度 / Geographic position",
+      "description": "写成 {latitude, longitude, altitude_m}。坐标系为 WGS-84，GCJ-02 等坐标先换算；altitude_m 是海拔 / An object with latitude, longitude and altitude_m, in WGS-84. Convert GCJ-02 and other systems first; altitude_m is above sea level"
+    },
+    "relative_altitude_m": {
+      "type": "number", "x-unit": "m", "x-group": "pose",
+      "title": "相对高度 / Relative altitude",
+      "description": "相对起飞点的高度 / Height above the take-off point"
+    },
+    "depth_m": {
+      "type": "number", "minimum": 0, "x-unit": "m", "x-group": "pose",
+      "title": "水深 / Depth",
+      "description": "设备到水面的距离，向下为正 / Distance from the surface to the device, positive downwards"
+    },
+    "position_m": {
+      "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "x-unit": "m", "x-group": "pose",
+      "title": "本地位置 / Local position",
+      "description": "[x, y, z]，在设备自己的坐标系里，原点由设备决定，在接口绑定里写明 / [x, y, z] in the device's own frame; the binding file states its origin"
+    },
+    "heading_deg": {
+      "type": "number", "minimum": 0, "maximum": 360, "x-unit": "°", "x-group": "pose",
+      "title": "航向 / Heading",
+      "description": "正北为 0，顺时针增大 / 0 is true north, increasing clockwise"
+    },
+    "rpy_rad": {
+      "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "x-unit": "rad", "x-group": "pose",
+      "title": "姿态 / Attitude",
+      "description": "[横滚, 俯仰, 偏航]。机体坐标系为 X 向前、Y 向左、Z 向上 / [roll, pitch, yaw]. Body frame: X forward, Y left, Z up"
+    },
+    "speed_m_s": {
+      "type": "number", "minimum": 0, "x-unit": "m/s", "x-group": "motion",
+      "title": "速度 / Speed",
+      "description": "对地速度的大小，不分方向 / Magnitude of the ground speed"
+    },
+    "body_velocity_m_s": {
+      "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "x-unit": "m/s", "x-group": "motion",
+      "title": "机体速度 / Body velocity",
+      "description": "[向前, 向左, 向上] / [forward, left, up]"
+    },
+    "joint_positions_rad": {
+      "type": "array", "items": { "type": "number" }, "minItems": 1, "maxItems": 128, "x-unit": "rad", "x-group": "motion",
+      "title": "关节角度 / Joint angles",
+      "description": "关节的顺序在接口绑定里写明 / The binding file states the order of the joints"
+    },
+    "control_mode": {
+      "type": ["string", "number"], "x-group": "mode",
+      "title": "运动控制模式 / Motion control mode",
+      "description": "厂商的原始代码或名称，不改写 / The vendor's own code or name, unchanged"
+    },
+    "control_mode_text": {
+      "type": "string", "x-group": "mode",
+      "title": "运动控制模式的含义 / Meaning of the motion control mode",
+      "description": "control_mode 是数字代码时，写它的含义 / What the code means if control_mode is a number"
+    },
+    "system_mode": {
+      "type": ["string", "number"], "x-group": "mode",
+      "title": "整机模式 / System mode",
+      "description": "厂商的原始代码或名称，不改写 / The vendor's own code or name, unchanged"
+    },
+    "system_status": {
+      "type": ["string", "number"], "x-group": "mode",
+      "title": "整机状态 / System status",
+      "description": "厂商的原始代码或名称，例如就绪、切换中 / The vendor's own code or name, such as ready or switching"
+    },
+    "emergency_stop": {
+      "type": "boolean", "x-group": "health",
+      "title": "急停已按下 / Emergency stop engaged",
+      "description": "true 表示急停处于按下状态 / true while the emergency stop is engaged"
+    },
+    "alert_codes": {
+      "type": "array", "items": { "type": "string" }, "x-group": "health",
+      "title": "故障码 / Fault codes",
+      "description": "当前的故障码，按厂商原样写；没有故障时写空列表 / The current fault codes as the vendor writes them; an empty list if there is none"
+    },
+    "warnings": {
+      "type": "array", "items": { "type": "string" }, "x-group": "health",
+      "title": "提醒 / Warnings",
+      "description": "边缘代理自己判断的提醒，用大写英文代码，例如 LOW_BATTERY / Raised by the edge agent itself, as upper-case codes such as LOW_BATTERY"
+    }
+  }
+}

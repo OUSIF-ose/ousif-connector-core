@@ -1,0 +1,11 @@
+{
+  "connector_url": "http://127.0.0.1:18080",
+  "tenant": "demo",
+  "profile": "../../profiles/rover.device-profile.json",
+  "report_interval_ms": 1000,
+  "rover": {
+    "sdk_path": "../fake_sdk",
+    "robot_ip": "192.0.2.10",
+    "connect_timeout_s": 10
+  }
+}
