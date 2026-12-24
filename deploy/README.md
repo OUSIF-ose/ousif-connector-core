@@ -32,6 +32,26 @@ docker compose -f deploy/compose.dev.yml up -d
 
 容器使用非 root 用户、删除全部 capabilities、启用 `no-new-privileges`，并通过 `/app/data` 持久化模拟数据。`OUSIF_ALLOW_LIVE=false` 固定为模拟环境。
 
+## 实验室真机只读接入
+
+`compose.lab.yml` 用于在实验室电脑上只读接入真机。**不要在公网服务器上运行它**，公网服务器始终使用上面的 `compose.dev.yml`。
+
+```bash
+cp deploy/lab.env.example deploy/lab.env          # 填写 OUSIF_API_KEY，生成方法写在文件里
+docker compose --env-file deploy/lab.env -f deploy/compose.lab.yml up -d --build
+curl --fail http://127.0.0.1:18080/healthz
+```
+
+在同一台电脑的浏览器打开 `http://127.0.0.1:18080/`，输入访问密钥进入控制台。随后按 `ousif-docs` 的设备接入手册启动边缘代理，设备会以“真机 · 只读”出现在“设备与接入”页。
+
+| 与联调环境的差别 | 说明 |
+| --- | --- |
+| `OUSIF_ALLOW_LIVE=true` | 允许登记真机，并强制要求 `OUSIF_API_KEY`；没有密钥时，连接器拒绝启动 |
+| 不发送任何指令 | 对真机的指令一律返回 409 并写入审计，软件停止也不例外。需要停止时，由现场人员用遥控器或急停 |
+| 在线状态 | 15 秒没有收到新状态就显示离线，可用 `OUSIF_LIVE_OFFLINE_AFTER_MS` 调整 |
+| 部分模拟演示不可用 | S4 马戏表演，以及“接入与联调”中对智元模拟适配器的连通测试会报错，避免把模拟结果当成真机结果。演示请用联调环境 |
+| 数据 | 使用独立的数据卷 `ousif-lab-data` 和 SQLite，不与模拟数据混放 |
+
 ## 心跳与普通请求限流
 
 普通读写使用 `OUSIF_RATE_LIMIT`；D1 20 Hz 心跳使用独立的 `OUSIF_TELEOP_RATE_LIMIT`，当前默认 1800 次／分钟：
@@ -76,9 +96,10 @@ curl --fail http://127.0.0.1:18080/connector/v1/demo/insurance/platform/bootstra
 
 ## 设备专项指南
 
+- `ousif-docs/devices/`：真机接入手册，写给硬件工程师和部署工程师，从这里开始。
 - `ousif-docs/DEVICE_PROFILE_ONBOARDING.md`：CR-014 通用 Profile、设备自检、动态参数、可视化联调和实机六环节。
 - `ousif-docs/D1_ULTRA_TELEOP_DEPLOYMENT.md`：HighLevel 边界、心跳、云端／NAS、实机门禁和恢复。
-- `ousif-docs/X2_REMOTE_GUIDE_DEPLOYMENT.md`：低频 RPC、导览／讲解、云端／NAS、接管和回滚。
+- `ousif-docs/X2_REMOTE_GUIDE_DEPLOYMENT.md`：低频导览／讲解、云端／NAS、接管和回滚。
 
 许可：Apache-2.0。GitHub：[OUSIF-ose](https://github.com/OUSIF-ose)；Gitee：[ousif](https://gitee.com/ousif)。
 

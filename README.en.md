@@ -4,7 +4,7 @@
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
 
-The current version is `0.9.1`, a single-node Node.js reference implementation. It connects only to simulated devices and does not connect to or control real devices.
+The current version is `0.9.1`, a single-node Node.js reference implementation. Public deployments connect only to simulated devices. In a lab, edge agents can give read-only access to physical AgiBot D1 Ultra and Lingxi X2 robots. The connector never sends a command to a physical robot, not even a software stop.
 
 ## Layout
 
@@ -14,9 +14,9 @@ The current version is `0.9.1`, a single-node Node.js reference implementation. 
 | `packages/risk-reduction` | Independent risk-reduction library and insurance collaboration logic (`@ousif/risk-reduction`) | ousif-risk-reduction |
 | `adapters/dji-cloud` | DJI Cloud read-only mapping demo (`@ousif/adapter-dji-cloud`) | ousif-adapter-dji |
 | `adapters/delivery-workflow` | Meituan delivery workflow boundary adapter (`@ousif/adapter-delivery-workflow`) | ousif-adapter-ugv |
-| `adapters/agibot` | Simulated adapters for AgiBot Lingxi X2 and D1 Ultra (`@ousif/adapter-agibot`) | ousif-adapter-robot |
+| `adapters/agibot` | AgiBot Lingxi X2 and D1 Ultra: simulated adapters, and edge agents (`edge/`) that read the state of physical robots (`@ousif/adapter-agibot`) | ousif-adapter-robot |
 | `apps/console` | React console | ousif-console |
-| `deploy` | Compose, Nginx example, smoke checks and deployment guide | ousif-manifests |
+| `deploy` | Compose (integration and physical-robot lab), Nginx example, smoke checks and deployment guide | ousif-manifests |
 | `legacy/phase1` | Early Python historical simulator, kept for reference only | `phase1/` of ousif-connector-core |
 
 Each directory keeps the full commit history of its former repository.
@@ -27,7 +27,7 @@ Node.js 24 or later is required.
 
 ```bash
 npm install            # create the npm workspace links; there are no third-party runtime dependencies
-npm test               # every test: core 80, risk library 17, adapters 27, plus bilingual document checks
+npm test               # every test: core, risk library, adapters and edge agents, plus bilingual document checks
 npm run test:adapters  # load each of the 4 adapter files and run its health check
 npm start              # start the connector core on port 8080 by default
 ```
@@ -41,7 +41,7 @@ docker build -t ousif-connector:0.9.1 .
 docker compose -f deploy/compose.dev.yml up -d
 ```
 
-See [deploy/README.en.md](deploy/README.en.md).
+See [deploy/README.en.md](deploy/README.en.md). To connect a physical robot, start with the [device manuals](https://github.com/OUSIF-ose/ousif-docs/tree/main/devices) in `ousif-docs`.
 
 ## Versions and releases
 

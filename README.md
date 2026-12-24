@@ -2,7 +2,7 @@
 
 > OUSIF 连接器中台参考实现：核心、风险减量库、适配器、控制台和部署清单放在同一个仓库里，一起测试、一起构建、一起发版。
 
-当前版本 `0.9.1`，是 Node.js 单节点参考实现，只连接模拟设备，不连接或控制实机。
+当前版本 `0.9.1`，是 Node.js 单节点参考实现。公开部署只连接模拟设备；在实验室里，可以用边缘代理只读接入智元 D1 Ultra 和灵犀 X2 真机。连接器不会向真机发送任何指令，软件停止也不发送。
 
 ## 目录
 
@@ -12,9 +12,9 @@
 | `packages/risk-reduction` | 独立风险减量库与保险协作逻辑（`@ousif/risk-reduction`） | ousif-risk-reduction |
 | `adapters/dji-cloud` | DJI Cloud 只读映射演示（`@ousif/adapter-dji-cloud`） | ousif-adapter-dji |
 | `adapters/delivery-workflow` | 美团配送流程边界适配（`@ousif/adapter-delivery-workflow`） | ousif-adapter-ugv |
-| `adapters/agibot` | 智元灵犀 X2 与 D1 Ultra 模拟适配器（`@ousif/adapter-agibot`） | ousif-adapter-robot |
+| `adapters/agibot` | 智元灵犀 X2 与 D1 Ultra：模拟适配器，以及读取真机状态的边缘代理（`edge/`）（`@ousif/adapter-agibot`） | ousif-adapter-robot |
 | `apps/console` | React 控制台 | ousif-console |
-| `deploy` | Compose、Nginx 示例、冒烟检查与部署说明 | ousif-manifests |
+| `deploy` | Compose（联调环境和实验室真机环境）、Nginx 示例、冒烟检查与部署说明 | ousif-manifests |
 | `legacy/phase1` | 早期 Python 历史模拟器，只作追溯 | ousif-connector-core 的 `phase1/` |
 
 各目录保留了原仓库的完整提交历史。
@@ -25,7 +25,7 @@
 
 ```bash
 npm install            # 建立 npm workspaces 链接，没有第三方运行依赖
-npm test               # 全部测试：核心 80 项、风险库 17 项、适配器 27 项，并检查中英文文档
+npm test               # 全部测试：核心、风险库、适配器和边缘代理，并检查中英文文档
 npm run test:adapters  # 逐个加载 4 个适配器文件并执行健康检查
 npm start              # 启动连接器核心，默认端口 8080
 ```
@@ -39,7 +39,7 @@ docker build -t ousif-connector:0.9.1 .
 docker compose -f deploy/compose.dev.yml up -d
 ```
 
-详见 [deploy/README.md](deploy/README.md)。
+详见 [deploy/README.md](deploy/README.md)。要接入真机，请从 `ousif-docs` 的[设备接入手册](https://github.com/OUSIF-ose/ousif-docs/tree/main/devices)开始。
 
 ## 版本与发布
 

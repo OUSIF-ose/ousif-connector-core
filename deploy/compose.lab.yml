@@ -1,0 +1,37 @@
+# Read-only tests with physical robots, on a computer in the lab network. Never run this on a public server.
+#   cp deploy/lab.env.example deploy/lab.env     and set OUSIF_API_KEY
+#   docker compose --env-file deploy/lab.env -f deploy/compose.lab.yml up -d --build
+name: ousif-lab
+services:
+  ousif-connector-lab:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        VITE_BASE: /
+    image: ousif-connector-lab:0.9.1
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      OUSIF_ALLOW_LIVE: "true"
+      OUSIF_API_KEY: "${OUSIF_API_KEY:?set OUSIF_API_KEY in deploy/lab.env}"
+      # Two robots that report once per second already send 120 writes per minute, the default limit.
+      OUSIF_RATE_LIMIT: "1200"
+      OUSIF_LIVE_OFFLINE_AFTER_MS: "${OUSIF_LIVE_OFFLINE_AFTER_MS:-15000}"
+      OUSIF_SQLITE_JOURNAL: "${OUSIF_SQLITE_JOURNAL:-DELETE}"
+      OUSIF_STORAGE_MODE: "${OUSIF_STORAGE_MODE:-sqlite}"
+    volumes:
+      - ousif-lab-data:/app/data
+    ports:
+      - "${OUSIF_BIND_HOST:-127.0.0.1}:${OUSIF_BIND_PORT:-18080}:8080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  ousif-lab-data:
