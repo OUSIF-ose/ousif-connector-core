@@ -28,7 +28,7 @@
     "charging": {
       "type": "boolean", "x-group": "power",
       "title": "正在充电 / Charging",
-      "description": "true 或 false / true or false"
+      "description": "接着充电器并且正在充电时为 true / true while connected to a charger and charging"
     },
     "position": {
       "type": "object", "x-group": "pose",
