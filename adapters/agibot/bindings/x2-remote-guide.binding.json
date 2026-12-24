@@ -1,20 +1,34 @@
 {
-  "binding_id": "x2-remote-guide-rpc",
-  "binding_version": "0.2.0-draft.0",
-  "status": "semantic-preview-only",
-  "official_sdk_review_required": true,
-  "transport": "HTTP JSON RPC for low-frequency business operations; ROS 2 Topic only for optional state/events",
-  "operations": [
-    { "ousif": "status.query", "semantic": "read_business_state", "vendor_path": null, "vendor_method": null },
-    { "ousif": "scene.inspect", "semantic": "simulated_site_survey_and_work_zone", "vendor_path": null, "vendor_method": null, "status": "simulation-only" },
-    { "ousif": "guide.start", "semantic": "start_preconfigured_route_or_point", "vendor_path": null, "vendor_method": null },
-    { "ousif": "guide.pause", "semantic": "pause_current_guide", "vendor_path": null, "vendor_method": null },
-    { "ousif": "guide.resume", "semantic": "resume_paused_guide", "vendor_path": null, "vendor_method": null },
-    { "ousif": "guide.stop", "semantic": "stop_current_guide_software_only", "vendor_path": null, "vendor_method": null },
-    { "ousif": "speech.play", "semantic": "play_reviewed_content_or_cue", "vendor_path": null, "vendor_method": null },
-    { "ousif": "pose.perform", "semantic": "perform_reviewed_preset_cue", "vendor_path": null, "vendor_method": null, "status": "simulation-only-pending-official-interface-review" },
-    { "ousif": "safety.stop", "semantic": "software_safety_stop_not_hardware_estop", "vendor_path": null, "vendor_method": null }
+  "binding_id": "x2-aimdk-ros2",
+  "binding_version": "0.3.0",
+  "status": "documented-not-verified-on-robot",
+  "status_note": "话题、服务和字段取自 AimDK_X2 1.1.0 官方文档，尚未在实机上验证。模拟适配器不调用这些接口；只读边缘代理只订阅 state 中的三个话题。",
+  "vendor_sdk": {"name": "AimDK_X2", "manual_version": "1.1.0", "manual": "https://x2-aimdk.agibot.com/zh-cn/latest/", "runtime": "Ubuntu 22.04, ROS 2 Humble", "firmware": "SDK 版本必须与机器人固件版本一致"},
+  "transport": "ROS 2 services and topics",
+  "transport_note": "AimDK 1.1.0 的接口页只有 ROS 2 服务和话题。此前绑定假设的 HTTP JSON RPC 没有找到官方依据，已去掉。",
+  "variants": {"X2 Ultra": {"development_unit": "PC2 10.0.1.41", "navigation": "选装"}, "X2 EDU": {"development_unit": null, "navigation": "不支持"}, "forbidden_unit": "PC1 10.0.1.40（运控计算单元），官方禁止在其上开发或运行程序"},
+  "state": [
+    {"ousif": "battery_percent", "vendor_topic": "/aima/hal/pmu/state", "type": "PmuState", "field": "battery_remaining_capacity_percentage", "rate_hz": 1, "qos": "BEST_EFFORT + TRANSIENT_LOCAL", "used_by": "edge/x2_readonly.py"},
+    {"ousif": "battery_temperature_c", "vendor_topic": "/aima/hal/pmu/state", "type": "PmuState", "field": "battery_temperature", "rate_hz": 1, "qos": "BEST_EFFORT + TRANSIENT_LOCAL", "used_by": "edge/x2_readonly.py"},
+    {"ousif": "system_mode", "vendor_topic": "/aima/sm/system_state", "type": "SmSystemState", "field": "cur_state", "rate_hz": 1, "qos": "BEST_EFFORT + TRANSIENT_LOCAL", "used_by": "edge/x2_readonly.py"},
+    {"ousif": "system_status", "vendor_topic": "/aima/sm/system_state", "type": "SmSystemState", "field": "cur_status.value", "rate_hz": 1, "qos": "BEST_EFFORT + TRANSIENT_LOCAL", "used_by": "edge/x2_readonly.py"},
+    {"ousif": "alert_codes", "vendor_topic": "/aima/hds/alert_code_list", "type": "aimdk_msgs/msg/AlertCodeArray", "field": "code", "rate_hz": 20, "qos": "BEST_EFFORT + TRANSIENT_LOCAL", "used_by": "edge/x2_readonly.py"}
   ],
-  "required_review": ["exact RPC URL and methods", "request and response schemas", "AimDK and firmware compatibility", "official guide-package subscription", "site survey and map evidence", "route and point IDs", "preset pose IDs and cue timing", "pause/resume preconditions", "RPC error and timeout handling", "Ready and Develop mode switching", "APP pause and controller takeover", "100-call test with average and P95 latency"],
-  "forbidden_in_this_binding": ["high-frequency joystick", "/cmd_vel", "joint commands", "torque commands", "unattended navigation", "unreviewed live pose generation", "software command described as hardware emergency stop"]
+  "system_status": {"0": "IN_INITIAL", "1": "IN_READY", "2": "IN_MOVE", "3": "IN_ROLLBACK", "4": "IN_FALLBACK", "5": "IN_FALLBACK_MOVE"},
+  "operations": [
+    {"ousif": "status.query", "vendor_interface": "订阅 state 中的话题", "status": "documented"},
+    {"ousif": "speech.play", "vendor_service": "/aimdk_5Fmsgs/srv/PlayTts", "request": "text、priority_level、priority_weight（0–99）、is_interrupted", "result": "is_success；error_code 为 1 表示有更高优先级的播报", "status": "documented", "note": "平台播报用 INTERACTION_L6 或更低，不占用 SAFETY_L10、WARNING_L8"},
+    {"ousif": "pose.perform", "vendor_service": "/aimdk_5Fmsgs/srv/SetMcPresetMotion", "request": "motion、area、interrupt=false", "result": "response.header.code 为 0 表示受理；用 GetMcPresetMotionState 查询，400 执行中，1 已完成", "precondition": "稳定站立模式（STAND_DEFAULT）", "presets": {"挥手": [1002, "右 2 / 左 1"], "握手": [1003, "右 2 / 左 1"], "举手": [1001, "右 2 / 左 1"], "敬礼": [1013, "右 2 / 左 1"], "鞠躬": [3001, 11], "鼓掌": [3017, 11], "拜拜": [3031, 11]}, "status": "documented"},
+    {"ousif": "guide.start", "vendor_topic": "/aima/te/pnc_task_request", "type": "PncTaskRequest", "request": "task_type 2、task_request 1、task_id（毫秒时间戳）、map_id、target_pose（地图坐标，m）、target_pose_radius ≥ 0.25、pnc_mode 0", "precondition": "Ultra 且已选装导航；已用同一 map_id 完成重定位；STAND_DEFAULT 或 LOCOMOTION_DEFAULT", "status": "documented-optional-package"},
+    {"ousif": "guide.pause", "vendor_topic": "/aima/te/pnc_task_request", "request": "task_request 3，沿用开始时的 task_id", "status": "documented-optional-package"},
+    {"ousif": "guide.resume", "vendor_topic": "/aima/te/pnc_task_request", "request": "task_request 4，沿用开始时的 task_id", "status": "documented-optional-package"},
+    {"ousif": "guide.stop", "vendor_topic": "/aima/te/pnc_task_request", "request": "task_request 2，沿用开始时的 task_id", "status": "documented-optional-package"},
+    {"ousif": "guide.*（结果）", "vendor_topic": "/aima/pnc/pnc_task_response", "type": "PncTaskResponse", "result": "task_status：1 执行中、2 失败、3 已暂停、4 已完成、22 恢复超时", "status": "documented-optional-package"},
+    {"ousif": "scene.inspect", "vendor_interface": null, "status": "ousif-only", "note": "官方没有对应接口，只在模拟场景中使用"},
+    {"ousif": "safety.stop", "vendor_interface": null, "status": "no-equivalent", "note": "官方说明 SDK 不能触发急停。平台能做的只有停止导航、停止发送动作；不要用切换到 PASSIVE_DEFAULT 或 DAMPING_DEFAULT 代替，站立中的人形机器人会失去支撑"}
+  ],
+  "mode_result_codes": {"0": "成功", "2": "InvalidRequest", "3": "UnknownAction", "4": "InvalidPosture", "5": "InRecovery", "6": "SecureLevelForbid", "7": "Starting", "8": "MovingBusy", "9": "MotionBusy", "10": "NoTransitionPath"},
+  "sources": {"状态与系统模式": "https://x2-aimdk.agibot.com/zh-cn/latest/Interface/system_state/index.html", "电源": "https://x2-aimdk.agibot.com/zh-cn/latest/Interface/hal/pmu.html", "故障": "https://x2-aimdk.agibot.com/zh-cn/latest/Interface/FASM/fault.html", "模式切换": "https://x2-aimdk.agibot.com/zh-cn/latest/Interface/control_mod/modeswitch.html", "预设动作": "https://x2-aimdk.agibot.com/zh-cn/latest/Interface/control_mod/preset_motion.html", "语音": "https://x2-aimdk.agibot.com/zh-cn/latest/Interface/interactor/voice.html", "导航": "https://x2-aimdk.agibot.com/zh-cn/latest/Interface/perception/navigation.html", "二次开发边界": "https://x2-aimdk.agibot.com/zh-cn/latest/end_notes.html"},
+  "verify_on_robot": ["机型（Ultra 或 EDU）与固件版本", "话题名、消息类型和字段", "是否选装导航", "地图、点位与重定位", "语音与系统播报的优先级", "预设动作的空间和站立稳定性", "APP 暂停、遥控器接管与急停演练"],
+  "forbidden_in_this_binding": ["high-frequency joystick", "velocity topic", "joint commands", "torque commands", "unattended navigation", "programs on PC1", "software command described as hardware emergency stop"]
 }

@@ -3,3 +3,6 @@ data/
 .dev-data/
 dist/
 *.log
+__pycache__/
+# Holds the API key of a lab connector
+deploy/lab.env

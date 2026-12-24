@@ -1,0 +1,54 @@
+{
+  "profile_version": "1.1.0",
+  "profile_id": "agibot-x2-remote-guide",
+  "media_type": "application/ousif-device-profile+json",
+  "spec_version": "1.0",
+  "device": {
+    "device_id": "x2-ultra-lab-01",
+    "name": "灵犀 X2 Ultra 实验室 01",
+    "device_type": "ROBOT",
+    "vendor": "AgiBot",
+    "model": "Lingxi X2 Ultra",
+    "serial_ref": "asset-register/x2-ultra-01",
+    "firmware_version": "1.1.0"
+  },
+  "capabilities": {
+    "level": "Level 1",
+    "actions": ["status.query"],
+    "properties": ["battery_percent", "battery_temperature_c", "system_mode", "system_status", "alert_codes"],
+    "events": ["availability_state"]
+  },
+  "performance": {
+    "max_speed_m_s": 1.8
+  },
+  "interfaces": {
+    "adapter_id": "agibot-aimrt",
+    "endpoint": "10.0.1.41",
+    "transport": "ROS2",
+    "heartbeat_ms": 1000,
+    "clock_source": "NTP"
+  },
+  "collaboration": {
+    "roles": ["OBSERVER"],
+    "lease_required": true,
+    "time_sync_required": true
+  },
+  "safety": {
+    "local_safety": true,
+    "offline_policy": "READ_ONLY",
+    "minimal_risk_state": "STABLE_STANDING",
+    "software_stop_not_estop": true
+  },
+  "security": {
+    "identity_mode": "API_KEY",
+    "data_level": "L1",
+    "profile_signature": "UNSIGNED_TEST",
+    "trust_state": "TEST_UNTRUSTED",
+    "credential_fields_allowed": false
+  },
+  "integration": {
+    "stage": "READ_ONLY",
+    "vendor_sdk": "AimDK_X2 1.1.0",
+    "onsite_stop": "手机 APP 暂停，再由遥控器接管；紧急时按 L1+R1+创建键，全身卸力会瘫倒，须先上保护架"
+  }
+}
