@@ -21,6 +21,7 @@ export interface Device {
   data_level: string
   capabilities?: string[]
   unsupported?: string[]
+  telemetry_age_ms?: number | null
   telemetry?: { position?: { latitude: number; longitude: number; altitude_m?: number }; battery_percent?: number; observed_at?: string } | null
 }
 export interface AdapterManifest {

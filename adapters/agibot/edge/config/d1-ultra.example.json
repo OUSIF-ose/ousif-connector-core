@@ -1,0 +1,13 @@
+{
+  "connector_url": "http://127.0.0.1:18080",
+  "tenant": "demo",
+  "profile": "/etc/ousif/d1-ultra.device-profile.json",
+  "report_interval_ms": 1000,
+  "d1": {
+    "sdk_lib": "/opt/agibot_D1_Edu-Ultra/lib/zsl-1",
+    "local_ip": "192.168.168.100",
+    "local_port": 43988,
+    "robot_ip": "192.168.168.168",
+    "connect_timeout_s": 10
+  }
+}

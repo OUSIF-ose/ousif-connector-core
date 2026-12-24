@@ -92,6 +92,12 @@ h3 { font-size: 1.05rem; }
 .breadcrumb { margin-bottom: 4px; color: var(--text-muted); font: 0.73rem "Cascadia Code", monospace; letter-spacing: 0.02em; }
 .topbar-actions { display: flex; align-items: center; gap: 12px; }
 .simulation-badge { color: var(--accent-500); border-color: var(--ink-700); background: var(--accent-950); }
+.live-badge.online { color: #0b5d2e; border-color: #0b5d2e; background: #e3f6ea; }
+.live-badge.offline { color: #8f1d14; border-color: #8f1d14; background: #fdecea; }
+.unlock { display: grid; gap: 16px; max-width: 440px; margin: 48px clamp(20px, 3vw, 44px); }
+.unlock label { display: grid; gap: 6px; font-weight: 600; }
+.unlock input { min-height: 44px; padding: 0 12px; border: 1px solid currentColor; border-radius: 5px; background: transparent; color: inherit; font: inherit; }
+.unlock button { justify-self: start; min-height: 44px; }
 [data-slot="button"] { min-height: 44px; }
 [data-slot="button"].primary-action, .primary-action { color: var(--ink-950); background: var(--accent-500); border-color: var(--accent-500); }
 [data-slot="button"].primary-action:hover, .primary-action:hover { background: var(--accent-600); transform: translateY(-1px); }

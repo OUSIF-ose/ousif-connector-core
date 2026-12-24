@@ -7,3 +7,5 @@
 data
 legacy
 *.log
+**/__pycache__
+**/*.env

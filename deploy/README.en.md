@@ -34,6 +34,26 @@ Older Synology Container Manager versions can use the equivalent `/usr/local/bin
 
 Containers run as a non-root user, drop all capabilities, enable `no-new-privileges` and persist simulated data in `/app/data`. `OUSIF_ALLOW_LIVE=false` fixes the environment to simulation.
 
+## Read-only access of physical robots in a lab
+
+`compose.lab.yml` is for a computer in the lab that connects physical robots read-only. **Never run it on a public server**; public servers always use `compose.dev.yml` above.
+
+```bash
+cp deploy/lab.env.example deploy/lab.env          # set OUSIF_API_KEY; the file says how to generate it
+docker compose --env-file deploy/lab.env -f deploy/compose.lab.yml up -d --build
+curl --fail http://127.0.0.1:18080/healthz
+```
+
+Open `http://127.0.0.1:18080/` in a browser on the same computer and enter the API key. Then start the edge agent as described in the device manuals in `ousif-docs`; the robot appears on the device page as “真机 · 只读” (physical, read-only).
+
+| Difference from the integration environment | Meaning |
+| --- | --- |
+| `OUSIF_ALLOW_LIVE=true` | Physical devices can be registered, and `OUSIF_API_KEY` becomes mandatory; without a key the connector refuses to start |
+| No command is ever sent | Every command to a physical device returns 409 and is audited, the software stop included. To stop a robot, people on site use the remote controller or the emergency stop |
+| Online state | A device without new state for 15 seconds is shown as offline; `OUSIF_LIVE_OFFLINE_AFTER_MS` changes this |
+| Some simulated demonstrations do not work | The S4 circus and the onboarding connectivity check of the simulated AgiBot adapters report an error, so that a simulated result is never taken for a physical one. Use the integration environment for demonstrations |
+| Data | A separate volume, `ousif-lab-data`, with SQLite; it is never mixed with simulated data |
+
 ## Heartbeat and ordinary-request rate limits
 
 Ordinary reads and writes use `OUSIF_RATE_LIMIT`; the D1 20 Hz heartbeat uses the independent `OUSIF_TELEOP_RATE_LIMIT`, currently 1800 requests per minute by default:
@@ -78,8 +98,9 @@ Before upgrading, back up the volume mapped to `/app/data` and the current Nginx
 
 ## Device-specific guides
 
+- `ousif-docs/devices/`: manuals for connecting physical robots, written for hardware and deployment engineers. Start here.
 - `ousif-docs/DEVICE_PROFILE_ONBOARDING.en.md`: CR-014 common Profile, device self-checks, dynamic parameters, visual integration and the six-stage live-device lifecycle.
 - `ousif-docs/D1_ULTRA_TELEOP_DEPLOYMENT.en.md`: HighLevel boundary, heartbeat, cloud/NAS deployment, live-device gates and recovery.
-- `ousif-docs/X2_REMOTE_GUIDE_DEPLOYMENT.en.md`: low-frequency RPC, guide/narration, cloud/NAS deployment, takeover and rollback.
+- `ousif-docs/X2_REMOTE_GUIDE_DEPLOYMENT.en.md`: low-frequency guide/narration, cloud/NAS deployment, takeover and rollback.
 
 License: Apache-2.0. Primary site: [OUSIF-ose on GitHub](https://github.com/OUSIF-ose); domestic mirror: [ousif on Gitee](https://gitee.com/ousif).

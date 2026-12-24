@@ -22,6 +22,7 @@
 | S1/S2/S3 scenarios with complete audit | Implemented |
 | S4 circus: X2 conductor, D1 performer, virtual fence and five linked cue groups | Simulated implementation with 18 transactions; jumps and backflips are not claimed as live-device capabilities |
 | DJI, delivery workflow and AgiBot D1/X2 boundaries | Simulated adapters and interface examples |
+| Read-only access of physical devices: registration, state reports, online state, refused and audited commands | Implemented; edge agents exist for the AgiBot D1 Ultra and Lingxi X2 and have not run on a physical robot yet |
 | mTLS/PKI, sidecar sandbox, EMQX cluster and 10k-device load testing | Not implemented and not claimed in this version |
 
 ## Blueprint target architecture
@@ -70,7 +71,7 @@ Node.js 24 or later is required, with no third-party runtime dependencies. Run t
 
 ```bash
 npm install       # create the workspace links
-npm test          # 80 core tests; the independent risk library adds 17 tests, including negative paths; the three adapters' tests also run
+npm test          # tests of the core, the independent risk library, the three adapters and the edge agents, including negative paths
 npm start         # port 8080 by default; built-in generic simulator only
 curl http://localhost:8080/healthz
 ```
@@ -126,11 +127,18 @@ Machine-readable definitions are available in [`ousif-protocol-spec/openapi.yaml
 - `test/circus.test.js`: simulated connections, work-zone requirements and cue ordering.
 - `test/examples.test.js`: end-to-end tests of the D1/X2 example clients through the real HTTP API.
 - `test/snapshot.test.js`: snapshot recovery, corrupted-snapshot rejection and restart persistence.
+- `test/read-only-devices.test.js`: registration, online state and refused commands of physical devices.
 - `phase1/`: legacy zero-dependency Python simulator retained for comparison; its D0–D3, COMPLETED and other legacy semantics are not the current contract baseline.
 
 ## Safety and evidence
 
-`OUSIF_ALLOW_LIVE=false` by default, so real-device registration and real teleoperation are rejected. `simulation=true` only indicates execution through a simulated chain and does not imply vendor compatibility. Vendor-service acceptance, simulated execution and live-device terminal states are recorded separately. Public deployments should also configure `OUSIF_API_KEY`, TLS and appropriate access control; production use requires an independent security review and on-site validation.
+`OUSIF_ALLOW_LIVE=false` by default, so real-device registration and real teleoperation are rejected. When it is `true`, `OUSIF_API_KEY` is mandatory, otherwise the service does not start. Physical devices (`simulation=false`) can then be registered, but only read:
+
+- The gate state is always `TECH_IDENTIFIED`; whoever registers the device cannot declare it ready for operation. A `device_id` cannot switch between physical and simulated.
+- Commands and control leases for a physical device are always refused with `LIVE_CONTROL_UNAVAILABLE` and audited, `safety.stop` included; teleoperation sessions return `LIVE_TELEOP_DISABLED`. People on site stop the robot.
+- A device is online only while its state keeps arriving. Without new state for `OUSIF_LIVE_OFFLINE_AFTER_MS` (15000 ms by default) it is shown as offline.
+
+`simulation=true` only indicates execution through a simulated chain and does not imply vendor compatibility. Vendor-service acceptance, simulated execution and live-device terminal states are recorded separately. Public deployments should also configure `OUSIF_API_KEY`, TLS and appropriate access control; production use requires an independent security review and on-site validation.
 
 D1 teleoperation sessions exist only in memory and heartbeats are not audited. Creation, discrete actions, software stops, timeouts and releases are audited. Ordinary writes use `OUSIF_RATE_LIMIT`; the 20 Hz heartbeat uses the independent `OUSIF_TELEOP_RATE_LIMIT` (default 1800 requests per minute). The teleoperation interface is not a hardware emergency stop. Live deployment requires an independent on-device watchdog and on-site takeover.
 
@@ -138,4 +146,4 @@ D1 teleoperation sessions exist only in memory and heartbeats are not audited. C
 
 ## Deployment
 
-The root `Dockerfile` builds the Docker image; see [`deploy/`](../../deploy/README.en.md) for dual-environment deployment. See the two device deployment guides in `ousif-docs` for the D1 and X2 admission gates. Primary site: [OUSIF-ose on GitHub](https://github.com/OUSIF-ose); domestic mirror: [ousif on Gitee](https://gitee.com/ousif).
+The root `Dockerfile` builds the Docker image; see [`deploy/`](../../deploy/README.en.md) for dual-environment deployment. To connect a physical D1 or X2, see the device manuals in `ousif-docs/devices/`. Primary site: [OUSIF-ose on GitHub](https://github.com/OUSIF-ose); domestic mirror: [ousif on Gitee](https://gitee.com/ousif).

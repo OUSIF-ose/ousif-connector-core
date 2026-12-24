@@ -31,4 +31,4 @@ await dispatch('speech.play', { content_id: 'welcome-zh-CN' });
 await dispatch('guide.pause', { reason: 'visitor-interaction' });
 await dispatch('guide.resume', { point_id: 'welcome' });
 await dispatch('guide.stop', { reason: 'demonstration-complete' });
-console.log('X2 simulated remote guide completed; no joystick, RPC hardware estop or live robot claim.');
+console.log('X2 simulated remote guide completed; no joystick, hardware estop or live robot claim.');

@@ -1,0 +1,17 @@
+# X2 only. The D1 agent has no service on purpose: connecting it takes control away from the remote controller,
+# so a person on site starts it by hand after the robot lies down.
+[Unit]
+Description=OUSIF read-only edge agent for Lingxi X2
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=ousif
+EnvironmentFile=/etc/ousif/edge.env
+# Replace the second path with the setup.bash of your AimDK workspace.
+ExecStart=/bin/bash -c 'source /opt/ros/humble/setup.bash && source /opt/aimdk/install/setup.bash && exec python3 /opt/ousif-connector-core/adapters/agibot/edge/x2_readonly.py --config /etc/ousif/x2-ultra.json'
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

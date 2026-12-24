@@ -18,8 +18,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
+      # The D1 SDK library needs exactly this Python, and it is the Python of Ubuntu 22.04.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
       - run: npm ci
-      - name: Core, risk reduction, adapters and bilingual checks
+      - name: Core, risk reduction, adapters, edge agents and bilingual checks
         run: npm test
       - name: Load every packaged adapter and run its health check
         run: npm run test:adapters

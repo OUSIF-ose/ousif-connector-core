@@ -1,0 +1,55 @@
+{
+  "profile_version": "1.1.0",
+  "profile_id": "agibot-d1-ultra-highlevel",
+  "media_type": "application/ousif-device-profile+json",
+  "spec_version": "1.0",
+  "device": {
+    "device_id": "d1-ultra-lab-01",
+    "name": "D1 Ultra 实验室 01",
+    "device_type": "ROBOT_DOG",
+    "vendor": "AgiBot",
+    "model": "D1 Ultra",
+    "serial_ref": "asset-register/d1-ultra-01",
+    "firmware_version": "0.3.4"
+  },
+  "capabilities": {
+    "level": "Level 1",
+    "actions": ["status.query"],
+    "properties": ["battery_percent", "control_mode", "rpy_rad", "body_velocity_m_s", "position_m"],
+    "events": ["availability_state"]
+  },
+  "performance": {
+    "max_speed_m_s": 3.7,
+    "rated_payload_kg": 5
+  },
+  "interfaces": {
+    "adapter_id": "agibot-d1-ultra",
+    "endpoint": "192.168.168.168",
+    "transport": "VENDOR_SDK",
+    "heartbeat_ms": 1000,
+    "clock_source": "NTP"
+  },
+  "collaboration": {
+    "roles": ["OBSERVER"],
+    "lease_required": true,
+    "time_sync_required": true
+  },
+  "safety": {
+    "local_safety": true,
+    "offline_policy": "READ_ONLY",
+    "minimal_risk_state": "DAMPING_LIE_DOWN",
+    "software_stop_not_estop": true
+  },
+  "security": {
+    "identity_mode": "API_KEY",
+    "data_level": "L1",
+    "profile_signature": "UNSIGNED_TEST",
+    "trust_state": "TEST_UNTRUSTED",
+    "credential_fields_allowed": false
+  },
+  "integration": {
+    "stage": "READ_ONLY",
+    "vendor_sdk": "agibot_D1_Edu-Ultra 0.2.7",
+    "onsite_stop": "遥控器长按 L2+R2+A 取回控制权（尾灯变蓝），再按 L1+R1 进入阻尼趴下"
+  }
+}

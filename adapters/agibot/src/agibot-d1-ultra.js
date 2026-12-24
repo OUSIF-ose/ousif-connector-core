@@ -1,13 +1,13 @@
 export const manifest = {
   id: 'agibot-d1-ultra', name: '智元 D1 Ultra · HighLevel 远遥与模拟表演边界', vendor: 'AgiBot D1 Ultra',
-  protocol: 'OUSIF Teleop / vendor HighLevel SDK binding', version: '0.2.0-draft.0', status: 'simulation-ready', live: false,
-  vendor_integration: 'pending-official-sdk-binding-and-on-robot-acceptance',
+  protocol: 'OUSIF Teleop / vendor HighLevel SDK binding', version: '0.3.0', status: 'simulation-ready', live: false,
+  vendor_integration: 'documented-interfaces-pending-on-robot-validation',
   capabilities: ['状态读取', '站立／趴下语义', '限速远遥', '心跳看门狗', 'SDK 控制权审计', '作业围栏语义', '马戏表演编排（仅模拟）'],
   actions: ['status.query', 'robot.stand', 'robot.lie', 'robot.stop', 'safety.stop', 'zone.set', 'performance.jump', 'performance.backflip', 'performance.forward', 'performance.backward', 'performance.circle'],
   unsupported: ['ROS 原生接口', '官方导航／建图', '自动回充', 'LowLevel 关节控制', '未经厂商审核的实机跳跃／后空翻', '无人值守'],
   teleop: { command_ttl_ms: 250, session_timeout_ms: 1200, heartbeat_hz: 20, max_linear_x_m_s: 1.0, max_angular_z_rad_s: 0.5, lateral_supported: false },
   performance_policy: { simulation_only: true, work_zone_required: true, vendor_method: null, hardware_estop_claim: false },
-  evidence: '用户提供的 D1 Ultra 指南与智元安防方案＋模拟样例；未绑定官方 C++ SDK、未做实机验收',
+  evidence: '官方 SDK 头文件、手册 0.2.7 与用户提供的 D1 Ultra 指南；本适配器只生成模拟消息，不调用 SDK，未做实机验收',
 };
 
 const finite = (value) => typeof value === 'number' && Number.isFinite(value);
@@ -19,7 +19,7 @@ const PERFORMANCE_PRIMITIVES = {
 export class AgiBotD1UltraAdapter {
   constructor() { this.manifest = manifest; this.connected = false; this.activeZoneId = null; }
   async initialize() { this.connected = true; }
-  async connect() { if (process.env.OUSIF_ALLOW_LIVE === 'true') throw new Error('Live D1 transport requires the reviewed official HighLevel SDK binding'); this.connected = true; }
+  async connect() { if (process.env.OUSIF_ALLOW_LIVE === 'true') throw new Error('The D1 adapter is simulated; a physical D1 reports through the read-only edge agent'); this.connected = true; }
   async disconnect() { this.connected = false; this.activeZoneId = null; }
   async healthCheck() { return { status: 'simulation', live: false, control_mode: 'HighLevel-boundary-only', connected: this.connected }; }
   supports(action) { return manifest.actions.includes(action); }

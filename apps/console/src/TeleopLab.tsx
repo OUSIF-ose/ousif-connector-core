@@ -272,7 +272,7 @@ function X2Panel({ onFeedback, onError }: Props) {
       if (action === 'guide.start' || action === 'guide.resume') setState('RUNNING')
       if (action === 'guide.pause') setState('PAUSED')
       if (action === 'guide.stop') setState(reason === 'onsite-controller-takeover' ? 'TAKEOVER' : 'STOPPED')
-      onFeedback(`${action} 已生成 X2 模拟低频 RPC 任务；未调用真实机器人。`)
+      onFeedback(`${action} 已生成 X2 模拟低频任务；未调用真实机器人。`)
     } catch (cause) { onError(cause instanceof Error ? cause.message : 'X2 远程导览操作失败') }
     finally { setBusy('') }
   }
@@ -280,8 +280,8 @@ function X2Panel({ onFeedback, onError }: Props) {
   const actionButton = (action: string, label: string, icon: React.ReactNode, disabled = false) => <Button variant="outline" onClick={() => void run(action)} disabled={!!busy || disabled}>{busy === action ? <Loader2 className="spin" /> : icon}{label}</Button>
 
   return <section className="panel teleop-device" aria-labelledby="x2-title">
-    <div className="teleop-heading"><div className="teleop-title"><span className="device-symbol"><Bot size={23} /></span><div><p className="section-kicker">LINGXI X2 · LOW-FREQUENCY RPC GUIDE</p><h2 id="x2-title">具身机器人远程导览</h2></div></div><Badge variant="outline" className="simulation-badge">模拟，不连接实机</Badge></div>
-    <p className="teleop-intro">HTTP JSON RPC 只承担低频状态、导览启停与讲解调度；ROS 2 Topic 只按需接入状态和异常事件。本页不提供高频摇杆。</p>
+    <div className="teleop-heading"><div className="teleop-title"><span className="device-symbol"><Bot size={23} /></span><div><p className="section-kicker">LINGXI X2 · LOW-FREQUENCY GUIDE</p><h2 id="x2-title">具身机器人远程导览</h2></div></div><Badge variant="outline" className="simulation-badge">模拟，不连接实机</Badge></div>
+    <p className="teleop-intro">X2 的官方接口是 AimDK 的 ROS 2 服务和话题，这里只用于低频状态、导览启停与讲解调度，不提供高频摇杆。</p>
     <div className="safety-banner"><Hand size={18} /><p>现场接管顺序：APP 暂停 → 遥控器接管 → 必要时由受训人员执行官方急停。真实急停会导致全身卸力瘫倒，必须使用保护架。</p></div>
     <div className="guide-status"><span>导览状态</span><strong>{state}</strong><code>{lastTransaction || '等待第一项模拟事务'}</code></div>
     <div className="guide-form"><label>目标点位<select value={point} onChange={(event) => setPoint(event.target.value)}>{X2_POINTS.map((item) => <option key={item.id} value={item.id}>{item.label} / {item.id}</option>)}</select></label><label>已审核讲解内容<select value={content} onChange={(event) => setContent(event.target.value)}><option value="welcome-zh-CN">迎宾讲解 / welcome-zh-CN</option><option value="ousif-intro">OUSIF 社区介绍 / ousif-intro</option><option value="safety-notice">参观安全提示 / safety-notice</option></select></label></div>
@@ -299,5 +299,5 @@ function X2Panel({ onFeedback, onError }: Props) {
 }
 
 export default function TeleopLab(props: Props) {
-  return <div className="view-stack teleop-lab"><section className="section-intro"><p className="section-kicker">SIMULATED REMOTE OPERATION · LOCAL SAFETY FIRST</p><h2>两类本体，两条明确的接口路线</h2><p>D1 Ultra 使用 HighLevel 边缘代理与短时心跳；灵犀 X2 使用低频 RPC 导览控制台。所有按钮只操作 OUSIF 模拟服务，厂商方法和实机证据均需后续评审。</p></section><CircusPanel {...props} /><D1Panel {...props} /><X2Panel {...props} /></div>
+  return <div className="view-stack teleop-lab"><section className="section-intro"><p className="section-kicker">SIMULATED REMOTE OPERATION · LOCAL SAFETY FIRST</p><h2>两类本体，两条明确的接口路线</h2><p>D1 Ultra 使用 HighLevel 边缘代理与短时心跳；灵犀 X2 使用低频导览控制台。所有按钮只操作 OUSIF 模拟服务，厂商方法和实机证据均需后续评审。</p></section><CircusPanel {...props} /><D1Panel {...props} /><X2Panel {...props} /></div>
 }

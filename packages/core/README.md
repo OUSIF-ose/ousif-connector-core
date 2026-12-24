@@ -20,6 +20,7 @@
 | 模拟场景 S1／S2／S3 与完整审计 | 已实现 |
 | S4 马戏表演：X2 指挥、D1 表演、虚拟围栏与 5 组联动 cue | 模拟实现；18 项事务，跳跃／后空翻不声明实机能力 |
 | DJI、配送工作流、智元 D1／X2 边界 | 模拟适配器与接口样例 |
+| 真机只读接入：登记、状态上报、在线判断、拒绝指令并审计 | 已实现；边缘代理支持智元 D1 Ultra 和灵犀 X2，尚未在真实机器人上运行 |
 | mTLS/PKI、Sidecar 沙箱、EMQX 集群、万级压测 | 尚未实现，不在本版本声明范围内 |
 
 ## 蓝本目标架构对照
@@ -68,7 +69,7 @@ CR-012 评审包已提供版本化映射、5 份完整报文、23 个规范场�
 
 ```bash
 npm install       # 建立工作区链接
-npm test          # 80 项核心测试；独立风险库另有 17 项测试，均含正向与负向路径；同时运行三个适配器的测试
+npm test          # 核心、独立风险库、三个适配器和边缘代理的测试，含正向与负向路径
 npm start         # 默认 8080，仅内置通用模拟器
 curl http://localhost:8080/healthz
 ```
@@ -124,11 +125,18 @@ npm run console:dev
 - `test/circus.test.js`：模拟连接、围栏前置和 cue 顺序测试。
 - `test/examples.test.js`：D1／X2 示例客户端通过真实 HTTP API 的端到端测试。
 - `test/snapshot.test.js`：快照恢复、损坏快照拒绝与重启持久化。
+- `test/read-only-devices.test.js`：真实设备的登记、在线判断和指令拒绝。
 - `phase1/`：早期零依赖 Python 模拟器，保留作历史对照；其中的 D0–D3、COMPLETED 等旧口径不是新版契约基线。
 
 ## 安全与证据
 
-默认 `OUSIF_ALLOW_LIVE=false`，真实设备注册和真实远遥均被拒绝。`simulation=true` 只表示模拟链运行，不代表厂商兼容。厂商服务受理、模拟执行和真机终态分别记录。公开部署还应设置 `OUSIF_API_KEY`、TLS 和适当访问控制；生产环境需另行完成安全评审与现场验证。
+默认 `OUSIF_ALLOW_LIVE=false`，真实设备注册和真实远遥均被拒绝。设为 `true` 时必须同时设置 `OUSIF_API_KEY`，否则服务不启动；此时可以登记真实设备（`simulation=false`），但只读：
+
+- 门禁状态固定为 `TECH_IDENTIFIED`，不能由登记方声明为可作业；`device_id` 不能在真实设备与模拟设备之间切换。
+- 对真实设备下发指令或申请控制租约一律拒绝并写审计，返回 `LIVE_CONTROL_UNAVAILABLE`，`safety.stop` 也不例外；远遥会话返回 `LIVE_TELEOP_DISABLED`。需要停止时由现场人员操作。
+- 只有持续收到状态的设备显示在线；超过 `OUSIF_LIVE_OFFLINE_AFTER_MS`（默认 15000 毫秒）没有新状态即显示离线。
+
+`simulation=true` 只表示模拟链运行，不代表厂商兼容。厂商服务受理、模拟执行和真机终态分别记录。公开部署还应设置 `OUSIF_API_KEY`、TLS 和适当访问控制；生产环境需另行完成安全评审与现场验证。
 
 D1 远遥会话只保存在内存中，心跳不写审计；创建、离散动作、软件停止、超时和释放写审计。普通写请求使用 `OUSIF_RATE_LIMIT`，20 Hz 心跳使用独立的 `OUSIF_TELEOP_RATE_LIMIT`（默认 1800 次／分钟）。远遥接口不是硬件急停，实机部署必须有本体侧独立看门狗与现场接管。
 
@@ -136,7 +144,7 @@ D1 远遥会话只保存在内存中，心跳不写审计；创建、离散动�
 
 ## 部署
 
-Docker 镜像由仓库根目录的 `Dockerfile` 构建，双环境清单见 [`deploy/`](../../deploy/README.md)。D1 与 X2 部署门禁见 `ousif-docs` 中两份设备部署指南。GitHub 主站为 [OUSIF-ose](https://github.com/OUSIF-ose)，Gitee 国内镜像为 [ousif](https://gitee.com/ousif)。
+Docker 镜像由仓库根目录的 `Dockerfile` 构建，双环境清单见 [`deploy/`](../../deploy/README.md)。接入 D1 与 X2 真机见 `ousif-docs/devices/` 的设备接入手册。GitHub 主站为 [OUSIF-ose](https://github.com/OUSIF-ose)，Gitee 国内镜像为 [ousif](https://gitee.com/ousif)。
 
 <!-- OUSIF-ENGLISH-SECTION -->
 ## Full English version

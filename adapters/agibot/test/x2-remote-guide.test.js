@@ -2,16 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAdapter, manifest } from '../src/agibot-aimrt.js';
 
-test('X2 manifest separates low-frequency RPC from optional state topics', () => {
+test('X2 manifest separates low-frequency services from state topics', () => {
   assert.equal(manifest.live, false);
-  assert.equal(manifest.interface_policy.rpc, 'low-frequency-task-only');
+  assert.equal(manifest.interface_policy.services, 'low-frequency-task-only');
   assert.ok(manifest.actions.includes('guide.pause'));
   assert.ok(manifest.actions.includes('guide.resume'));
   assert.ok(manifest.actions.includes('speech.play'));
   assert.ok(manifest.unsupported.includes('高频摇杆'));
 });
 
-test('X2 guide lifecycle creates semantic RPC previews without vendor invention', async () => {
+test('X2 guide lifecycle creates semantic previews without vendor invention', async () => {
   const adapter = createAdapter();
   for (const [action, payload] of [
     ['guide.start', { route: 'demo-route', point_id: 'welcome' }],
@@ -55,7 +55,7 @@ test('X2 software safety stop never claims hardware emergency stop', async () =>
   assert.equal(result.vendor_message.live_valid, false);
 });
 
-test('X2 state parser handles only declared RPC or ROS2 adapter boundary', () => {
+test('X2 state parser handles only the declared ROS 2 adapter boundary', () => {
   const adapter = createAdapter();
   const state = adapter.parseMessage({ message: { interface: 'ousif.x2.state.v1', observed_at: '2026-12-05T00:00:00Z', source: 'ROS2', state: { mode: 'Ready', battery_percent: 90, task: { state: 'PAUSED' } } } });
   assert.equal(state.kind, 'state');

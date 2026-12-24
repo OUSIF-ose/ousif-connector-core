@@ -1,21 +1,39 @@
 {
   "binding_id": "d1-ultra-highlevel",
-  "binding_version": "0.2.0-draft.0",
-  "status": "semantic-preview-only",
-  "official_sdk_review_required": true,
-  "sdk_repository": "https://github.com/AgibotTech/agibot_D1_Edu-Ultra",
-  "primitives": [
-    { "ousif": "robot.stand", "semantic": "stand", "vendor_method": null, "status": "pending-official-api-verification" },
-    { "ousif": "robot.lie", "semantic": "lie", "vendor_method": null, "status": "pending-official-api-verification" },
-    { "ousif": "robot.stop", "semantic": "zero_velocity", "vendor_method": null, "status": "pending-official-api-verification" },
-    { "ousif": "teleop.velocity", "semantic": "bounded_highlevel_velocity", "vendor_method": null, "status": "pending-official-api-verification" },
-    { "ousif": "zone.set", "semantic": "set_simulated_work_zone", "vendor_method": null, "status": "simulation-only" },
-    { "ousif": "performance.jump", "semantic": "jump", "vendor_method": null, "status": "simulation-only-pending-official-capability-review" },
-    { "ousif": "performance.backflip", "semantic": "backflip", "vendor_method": null, "status": "simulation-only-pending-official-capability-review" },
-    { "ousif": "performance.forward", "semantic": "move_forward", "vendor_method": null, "status": "simulation-only" },
-    { "ousif": "performance.backward", "semantic": "move_backward", "vendor_method": null, "status": "simulation-only" },
-    { "ousif": "performance.circle", "semantic": "circle", "vendor_method": null, "status": "simulation-only" }
+  "binding_version": "0.3.0",
+  "status": "documented-not-verified-on-robot",
+  "status_note": "函数名、参数和错误码取自官方头文件与手册，尚未在实机上验证。模拟适配器不调用这些函数；只读边缘代理只调用 state 中的读取函数。",
+  "vendor_sdk": {"name": "agibot_D1_Edu-Ultra", "manual_version": "0.2.7", "commit": "b5fe0a8", "header": "include/zsl-1/highlevel.h", "python_module": "mc_sdk_zsl_1_py (CPython 3.10)", "repository": "https://github.com/AgibotTech/agibot_D1_Edu-Ultra", "manual": "https://agibottech.github.io/agibot_D1_Edu-Ultra/", "minimum_motion_control_version": "0.2.6"},
+  "connection": {"vendor_method": "initRobot(local_ip, local_port, dog_ip)", "check": "checkConnect() -> bool", "local_port": 43988, "robot_ip": {"wired": "192.168.168.168", "wifi": "192.168.234.1"}, "takes_control": true, "note": "连接 SDK 即进入 SDK 控制模式，遥控器不能同时控制；SDK 静默 3 秒后机器狗自动进入阻尼并趴下"},
+  "state": [
+    {"ousif": "battery_percent", "vendor_method": "getBatteryPower()", "returns": "uint32，0–100", "used_by": "edge/d1_readonly.py"},
+    {"ousif": "control_mode", "vendor_method": "getCurrentCtrlmode()", "returns": "uint32，见 control_modes", "used_by": "edge/d1_readonly.py"},
+    {"ousif": "rpy_rad", "vendor_method": "getRPY()", "returns": "[roll, pitch, yaw]，rad", "used_by": "edge/d1_readonly.py"},
+    {"ousif": "body_velocity_m_s", "vendor_method": "getBodyVelocity()", "returns": "[vx, vy, vz]，m/s，机体坐标系", "used_by": "edge/d1_readonly.py"},
+    {"ousif": "position_m", "vendor_method": "getPosition()", "returns": "[x, y, z]，m，以上电位置为原点", "used_by": "edge/d1_readonly.py"}
   ],
-  "required_review": ["official function signatures", "coordinate frame", "units", "stand/lie preconditions", "stop behavior", "SDK ownership", "20-50Hz loop", "3s stream loss", "battery monitoring", "controller recovery", "performance availability and safety envelopes", "onsite geofence verification"],
+  "coordinate_frame": "前 X、左 Y、上 Z，右手系",
+  "control_modes": {"0": "趴下，电机阻尼", "1": "站立或打招呼", "10": "趴下，短时间后电机自由", "18": "移动", "21": "动作（姿态、跳跃、双腿站立等）", "51": "趴下"},
+  "primitives": [
+    {"ousif": "robot.stand", "vendor_method": "standUp()", "precondition": "阻尼状态；从匍匐站起要先调用 passive()（官方状态图）；移动中不能直接切入", "status": "documented"},
+    {"ousif": "robot.lie", "vendor_method": "lieDown()", "precondition": "移动中不能直接切入", "effect": "匍匐，关节锁定", "status": "documented"},
+    {"ousif": "robot.stop", "vendor_method": "move(0, 0, 0)", "precondition": "站立或移动状态", "effect": "停止移动，保持站立", "status": "documented"},
+    {"ousif": "safety.stop", "vendor_method": "passive()", "precondition": null, "effect": "阻尼，缓慢趴下（软急停），不是硬件急停", "status": "documented"},
+    {"ousif": "teleop.velocity", "vendor_method": "move(vx, vy, yaw_rate)", "precondition": "仅在站立状态切入", "vendor_range": "|vx| 0.05–3 m/s，|vy| 0.1–1 m/s，|yaw_rate| 0.02–3 rad/s，或 0", "ousif_limit": "|vx| ≤ 1.0 m/s（有人时 0.5），vy = 0，|yaw_rate| ≤ 0.5 rad/s", "send_rate": "20–50 Hz", "status": "documented"},
+    {"ousif": "zone.set", "vendor_method": null, "status": "ousif-only", "note": "SDK 没有电子围栏功能"},
+    {"ousif": "performance.jump", "vendor_method": "jump()", "precondition": "仅在站立状态切入", "status": "documented-high-dynamic"},
+    {"ousif": "performance.backflip", "vendor_method": "backflip()", "precondition": "仅在站立状态切入", "status": "documented-high-dynamic", "note": "官方说明只用于演示，频繁使用会加速电机和关节磨损"},
+    {"ousif": "performance.forward", "vendor_method": "move(vx, 0, 0)", "precondition": "仅在站立状态切入", "status": "documented"},
+    {"ousif": "performance.backward", "vendor_method": "move(-vx, 0, 0)", "precondition": "仅在站立状态切入", "status": "documented"},
+    {"ousif": "performance.circle", "vendor_method": "move(vx, 0, yaw_rate)", "precondition": "仅在站立状态切入", "status": "documented", "note": "由前进和转向组合而成，SDK 没有单独的转圈函数"}
+  ],
+  "return_codes": {"0": "成功", "0x3007": "状态机切换失败", "0x3009": "电机角度超限", "0x3010": "电机失能", "0x3011": "电机故障", "0x3012": "电机数据丢失", "0x3013": "速度命令过大"},
+  "manual_errata": [
+    {"manual": "checkConnection()", "actual": "checkConnect()", "evidence": "头文件与动态库导出的函数名"},
+    {"manual": "standUP()", "actual": "standUp()", "evidence": "头文件与动态库导出的函数名"},
+    {"manual": "3.7.2 有线模式示例 target_ip: 192.168.234.xx", "actual": "有线网段是 192.168.168.xx", "evidence": "3.3 网络连接"},
+    {"manual": "5.5 示例把 local_ip 和 dog_ip 写反", "actual": "initRobot(本机地址, 43988, 机器狗地址)", "evidence": "4.1.1 参数说明"}
+  ],
+  "verify_on_robot": ["本机固件与运控版本", "站立、趴下的前置状态和耗时", "移动中能否直接趴下（手册文字说不能，状态图有这条箭头）", "停止到静止的距离与时间", "SDK 断开后的趴下过程", "低电量时的断开与控制权切换", "遥控器取回控制权", "错误码"],
   "forbidden_in_this_binding": ["LowLevel motorCmd", "unreviewed live jump or backflip", "unattended autonomous navigation", "automatic charging"]
 }

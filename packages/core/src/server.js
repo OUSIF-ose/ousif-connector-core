@@ -12,6 +12,10 @@ import { VERSION } from './version.js';
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || '0.0.0.0';
 const publicDir = process.env.OUSIF_CONSOLE_DIST ? path.resolve(process.env.OUSIF_CONSOLE_DIST) : null;
+if (process.env.OUSIF_ALLOW_LIVE === 'true' && !process.env.OUSIF_API_KEY) {
+  console.error('OUSIF_ALLOW_LIVE=true requires OUSIF_API_KEY / 接入真实设备必须设置访问密钥 OUSIF_API_KEY');
+  process.exit(1);
+}
 const rate = new Map();
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
