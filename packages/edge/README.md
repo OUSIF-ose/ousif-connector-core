@@ -59,9 +59,9 @@ ousif-edge new acme m1 --interface ros2
 | `--interface` | 适用的设备 | 读取程序做什么 | 配置里要填 | 验证到哪一步 |
 | --- | --- | --- | --- | --- |
 | `sdk`（默认） | 厂商有自己的 SDK | 生成一个读取类，`connect()` 和 `read()` 由你填写 | SDK 的位置、设备地址 | 每个型号自己的测试 |
-| `mavlink` | ArduPilot、PX4 等飞控，以及其他发送 MAVLink 遥测的设备 | 接收转发来的遥测，不发送心跳、请求和指令 | `listen`、`system_id`、`modes` | 解码结果与参考实现 pymavlink 编码的报文逐项相同；还没有接过真飞控 |
-| `vda5050` | 按 VDA 5050 2.x 或 3.x 工作的搬运机器人和 AGV | 订阅 MQTT 代理上这台车的 `state`、`connection`、`visualization`，不发布任何消息 | `broker`、`topic` | 模拟车辆的消息符合官方 JSON Schema，订阅程序与真实的 MQTT 代理互通过；还没有接过真车 |
-| `ros2` | 发布标准消息的 ROS 2 机器人 | 建一个只有订阅的节点，读电池、里程计、定位、关节、诊断和急停 | `topics`，需要时加 `joints` | 只用替身测试过；还没有在真实的 ROS 2 环境里运行 |
+| `mavlink` | ArduPilot、PX4 等飞控，以及其他发送 MAVLink 遥测的设备 | 接收转发来的遥测，不发送心跳、请求和指令 | `listen`、`system_id`、`modes` | 解码结果与参考实现 pymavlink 编码的报文逐项相同，pymavlink 也能读取模拟飞控发出的报文；还没有接过真飞控 |
+| `vda5050` | 按 VDA 5050 2.x 或 3.x 工作的搬运机器人和 AGV | 订阅 MQTT 代理上这台车的 `state`、`connection`、`visualization`，不发布任何消息 | `broker`、`topic` | 模拟车辆的消息符合官方 JSON Schema；测试里订阅程序连接真实的 MQTT 代理 aedes；还没有接过真车 |
+| `ros2` | 发布标准消息的 ROS 2 机器人 | 建一个只有订阅的节点，读电池、里程计、定位、关节、诊断和急停 | `topics`，需要时加 `joints` | 在真实的 ROS 2 环境里读过用节点代替的机器人，CI 在 Humble 和 Jazzy 里重复这项测试；还没有接过真机器人 |
 
 - 生成的配置里 `simulate` 是 `true`：读取程序不连接设备，而是启动包里的模拟设备，所以马上能运行和测试。这时上报的每一条状态都带有提醒 `SIMULATED_SOURCE`，启动时也会提示。接真机的配置里要改成 `false`。
 - MQTT 代理要用户名和密码时，放在环境变量 `OUSIF_MQTT_USERNAME` 和 `OUSIF_MQTT_PASSWORD` 里，不写进配置文件。代理用自己签发的证书时，用 `tls_ca` 指明证书文件。
@@ -134,7 +134,9 @@ python3 adapters/example/edge/rover_readonly.py --config adapters/example/edge/c
 npm test --workspace @ousif/edge
 ```
 
-它运行这个包自己的测试，再用 `ousif-edge check` 检查本仓库的**每一个厂商**和示例厂商，并核对格式校验的结论与 Ajv 相同。最后让示例厂商的四个型号各连接一次真实的连接器进程，走完登记、上报、拒绝指令的全过程。新厂商的目录放进 `adapters/` 就会自动检查。CI 还会构建安装包，把它装进一个全新的环境，再把上面三个命令各运行一遍。
+ROS 2 读取程序另有一组测试，在装有 ROS 2 的电脑上才会运行：先 `source` ROS 2 的 `setup.bash`，再执行 `python3 -m unittest packages/edge/test/test_ros2_real.py`。它启动一个真实的 ROS 2 节点充当机器人。
+
+上面的命令运行这个包自己的测试，再用 `ousif-edge check` 检查本仓库的**每一个厂商**和示例厂商，并核对格式校验的结论与 Ajv 相同。最后让示例厂商的四个型号各连接一次真实的连接器进程，走完登记、上报、拒绝指令的全过程。新厂商的目录放进 `adapters/` 就会自动检查。CI 还会构建安装包，把它装进一个全新的环境，再把上面三个命令各运行一遍。
 
 <!-- OUSIF-ENGLISH-SECTION -->
 ## Full English version

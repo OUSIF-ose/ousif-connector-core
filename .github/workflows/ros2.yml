@@ -1,0 +1,35 @@
+name: ROS 2
+
+# Runs the ROS 2 reader of the edge agent in real ROS 2 environments: rclpy, real messages and the middleware, with a
+# robot made of a node (packages/edge/test/ros2_robot.py). The other tests use a stand-in for rclpy.
+# This is not a required check: it depends on the ROS images of Docker Hub.
+on:
+  pull_request:
+    paths: ['packages/edge/**', '.github/workflows/ros2.yml']
+  push:
+    branches: [main]
+    paths: ['packages/edge/**', '.github/workflows/ros2.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reader:
+    name: ROS 2 reader (${{ matrix.release }})
+    runs-on: ubuntu-latest
+    container: ros:${{ matrix.release }}-ros-base
+    strategy:
+      fail-fast: false
+      matrix:
+        release: [humble, jazzy]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read a robot made of a real ROS 2 node
+        shell: bash
+        env:
+          RELEASE: ${{ matrix.release }}
+        run: |
+          source "/opt/ros/$RELEASE/setup.bash"
+          python3 -c "import rclpy, sys; print('Python', sys.version.split()[0])"
+          python3 -m unittest -v packages/edge/test/test_ros2_real.py

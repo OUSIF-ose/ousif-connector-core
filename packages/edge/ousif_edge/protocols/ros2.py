@@ -4,6 +4,10 @@ It creates one node with subscriptions and nothing else: no publisher, no servic
 cannot send a command, and the robot does not notice it apart from one more listener on its topics. rclpy comes from
 the ROS 2 installation of the lab computer (source its setup.bash first); nothing has to be installed with pip.
 
+Each subscription asks for as little as possible, so that it receives from reliable and from best-effort publishers.
+A topic whose publishers send once and keep the value for late joiners, as many robots do for an emergency stop or a
+mode, is subscribed to in the same way, and its value counts as current while one of those publishers is there.
+
 What is read, if the configuration names a topic for it:
 
     battery         sensor_msgs/msg/BatteryState
@@ -29,18 +33,17 @@ CHARGING, ERROR, STALE = 1, 2, 3  # BatteryState.POWER_SUPPLY_STATUS_CHARGING, D
 
 
 def interface(simulate: bool):
-    """(rclpy, QoS for sensor data, get_message): of the ROS 2 installation, or of the stand-in."""
+    """(rclpy, its QoS module, get_message): of the ROS 2 installation, or of the stand-in."""
     if simulate:
         from ..sim import ros2
-        return ros2, ros2.QoSProfile(depth=5, reliability=ros2.ReliabilityPolicy.BEST_EFFORT, durability=ros2.DurabilityPolicy.VOLATILE), ros2.get_message
+        return ros2, ros2, ros2.get_message
     try:
         import rclpy
-        from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+        import rclpy.qos
         from rosidl_runtime_py.utilities import get_message
     except ImportError as error:
         raise ConfigError(f"没有加载 ROS 2 环境：{error}。先执行 source /opt/ros/<版本>/setup.bash，机器人有自己的消息包时再 source 它的工作区") from None
-    # Sensor data: a best-effort subscription also receives from a reliable publisher, the other way round nothing arrives.
-    return rclpy, QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT, durability=DurabilityPolicy.VOLATILE), get_message
+    return rclpy, rclpy.qos, get_message
 
 
 def roll_pitch_yaw(orientation) -> list[float] | None:
@@ -82,12 +85,14 @@ class Ros2Reader(ProtocolReader):
             raise ConfigError("配置的 topics 里至少要有一个话题")
         self.joint_order = self.settings.get("joints")
         self.diagnostics: dict[str, tuple[float, int]] = {}
+        self.kept: set[str] = set()  # topics that are published once and kept for late joiners
         self.ros = self.node = None
 
     def connect(self) -> None:
         simulate = bool(self.setting("simulate", False))
         self.ros, qos, get_message = interface(simulate)
         self.simulated = simulate
+        self.kept.clear()
         self.ros.init()
         self.node = self.ros.create_node(str(self.setting("node_name", "ousif_edge_readonly")))
         timeout = float(self.setting("connect_timeout_s", 20))
@@ -107,7 +112,21 @@ class Ros2Reader(ProtocolReader):
                 message_type = get_message(self.kinds[kind])
             except (ImportError, AttributeError, ValueError) as error:
                 raise ConfigError(f"找不到消息类型 {self.kinds[kind]}：{error}。先 source 含有这个消息包的工作区") from None
-            self.node.create_subscription(message_type, topic, lambda message, kind=kind: self.receive(kind, message), qos)
+            # A subscription receives only what it is compatible with. Best effort and volatile receives from every publisher.
+            # A topic that is published once and kept for late joiners is the exception: its value arrives only if the
+            # subscription asks for it, reliably, and that works only if every publisher of the topic keeps its value.
+            publishers = self.node.get_publishers_info_by_topic(topic)
+            if publishers and all(publisher.qos_profile.durability == qos.DurabilityPolicy.TRANSIENT_LOCAL for publisher in publishers):
+                self.kept.add(kind)
+                profile = qos.QoSProfile(depth=5, reliability=qos.ReliabilityPolicy.RELIABLE, durability=qos.DurabilityPolicy.TRANSIENT_LOCAL)
+            else:
+                profile = qos.QoSProfile(depth=5, reliability=qos.ReliabilityPolicy.BEST_EFFORT, durability=qos.DurabilityPolicy.VOLATILE)
+            self.node.create_subscription(message_type, topic, lambda message, kind=kind: self.receive(kind, message), profile)
+        # The first message of a topic that is sent once per second takes a second to come. A topic that has sent nothing
+        # after max_age_s is named in unread_fields by read().
+        until = time.monotonic() + self.max_age_s
+        while any(self.latest.get(kind, math.inf) is None for kind in self.topics) and time.monotonic() < until:
+            self.ros.spin_once(self.node, timeout_sec=0.05)
 
     def receive(self, kind: str, message) -> None:
         self.latest.put(kind, message)
@@ -116,14 +135,23 @@ class Ros2Reader(ProtocolReader):
             for status in message.status:
                 self.diagnostics[str(status.name)] = (now, level(status))
 
+    def fresh(self, kind: str):
+        """The newest message of a topic if it is current: not older than max_age_s, or kept by a publisher that is still there."""
+        if kind in self.kept and self.node.count_publishers(self.topics[kind]):
+            return self.latest.get(kind, math.inf)
+        return self.latest.get(kind, self.max_age_s)
+
     def read(self) -> dict:
         # Each spin_once runs one callback; a joint or odometry topic alone can bring a hundred messages per second: empty the queues.
         until = time.monotonic() + self.drain_s
         while time.monotonic() < until:
             self.ros.spin_once(self.node, timeout_sec=0.02)
-        current = {kind: self.latest.get(kind, self.max_age_s) for kind in self.topics}
-        if not any(message is not None for message in current.values()):
-            raise DeviceLost(f"超过 {self.max_age_s:g} 秒没有收到 {'、'.join(self.topics.values())}")
+        current = {kind: self.fresh(kind) for kind in self.topics}
+        # A robot is there while it sends. After a power cut the network still lists its publishers for a while, so a kept
+        # value alone does not show that the robot is alive, unless the configuration names no other topic.
+        sending = [kind for kind in self.topics if kind not in self.kept] or list(self.topics)
+        if all(current[kind] is None for kind in sending):
+            raise DeviceLost(f"超过 {self.max_age_s:g} 秒没有收到 {'、'.join(self.topics[kind] for kind in sending)}")
         state: dict = {"warnings": []}
         unread = [self.topics[kind] for kind, message in current.items() if message is None]  # a topic that has fallen silent
 
@@ -178,7 +206,7 @@ class Ros2Reader(ProtocolReader):
             state["emergency_stop"] = bool(current["emergency_stop"].data)
         if unread:
             state["unread_fields"] = unread
-        state.update(self.vendor_state(lambda kind: self.latest.get(kind, self.max_age_s)))
+        state.update(self.vendor_state(self.fresh))
         return state
 
     def close(self) -> None:

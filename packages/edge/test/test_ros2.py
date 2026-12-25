@@ -44,7 +44,7 @@ class ConversionTest(unittest.TestCase):
 
 
 class ReaderTest(unittest.TestCase):
-    """The reader against the stand-in for rclpy and a robot. It has not run in a real ROS 2 environment yet."""
+    """The reader against the stand-in for rclpy and a robot. test_ros2_real.py runs it in a real ROS 2 environment."""
 
     def setUp(self):
         self.addCleanup(stand_in.ROBOT.update, copy.deepcopy(stand_in.ROBOT))
@@ -105,12 +105,32 @@ class ReaderTest(unittest.TestCase):
         time.sleep(0.7)
         state = reader.read()
         self.assertEqual((sorted(state["unread_fields"]), "joint_positions_rad" in state, "position" in state), (["/fix", "/joint_states"], False, False))
-        stand_in.ROBOT["silent"] = tuple(stand_in.TOPICS)
+        stand_in.ROBOT["silent"] = tuple(topic for topic in stand_in.TOPICS if topic != "/emergency_stop")
         time.sleep(0.7)
-        with self.assertRaisesRegex(DeviceLost, "0.5 秒没有收到 /battery_state"):
-            reader.read()
+        with self.assertRaisesRegex(DeviceLost, "0.5 秒没有收到 /battery_state、/odom、/fix、/joint_states、/diagnostics$"):
+            reader.read()  # the kept value of the emergency stop is still listed, as after a power cut; it does not count as a sign of life
         stand_in.ROBOT["silent"] = ()
         time.sleep(1.1)
+        self.assertNotIn("unread_fields", reader.read())
+
+    def test_a_value_that_is_published_once_and_kept_stays_current_while_its_publisher_is_there(self):
+        reader = self.reader(max_age_s=0.5)
+        self.assertEqual(reader.kept, {"emergency_stop"})
+        self.assertIs(reader.read()["emergency_stop"], False, "the kept value arrives although it was published before the reader came")
+        time.sleep(0.8)
+        state = reader.read()
+        self.assertEqual((state["emergency_stop"], "unread_fields" in state), (False, False), "older than max_age_s and still the current value")
+        stand_in.ROBOT["emergency_stop"] = True
+        self.assertIs(reader.read()["emergency_stop"], True)
+        stand_in.ROBOT["silent"] = ("/emergency_stop",)  # its publisher has gone; from then on the value ages like any other
+        time.sleep(0.6)
+        state = reader.read()
+        self.assertEqual(("emergency_stop" in state, "/emergency_stop" in state["unread_fields"]), (False, True))
+
+    def test_the_first_state_waits_for_the_slow_topics(self):
+        started = time.monotonic()
+        reader = self.reader()
+        self.assertGreater(time.monotonic() - started, 0.4, "the stand-in sends battery, fix and diagnostics once per second, like a robot")
         self.assertNotIn("unread_fields", reader.read())
 
     def test_a_robot_with_fewer_topics_and_with_messages_of_its_own(self):
@@ -122,6 +142,7 @@ class ReaderTest(unittest.TestCase):
 
         reader = self.reader(Own, topics={"battery": "battery_state", "odometry": None, "stop_button": "/emergency_stop"})
         self.assertEqual(sorted(reader.read()), ["acme_stop_button", "battery_current_a", "battery_percent", "battery_temperature_c", "battery_voltage_v", "charging", "warnings"])
+        self.assertEqual(reader.kept, {"stop_button"})
 
     def test_settings_that_cannot_work_are_named(self):
         for topics, message in ((None, "缺少 topics"), (["/odom"], "topics 写成"), ({"battery": "/battery_state", "lidar": "/scan"}, "不认识 lidar"),

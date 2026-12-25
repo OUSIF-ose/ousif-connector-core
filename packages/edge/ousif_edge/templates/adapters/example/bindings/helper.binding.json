@@ -2,7 +2,7 @@
   "binding_id": "example-helper",
   "binding_version": "0.1.0",
   "status": "documented-not-verified-on-robot",
-  "status_note": "示例：设备不存在。对应关系来自 ROS 2 的标准消息定义，由 ousif-edge 的通用读取程序实现；它只用替身测试过，还没有在真实的 ROS 2 环境里运行。换成真机后逐条在机上核对。",
+  "status_note": "示例：设备不存在。对应关系来自 ROS 2 的标准消息定义，由 ousif-edge 的通用读取程序实现；它在真实的 ROS 2 环境里读过用节点代替的机器人，还没有接过真机器人。换成真机后逐条在机上核对。",
   "vendor_sdk": {
     "name": "ROS 2 标准消息：sensor_msgs、nav_msgs、diagnostic_msgs、std_msgs",
     "version": "common_interfaces，Humble 及以后的版本",
@@ -10,9 +10,9 @@
     "runtime": "实验室电脑上装有同一版本的 ROS 2，运行前先 source 它的 setup.bash"
   },
   "connection": {
-    "vendor_interface": "一个只有订阅的 ROS 2 节点，QoS 为 best effort、深度 5",
+    "vendor_interface": "一个只有订阅的 ROS 2 节点，队列深度 5",
     "takes_control": false,
-    "note": "只订阅话题，不发布话题、不调用服务、不发送动作目标。机器人只会多出一个订阅者，断开后没有任何变化。实验室电脑要和机器人在同一个 ROS_DOMAIN_ID 和同一个网段"
+    "note": "只订阅话题，不发布话题、不调用服务、不发送动作目标。机器人只会多出一个订阅者，断开后没有任何变化。订阅用 best effort，对只发布一次并保留的话题改用 reliable 加 transient local。实验室电脑要和机器人在同一个 ROS_DOMAIN_ID 和同一个网段"
   },
   "coordinate_frame": "position_m 和 rpy_rad 在里程计坐标系里（Odometry 的 header.frame_id，一般是 odom），原点是开机位置；机体坐标系按 REP-103，为前、左、上",
   "state": [

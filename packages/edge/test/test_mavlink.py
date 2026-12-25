@@ -1,4 +1,5 @@
 """python3 -m unittest discover -s packages/edge/test"""
+import importlib.util
 import json
 import math
 import socket
@@ -197,6 +198,24 @@ class ReaderTest(unittest.TestCase):
         import ousif_edge.protocols.mavlink as module
         self.assertFalse([name for name in vars(module) if "encode" in name.lower() or "pack" == name], "the module has no encoder")
         self.assertNotIn("sendto", (EDGE / "ousif_edge/protocols/mavlink.py").read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(importlib.util.find_spec("pymavlink"), "needs pymavlink, the reference implementation: pip install pymavlink")
+    def test_the_reference_implementation_reads_the_frames_of_the_stand_in(self):
+        from pymavlink import mavutil
+
+        link = mavutil.mavlink_connection("udpin:127.0.0.1:0")
+        self.addCleanup(link.close)
+        for version, signed in ((2, False), (1, False), (2, True)):
+            vehicle = Vehicle(("127.0.0.1", link.port.getsockname()[1]))
+            vehicle.version, vehicle.signed = version, signed
+            seen, deadline = {}, time.monotonic() + 1.5
+            while time.monotonic() < deadline:
+                message = link.recv_match(blocking=True, timeout=0.2)
+                if message is not None:
+                    seen.setdefault(message.get_type(), message.to_dict())
+            vehicle.close()
+            self.assertEqual(sorted(seen), sorted(KNOWN), f"MAVLink {version}, signed: {signed}")
+            self.assertEqual((seen["SYS_STATUS"]["voltage_battery"], seen["BATTERY_STATUS"]["voltages"][:4], seen["GPS_RAW_INT"]["satellites_visible"]), (15920, [3980] * 4, 14))
 
     def test_a_telemetry_server_is_only_read_and_found_again_after_it_restarts(self):
         source = Vehicle(("127.0.0.1", 9))  # only its frames are used

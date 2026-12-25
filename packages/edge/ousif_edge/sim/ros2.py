@@ -3,6 +3,10 @@
 It offers the few functions of rclpy that a subscriber needs, and messages with the fields and the Python types of the
 real ones: `byte` is bytes, an array of numbers is array.array. The robot drives a circle and moves an arm with six
 joints. Tests change ROBOT to simulate a fault. A node can only subscribe; anything else raises an error.
+
+As with DDS, a subscription receives only from a publisher that it is compatible with: a reliable subscription
+nothing from a best-effort publisher, and one that asks for the kept value nothing from a publisher that keeps none.
+The emergency stop is published the way many robots do it: once, when it changes, and kept for late joiners.
 """
 from __future__ import annotations
 
@@ -13,9 +17,10 @@ from types import SimpleNamespace as Message
 
 ROBOT = {"percentage": 0.71, "voltage": 47.6, "current": -3.2, "temperature": 29.5, "power_supply_status": 2, "emergency_stop": False,
          "diagnostics": {"base/motor_left": (0, "ok"), "base/motor_right": (0, "ok"), "arm/controller": (0, "ok")}, "fix_status": 0, "silent": ()}
-TOPICS = {"/battery_state": ("sensor_msgs/msg/BatteryState", 1.0), "/odom": ("nav_msgs/msg/Odometry", 20.0), "/fix": ("sensor_msgs/msg/NavSatFix", 1.0),
-          "/joint_states": ("sensor_msgs/msg/JointState", 50.0), "/diagnostics": ("diagnostic_msgs/msg/DiagnosticArray", 1.0),
-          "/emergency_stop": ("std_msgs/msg/Bool", 2.0)}
+# topic: (message type, messages per second or None for "once and when it changes", reliable, kept for late joiners)
+TOPICS = {"/battery_state": ("sensor_msgs/msg/BatteryState", 1.0, True, False), "/odom": ("nav_msgs/msg/Odometry", 20.0, False, False),
+          "/fix": ("sensor_msgs/msg/NavSatFix", 1.0, True, False), "/joint_states": ("sensor_msgs/msg/JointState", 50.0, False, False),
+          "/diagnostics": ("diagnostic_msgs/msg/DiagnosticArray", 1.0, True, False), "/emergency_stop": ("std_msgs/msg/Bool", None, True, True)}
 JOINTS = [f"arm_joint_{number}" for number in range(1, 7)]
 RADIUS_M, SPEED_M_S = 3.0, 0.5
 STARTED = time.monotonic()
@@ -29,7 +34,7 @@ def QoSProfile(**settings):
 
 
 def get_message(name: str) -> str:
-    if name not in {kind for kind, _rate in TOPICS.values()}:
+    if name not in {description[0] for description in TOPICS.values()}:
         raise ModuleNotFoundError(name)
     return name
 
@@ -67,16 +72,29 @@ def sample(topic: str):
 
 class Node:
     def __init__(self, name: str):
-        self.name, self.subscriptions, self.due = name, [], {}
+        self.name, self.subscriptions, self.due, self.sent = name, [], {}, {}
 
     def get_topic_names_and_types(self):
-        return [(topic, [kind]) for topic, (kind, _rate) in TOPICS.items()]
+        return [(topic, [description[0]]) for topic, description in TOPICS.items()]
+
+    def get_publishers_info_by_topic(self, topic: str):
+        if topic not in TOPICS or topic in ROBOT["silent"]:
+            return []
+        _kind, _rate, reliable, kept = TOPICS[topic]
+        profile = Message(reliability=ReliabilityPolicy.RELIABLE if reliable else ReliabilityPolicy.BEST_EFFORT,
+                          durability=DurabilityPolicy.TRANSIENT_LOCAL if kept else DurabilityPolicy.VOLATILE)
+        return [Message(node_name="robot", topic_type=TOPICS[topic][0], qos_profile=profile)]
+
+    def count_publishers(self, topic: str) -> int:
+        return len(self.get_publishers_info_by_topic(topic))
 
     def create_subscription(self, message_type, topic, callback, qos_profile):
-        if qos_profile.reliability != ReliabilityPolicy.BEST_EFFORT:
-            raise AssertionError("a reliable subscription receives nothing from a robot that publishes best effort")
-        self.subscriptions.append((topic, callback))
-        self.due[topic] = time.monotonic()
+        _kind, _rate, reliable, kept = TOPICS[topic]
+        compatible = (reliable or qos_profile.reliability == ReliabilityPolicy.BEST_EFFORT) and (kept or qos_profile.durability == DurabilityPolicy.VOLATILE)
+        late_joiner = kept and qos_profile.durability == DurabilityPolicy.TRANSIENT_LOCAL  # only then the kept value is handed over
+        self.subscriptions.append((topic, callback, compatible))
+        self.due[topic] = time.monotonic() + (0.5 / TOPICS[topic][1] if TOPICS[topic][1] else 0)  # the next message is still to come
+        self.sent[topic] = None if late_joiner or not kept else sample(topic)
 
     def destroy_node(self):
         self.subscriptions.clear()
@@ -100,9 +118,21 @@ def create_node(name: str) -> Node:
 def spin_once(node: Node, timeout_sec: float | None = None) -> None:
     """Runs the callback of one message that is due, as rclpy does, or waits until the timeout."""
     now = time.monotonic()
-    waiting = sorted(((node.due[topic], number) for number, (topic, _callback) in enumerate(node.subscriptions) if topic not in ROBOT["silent"]))
+    waiting = []
+    for number, (topic, callback, compatible) in enumerate(node.subscriptions):
+        if not compatible or topic in ROBOT["silent"]:
+            continue
+        if TOPICS[topic][1] is None:  # published when it changes
+            message = sample(topic)
+            if message != node.sent[topic]:
+                node.sent[topic] = message
+                callback(message)
+                return
+        else:
+            waiting.append((node.due[topic], number))
+    waiting.sort()
     if waiting and waiting[0][0] <= now:
-        topic, callback = node.subscriptions[waiting[0][1]]
+        topic, callback, _compatible = node.subscriptions[waiting[0][1]]
         node.due[topic] = max(node.due[topic] + 1 / TOPICS[topic][1], now - 0.25)  # a queue of five keeps little of the past
         callback(sample(topic))
     else:
