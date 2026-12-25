@@ -1,5 +1,10 @@
 # OUSIF Connector
 
+[![CI](https://github.com/OUSIF-ose/ousif-connector-core/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OUSIF-ose/ousif-connector-core/actions/workflows/ci.yml)
+[![ROS 2](https://github.com/OUSIF-ose/ousif-connector-core/actions/workflows/ros2.yml/badge.svg?branch=main)](https://github.com/OUSIF-ose/ousif-connector-core/actions/workflows/ros2.yml)
+[![Release](https://img.shields.io/github/v/release/OUSIF-ose/ousif-connector-core?label=release)](https://github.com/OUSIF-ose/ousif-connector-core/releases/latest)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 > OUSIF 连接器中台参考实现：核心、风险减量库、适配器、控制台和部署清单放在同一个仓库里，一起测试、一起构建、一起发版。
 
 当前版本 `0.10.0`，是 Node.js 单节点参考实现。公开部署只连接模拟设备；在实验室里，任何厂商的真机都可以通过边缘代理只读接入，不用改连接器的代码。目前写好读取程序的有智元 D1 Ultra 和灵犀 X2；使用 MAVLink、VDA 5050 或 ROS 2 标准消息的设备有通用的读取程序，还没有在真机上用过。连接器不会向真机发送任何指令，软件停止也不发送。
