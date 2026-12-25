@@ -39,6 +39,19 @@ class AgentTest(ReaderTest):
         self.assertEqual([body["sequence"] for body in reports], [1, 2, 3])
         self.assertEqual(len({body["message_id"] for body in reports}), 3)
 
+    def test_a_state_from_a_stand_in_is_marked_and_one_from_a_device_is_not(self):
+        agent = self.agent(self.reader, "rover")
+        self.assertTrue(self.reader.simulated, "the stand-in for the SDK says that it is one")
+        sdk.STATE["battery"] = 0.1
+        agent.run(samples=2)
+        self.assertEqual([state["warnings"] for state in self.stub.states()], [["LOW_BATTERY", "SIMULATED_SOURCE"]] * 2)
+        self.reader.simulated = False  # as with the SDK of a vendor, which has no such mark
+        agent.run(samples=1)
+        self.assertEqual(self.stub.states()[-1]["warnings"], ["LOW_BATTERY"])
+        self.reader.read = lambda: {"battery_percent": 50.0}
+        self.reader.simulated = True
+        self.assertEqual(edge.current(self.reader), {"battery_percent": 50.0, "warnings": ["SIMULATED_SOURCE"]})
+
     def test_a_problem_is_logged_once_and_so_is_its_end(self):
         agent = self.agent(self.reader, "rover")
         agent.run(samples=1)
@@ -137,7 +150,9 @@ class CommandLineTest(unittest.TestCase):
         result = self.run_example("--once")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["battery_percent"], 82.0)
+        self.assertEqual(json.loads(result.stdout)["warnings"], ["SIMULATED_SOURCE"])
         self.assertIn("与通用字段表和 Profile 一致", result.stderr)
+        self.assertIn("数据来自模拟的设备，不是真机", result.stderr)
 
     def test_a_missing_key_or_setting_ends_with_code_2(self):
         result = self.run_example("--samples", "1")

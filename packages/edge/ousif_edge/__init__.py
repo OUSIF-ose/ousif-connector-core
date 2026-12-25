@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 VERSION = __version__
 
 
@@ -83,6 +83,7 @@ class Reader:
     source = ""  # the vendor interface that the values come from; part of every report
     reconnect = False  # True: after DeviceLost, call close() and connect() again; not needed if the SDK reconnects itself
     confirm: Confirm | None = None  # with it, only a person connects the device: the agent never reconnects
+    simulated = False  # connect() sets it to True when the values come from a stand-in and not from a device
 
     def __init__(self, config: dict):
         self.config = config
@@ -178,6 +179,17 @@ def tidy(state: dict) -> dict:
     return {**kept, "unread_fields": [*state.get("unread_fields", []), *lost]}
 
 
+SIMULATED = "SIMULATED_SOURCE"  # the warning in every state that does not come from a device
+
+
+def current(reader) -> dict:
+    """The state as it is reported: tidy, and marked if it comes from a stand-in for the device."""
+    state = tidy(reader.read())
+    if reader.simulated and SIMULATED not in state.get("warnings", []):
+        state["warnings"] = [*state.get("warnings", []), SIMULATED]
+    return state
+
+
 def profile_digest(profile: dict) -> str:
     """SHA-256 of the canonical JSON: sorted keys, no spaces. It identifies the content and is not a signature."""
     text = json.dumps(profile, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -266,7 +278,7 @@ class Agent:
             if self.lost and self.reader.reconnect and not self.reader.confirm:
                 self.reader.close()
                 self.reader.connect()
-            state = tidy(self.reader.read())
+            state = current(self.reader)
         except DeviceLost as error:
             self.lost = True
             self.problem(f"读不到设备：{error}")
@@ -345,8 +357,10 @@ def main(make_reader, description: str) -> int:
             raise ConfigError(make_reader.confirm.refusal)
         reader = make_reader(config)
         reader.connect()
+        if reader.simulated:
+            print(f"注意：数据来自模拟的设备，不是真机。每一条状态都带有提醒 {SIMULATED}", file=sys.stderr)
         if arguments.once:
-            state = tidy(reader.read())
+            state = current(reader)
             print(json.dumps(state, ensure_ascii=False, indent=2), flush=True)
             for line in remarks(state, profile) or ["状态字段与通用字段表和 Profile 一致"]:
                 print(f"核对：{line}", file=sys.stderr)
