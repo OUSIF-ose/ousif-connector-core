@@ -4,12 +4,12 @@ import unittest
 from pathlib import Path
 
 ADAPTER = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ADAPTER / "edge"), str(ADAPTER / "edge/fake_sdk"), str(ADAPTER.parents[1] / "packages/edge")]
+sys.path[:0] = [str(ADAPTER / "edge"), str(ADAPTER / "edge/fake_sdk")]
 
 import example_sdk as sdk  # noqa: E402
 from ousif_edge import ConfigError, DeviceLost  # noqa: E402
+from ousif_edge.testing import ReaderTest  # noqa: E402
 from rover_readonly import RoverReader  # noqa: E402
-from testing import ReaderTest  # noqa: E402
 
 
 class RoverTest(ReaderTest):

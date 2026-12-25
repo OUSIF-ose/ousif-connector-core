@@ -1,0 +1,42 @@
+name: Publish to PyPI
+
+# Uploads the package of the edge agent (ousif-edge) of a released version to PyPI. It takes the files that are
+# attached to the GitHub Release, so PyPI gets exactly what the Release workflow built and tried.
+#
+# The Release workflow starts this one when the repository variable OUSIF_PUBLISH_PYPI is "true". An Owner can also
+# start it from the Actions tab for a version that is released already. No token is stored: an Owner tells PyPI once
+# to trust this workflow file in the environment "pypi" of this repository (trusted publishing).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Released version to upload, for example v0.11.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  pypi:
+    name: Upload ousif-edge to PyPI
+    if: github.repository_owner == 'OUSIF-ose'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/ousif-edge/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download the package from the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'ousif_edge-*' --dir dist
+          ls -l dist/ousif_edge-*.whl dist/ousif_edge-*.tar.gz
+      - name: Upload to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true

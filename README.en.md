@@ -12,8 +12,7 @@ The current version is `0.10.0`, a single-node Node.js reference implementation.
 | --- | --- | --- |
 | `packages/core` | Connector core: unified envelope, control leases, device Profiles, authorization, insurance-platform storage and HTTP API | ousif-connector-core |
 | `packages/risk-reduction` | Independent risk-reduction library and insurance collaboration logic (`@ousif/risk-reduction`) | ousif-risk-reduction |
-| `packages/edge` | What read-only access of physical devices shares across all vendors: edge agent, common state fields, format checks and the command for a new vendor (`@ousif/edge`) | — |
-| `adapters/example` | Example vendor: for rehearsals without a robot, and the template for a new vendor | — |
+| `packages/edge` | What read-only access of physical devices shares across all vendors: the installable Python package `ousif-edge` with the edge agent, the common state fields, the checks and the command for a new vendor, and an example vendor for rehearsals (`@ousif/edge`) | — |
 | `adapters/dji-cloud` | DJI Cloud read-only mapping demo (`@ousif/adapter-dji-cloud`) | ousif-adapter-dji |
 | `adapters/delivery-workflow` | Meituan delivery workflow boundary adapter (`@ousif/adapter-delivery-workflow`) | ousif-adapter-ugv |
 | `adapters/agibot` | AgiBot Lingxi X2 and D1 Ultra: simulated adapters, and programs (`edge/`) that read the state of physical robots (`@ousif/adapter-agibot`) | ousif-adapter-robot |
@@ -33,6 +32,7 @@ npm test               # every test: core, risk library, adapters and edge agent
 npm run test:adapters  # load each of the 4 adapter files and run its health check
 npm start              # start the connector core on port 8080 by default
 npm run new-adapter -- acme r2  # create a set of files that runs, for model r2 of the new vendor acme
+npm run edge -- check           # check the adapter files of every vendor; the same as ousif-edge check after installing ousif-edge
 ```
 
 Console development: run `npm run console:install`, then `npm run console:dev`, and open `http://localhost:7100/`.
@@ -50,7 +50,7 @@ See [deploy/README.en.md](deploy/README.en.md). To connect a physical device, or
 
 `package.json` is the only source of version numbers. `ousif.specVersion` and `ousif.conformanceVersion` in `packages/core/package.json` declare the specification and conformance-suite versions that this version follows.
 
-To release, merge a pull request that updates the version and adds the release notes `releases/vX.Y.Z.md`; an Owner then runs the `Release` workflow on `main` from the Actions tab (or pushes the tag `vX.Y.Z`). `release.yml` checks the version, reruns all tests, the console build and the image build, and runs every case of the declared conformance-suite version against the image; only if they all pass does it create the tag and a GitHub Release with the conformance report attached. Notes for each version are in [Releases](https://github.com/OUSIF-ose/ousif-connector-core/releases) and the `releases/` directory.
+To release, merge a pull request that updates the version and adds the release notes `releases/vX.Y.Z.md`; an Owner then runs the `Release` workflow on `main` from the Actions tab (or pushes the tag `vX.Y.Z`). `release.yml` checks the version, reruns all tests, the console build and the image build, and runs every case of the declared conformance-suite version against the image; only if they all pass does it create the tag and a GitHub Release, with the conformance report and the package of the edge agent (`ousif-edge`, a file ending in `.whl`) attached. Pushing the image to the GitHub container registry and publishing the package to PyPI are off by default; they run once an Owner sets the repository variables `OUSIF_PUBLISH_IMAGE` and `OUSIF_PUBLISH_PYPI` to `true`. Notes for each version are in [Releases](https://github.com/OUSIF-ose/ousif-connector-core/releases) and the `releases/` directory.
 
 ## Related repositories
 

@@ -1,9 +1,9 @@
 """Shared part of the read-only edge agents, the same for every vendor.
 
 An edge agent runs on a computer next to a device, reads its state through the vendor's interface and reports it to the
-connector. It opens no port and accepts no command. This file does everything except the reading: configuration,
-registration, reporting, recovery and the check of the reported state. A new device needs one subclass of Reader, see
-adapters/example/edge/rover_readonly.py. Python 3.10 or later, standard library only.
+connector. It opens no port and accepts no command. This module does everything except the reading: configuration,
+registration, reporting, recovery and the check of the reported state. A new device needs one subclass of Reader;
+`ousif-edge new <vendor> <model>` creates one that runs. Python 3.10 or later, standard library only.
 """
 from __future__ import annotations
 
@@ -23,7 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
-VERSION = "0.2.0"
+__version__ = "0.3.0"
+VERSION = __version__
 
 
 class ConfigError(Exception):
@@ -91,21 +92,21 @@ class Reader:
         raise NotImplementedError
 
     def read(self) -> dict:
-        """The current state, with the names and units of device-state.schema.json. Raises DeviceLost without one."""
+        """The current state, with the names and units of schemas/device-state.schema.json. Raises DeviceLost without one."""
         raise NotImplementedError
 
     def close(self) -> None:
         """Called once at the end, also after an error."""
 
 
-STATE_FIELDS = load_json(Path(__file__).with_name("device-state.schema.json"), "通用状态字段表")["properties"]
+STATE_FIELDS = load_json(Path(__file__).parent / "schemas/device-state.schema.json", "通用状态字段表")["properties"]
 OWN_NOTES = {"warnings", "unread_fields"}  # written by the agent, not read from the device
 KINDS = {"number": (int, float), "string": str, "boolean": bool, "array": (list, tuple), "object": dict}
 KIND_NAMES = {"number": "数字", "string": "文字", "boolean": " true 或 false", "array": "列表", "object": "对象"}
 
 
 def mismatch(value, rule: dict) -> str | None:
-    """Why a value does not fit its field, or None. Covers the part of JSON Schema that device-state.schema.json uses."""
+    """Why a value does not fit its field, or None, in the words of an engineer on site. See schema.py for whole files."""
     kinds = rule["type"] if isinstance(rule["type"], list) else [rule["type"]]
     is_flag = isinstance(value, bool)
     if not any(isinstance(value, KINDS[kind]) and is_flag == (kind == "boolean") for kind in kinds):
@@ -202,7 +203,7 @@ def registration(profile: dict, reader) -> dict:
             "capabilities": ["只读状态上报"], "unsupported": ["任何控制指令"],
         }
     except KeyError as error:
-        raise ConfigError(f"Profile 缺少字段：{error.args[0]}。请先用 ousif-protocol-spec 的 npm run check:device-profile 校验") from None
+        raise ConfigError(f"Profile 缺少字段：{error.args[0]}。请先用 ousif-edge check 校验") from None
 
 
 def unfinished(value, path: str = "") -> list[str]:
@@ -311,8 +312,16 @@ class Agent:
         return arrived
 
 
+def plain_output() -> None:
+    """Chinese messages must not end the program on a console that cannot show them, such as an English Windows."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
+
+
 def main(make_reader, description: str) -> int:
     """The command line of an agent. Exit codes: 0 finished, 1 nothing arrived, 2 a setting to change, 3 no device."""
+    plain_output()
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--config", required=True, help="配置文件（JSON）")
     parser.add_argument("--once", action="store_true", help="只读一次设备状态并打印，不连接连接器")

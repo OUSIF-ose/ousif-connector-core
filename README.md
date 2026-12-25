@@ -10,8 +10,7 @@
 | --- | --- | --- |
 | `packages/core` | 连接器核心：统一信封、控制租约、设备 Profile、授权、保险中台存储与 HTTP API | ousif-connector-core |
 | `packages/risk-reduction` | 独立风险减量库与保险协作逻辑（`@ousif/risk-reduction`） | ousif-risk-reduction |
-| `packages/edge` | 真机只读接入的公共部分，所有厂商共用：边缘代理、通用状态字段、格式检查和新厂商生成命令（`@ousif/edge`） | — |
-| `adapters/example` | 示例厂商：没有真机时用来演练，接新厂商时作模板 | — |
+| `packages/edge` | 真机只读接入的公共部分，所有厂商共用：可以安装的 Python 包 `ousif-edge`，包括边缘代理、通用状态字段、检查命令和新厂商生成命令，并带有演练用的示例厂商（`@ousif/edge`） | — |
 | `adapters/dji-cloud` | DJI Cloud 只读映射演示（`@ousif/adapter-dji-cloud`） | ousif-adapter-dji |
 | `adapters/delivery-workflow` | 美团配送流程边界适配（`@ousif/adapter-delivery-workflow`） | ousif-adapter-ugv |
 | `adapters/agibot` | 智元灵犀 X2 与 D1 Ultra：模拟适配器，以及读取真机状态的程序（`edge/`）（`@ousif/adapter-agibot`） | ousif-adapter-robot |
@@ -31,6 +30,7 @@ npm test               # 全部测试：核心、风险库、适配器和边缘�
 npm run test:adapters  # 逐个加载 4 个适配器文件并执行健康检查
 npm start              # 启动连接器核心，默认端口 8080
 npm run new-adapter -- acme r2  # 为新厂商 acme 的型号 r2 生成一套可以运行的文件
+npm run edge -- check           # 检查每个厂商的适配文件，与安装 ousif-edge 后执行 ousif-edge check 相同
 ```
 
 控制台开发：`npm run console:install`，然后 `npm run console:dev`，在浏览器打开 `http://localhost:7100/`。
@@ -48,7 +48,7 @@ docker compose -f deploy/compose.dev.yml up -d
 
 版本号只以 `package.json` 为准。`packages/core/package.json` 的 `ousif.specVersion` 和 `ousif.conformanceVersion` 声明本版本对应的规范和一致性测试版本。
 
-发布时先合并更新了版本号和 `releases/vX.Y.Z.md` 发布说明的 PR，再由 Owner 在 Actions 页对 `main` 运行 `Release` 工作流（或推送 `vX.Y.Z` tag）。`release.yml` 会核对版本号，重新运行全部测试、控制台构建和镜像构建，用声明版本的一致性测试对镜像跑全部用例；全部通过后才创建 tag 和 GitHub Release，并附上一致性测试报告。各版本的说明见 [Releases](https://github.com/OUSIF-ose/ousif-connector-core/releases) 和 `releases/` 目录。
+发布时先合并更新了版本号和 `releases/vX.Y.Z.md` 发布说明的 PR，再由 Owner 在 Actions 页对 `main` 运行 `Release` 工作流（或推送 `vX.Y.Z` tag）。`release.yml` 会核对版本号，重新运行全部测试、控制台构建和镜像构建，用声明版本的一致性测试对镜像跑全部用例；全部通过后才创建 tag 和 GitHub Release，并附上一致性测试报告和边缘代理的安装包（`ousif-edge`，文件名以 `.whl` 结尾）。把镜像推送到 GitHub 容器仓库、把安装包发布到 PyPI 这两步默认关闭，Owner 把仓库变量 `OUSIF_PUBLISH_IMAGE`、`OUSIF_PUBLISH_PYPI` 设为 `true` 后才执行。各版本的说明见 [Releases](https://github.com/OUSIF-ose/ousif-connector-core/releases) 和 `releases/` 目录。
 
 ## 相关仓库
 

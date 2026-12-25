@@ -4,5 +4,6 @@ data/
 dist/
 *.log
 __pycache__/
+*.egg-info/
 # Holds the API key of a lab connector
 deploy/lab.env

@@ -12,7 +12,7 @@ import rclpy as fake_ros  # noqa: E402
 import x2_readonly  # noqa: E402
 from d1_readonly import D1Reader  # noqa: E402
 from ousif_edge import DeviceLost  # noqa: E402
-from testing import ReaderTest  # noqa: E402
+from ousif_edge.testing import ReaderTest  # noqa: E402
 from x2_readonly import X2Reader  # noqa: E402
 
 

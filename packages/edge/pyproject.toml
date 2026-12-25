@@ -1,0 +1,50 @@
+# The read-only edge agent as a Python package. Build it with: python -m build packages/edge
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ousif-edge"
+dynamic = ["version"]
+description = "OUSIF read-only edge agent: reads the state of a device next to it and reports it to an OUSIF connector. It never sends a command."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "OUSIF Community" }]
+keywords = ["OUSIF", "robot", "drone", "AGV", "telemetry", "edge agent", "device profile"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Manufacturing",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Interface Engine/Protocol Translator",
+]
+dependencies = []  # the agent runs next to a device, often on a computer without internet: standard library only
+
+[project.urls]
+Documentation = "https://github.com/OUSIF-ose/ousif-docs/tree/main/devices"
+Source = "https://github.com/OUSIF-ose/ousif-connector-core/tree/main/packages/edge"
+Issues = "https://github.com/OUSIF-ose/ousif-connector-core/issues"
+Changelog = "https://github.com/OUSIF-ose/ousif-connector-core/releases"
+
+[project.scripts]
+ousif-edge = "ousif_edge.cli:main"
+
+[tool.setuptools]
+packages = ["ousif_edge"]
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = { attr = "ousif_edge.__version__" }
+
+[tool.setuptools.package-data]
+ousif_edge = ["schemas/*.json", "templates/**/*"]
+
+[tool.setuptools.exclude-package-data]
+ousif_edge = ["**/__pycache__/*", "**/*.pyc"]

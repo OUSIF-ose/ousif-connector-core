@@ -2,6 +2,8 @@
 
 > A device that does not exist: the Example Rover. It has two uses. Without a robot, rehearse the whole way with it; for a new vendor, use it as the template.
 
+It is installed with [`ousif-edge`](https://github.com/OUSIF-ose/ousif-connector-core/blob/main/packages/edge/README.en.md); `ousif-edge example` copies these files to `adapters/example/` in the current folder.
+
 | File | Content |
 | --- | --- |
 | `profiles/rover.device-profile.json` | Device Profile: ID and model of one device, what can be read from it and how to stop it on site |
@@ -13,10 +15,12 @@
 
 ## Rehearse
 
-Run this in the root of the repository. It needs neither a robot nor a connector:
+This needs neither a robot nor a connector:
 
 ```bash
+ousif-edge example
 python3 adapters/example/edge/rover_readonly.py --config adapters/example/edge/config/rover.example.json --once
+ousif-edge check --vendor example
 ```
 
 To rehearse with the connector and the console, see section 6 of [Prepare the lab computer](https://github.com/OUSIF-ose/ousif-docs/blob/main/devices/lab-setup.en.md).
@@ -26,9 +30,9 @@ To rehearse with the connector and the console, see section 6 of [Prepare the la
 Do not copy the folder by hand; this command does it:
 
 ```bash
-npm run new-adapter -- acme r2
+ousif-edge new acme r2
 ```
 
-It replaces every name and turns the facts that each device needs for itself into `TODO`. See [`packages/edge`](../../packages/edge/README.en.md).
+It replaces every name and turns the facts that each device needs for itself into `TODO`. See [`ousif-edge`](https://github.com/OUSIF-ose/ousif-connector-core/blob/main/packages/edge/README.en.md).
 
 The [Chinese document](README.md) is the working source of truth; both language versions must be updated in the same change.

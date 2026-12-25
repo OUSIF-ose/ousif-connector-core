@@ -2,6 +2,8 @@
 
 > 一台不存在的设备：Example Rover（示例巡检车）。它有两个用途：没有真机时，用它把接入过程完整走一遍；接入新厂商时，用它作模板。
 
+它随 [`ousif-edge`](https://github.com/OUSIF-ose/ousif-connector-core/blob/main/packages/edge/README.md) 一起安装，`ousif-edge example` 把这些文件复制到当前文件夹的 `adapters/example/`。
+
 | 文件 | 内容 |
 | --- | --- |
 | `profiles/rover.device-profile.json` | 设备 Profile：一台设备的编号、型号、能读到什么、现场怎么停 |
@@ -13,10 +15,12 @@
 
 ## 演练
 
-在仓库根目录执行，不需要机器人，也不需要连接器：
+不需要机器人，也不需要连接器：
 
 ```bash
+ousif-edge example
 python3 adapters/example/edge/rover_readonly.py --config adapters/example/edge/config/rover.example.json --once
+ousif-edge check --vendor example
 ```
 
 要连同连接器和控制台一起演练，见[实验室电脑准备](https://github.com/OUSIF-ose/ousif-docs/blob/main/devices/lab-setup.md)第 6 节。
@@ -26,10 +30,10 @@ python3 adapters/example/edge/rover_readonly.py --config adapters/example/edge/c
 不要手工复制，用命令生成：
 
 ```bash
-npm run new-adapter -- acme r2
+ousif-edge new acme r2
 ```
 
-它会换掉所有名称，并把每台设备必须自己填写的内容改成 `TODO`。说明见 [`packages/edge`](../../packages/edge/README.md)。
+它会换掉所有名称，并把每台设备必须自己填写的内容改成 `TODO`。说明见 [`ousif-edge`](https://github.com/OUSIF-ose/ousif-connector-core/blob/main/packages/edge/README.md)。
 
 <!-- OUSIF-ENGLISH-SECTION -->
 ## Full English version

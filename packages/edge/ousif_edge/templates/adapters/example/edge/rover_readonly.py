@@ -2,7 +2,7 @@
 """Read-only edge agent for the Example Rover, a device that does not exist.
 
 It has two uses: rehearse everything without a robot, and serve as the template for a new device, which
-`npm run new-adapter -- <vendor> <model>` copies. Every place that a new device has to change is marked TODO.
+`ousif-edge new <vendor> <model>` copies. Every place that a new device has to change is marked TODO.
 
     python3 rover_readonly.py --config config/rover.example.json --once
 """
@@ -13,8 +13,8 @@ import math
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "packages/edge"))
-from ousif_edge import ConfigError, DeviceLost, ReadOnly, Reader, main  # noqa: E402
+# The package ousif-edge. To install it: https://github.com/OUSIF-ose/ousif-connector-core/tree/main/packages/edge
+from ousif_edge import ConfigError, DeviceLost, ReadOnly, Reader, main
 
 
 class RoverReader(Reader):

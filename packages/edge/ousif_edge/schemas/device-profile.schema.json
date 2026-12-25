@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ousif.example/schemas/device-profile.schema.json",
+  "title": "OUSIF Device Profile",
+  "description": "Machine-readable device declaration for controlled onboarding. A declaration or digest is not trusted authorization. security.trust_state decides which rules apply: SIMULATED_UNTRUSTED for a simulated device, TEST_UNTRUSTED for a physical device under read-only test.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profile_version", "profile_id", "media_type", "spec_version", "device", "capabilities", "performance", "interfaces", "collaboration", "safety", "security"],
+  "properties": {
+    "profile_version": { "enum": ["1.0.0-draft", "1.1.0"], "description": "1.1.0 adds the physical test device; every 1.0.0-draft document stays valid." },
+    "profile_id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{2,127}$" },
+    "media_type": { "const": "application/ousif-device-profile+json" },
+    "spec_version": { "const": "1.0" },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["device_id", "name", "device_type", "vendor", "model", "serial_ref", "firmware_version"],
+      "properties": {
+        "device_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "device_type": { "type": "string", "pattern": "^[A-Z][A-Z_]{1,31}$" },
+        "vendor": { "type": "string", "maxLength": 128 },
+        "model": { "type": "string", "maxLength": 128 },
+        "serial_ref": { "type": ["string", "null"], "maxLength": 256 },
+        "firmware_version": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "actions", "properties", "events"],
+      "properties": {
+        "level": { "enum": ["Level 1", "Level 2", "Level 3"] },
+        "actions": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "enum": ["status.query", "patrol.start", "inspection.start", "scene.inspect", "delivery.start", "guide.start", "guide.pause", "guide.resume", "guide.stop", "speech.play", "pose.perform", "zone.set", "performance.jump", "performance.backflip", "performance.forward", "performance.backward", "performance.circle", "robot.stand", "robot.lie", "robot.stop", "safety.stop"] }
+        },
+        "properties": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]+$" } },
+        "events": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]+$" } }
+      }
+    },
+    "performance": {
+      "type": "object",
+      "description": "Declared values use explicit unit-bearing keys such as max_speed_m_s or max_payload_kg; declarations are not measurements.",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]+$" },
+      "additionalProperties": { "type": "number" }
+    },
+    "interfaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapter_id", "endpoint", "transport", "heartbeat_ms", "clock_source"],
+      "properties": {
+        "adapter_id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,127}$" },
+        "endpoint": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "transport": { "enum": ["MQTT5", "HTTP_JSON", "ROS2", "VDA5050", "VENDOR_SDK"] },
+        "heartbeat_ms": { "type": "number", "exclusiveMinimum": 0, "maximum": 60000 },
+        "clock_source": { "enum": ["MONOTONIC_WITH_CACHED_UTC", "NTP", "PTP", "GNSS"] }
+      }
+    },
+    "collaboration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roles", "lease_required", "time_sync_required"],
+      "properties": {
+        "roles": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["AERIAL", "GROUND", "CARRIER", "GUIDE", "COMMANDER", "PERFORMER", "OBSERVER"] } },
+        "lease_required": { "const": true },
+        "time_sync_required": { "const": true }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["local_safety", "offline_policy", "minimal_risk_state", "software_stop_not_estop"],
+      "properties": {
+        "local_safety": { "const": true },
+        "offline_policy": { "enum": ["PREDEFINED_SAFE_STATE", "CACHE_ONLY", "READ_ONLY"] },
+        "minimal_risk_state": { "type": "string", "minLength": 1 },
+        "software_stop_not_estop": { "const": true }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity_mode", "data_level", "profile_signature", "trust_state", "credential_fields_allowed"],
+      "properties": {
+        "identity_mode": { "enum": ["SIMULATED", "API_KEY", "MTLS_IDEVID", "MTLS_LDEVID"], "description": "API_KEY: the edge agent of a physical test device authenticates with the deployment's API key." },
+        "data_level": { "enum": ["L0", "L1", "L2", "L3"] },
+        "profile_signature": { "enum": ["UNSIGNED_SIMULATION", "UNSIGNED_TEST"] },
+        "trust_state": { "enum": ["SIMULATED_UNTRUSTED", "TEST_UNTRUSTED"] },
+        "credential_fields_allowed": { "const": false }
+      }
+    },
+    "integration": {
+      "type": "object",
+      "description": "Facts about the test setup of a physical device. Required for TEST_UNTRUSTED, not allowed for a simulated device.",
+      "additionalProperties": false,
+      "required": ["stage", "vendor_sdk", "onsite_stop"],
+      "properties": {
+        "stage": { "const": "READ_ONLY", "description": "The connector receives state only and sends no command." },
+        "vendor_sdk": { "type": "string", "minLength": 3, "maxLength": 128, "description": "Name and exact version of the vendor SDK used by the edge agent." },
+        "onsite_stop": { "type": "string", "minLength": 5, "maxLength": 256, "description": "How a person on site stops the device without the connector." }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "type": "object",
+        "required": ["security"],
+        "properties": {
+          "security": { "type": "object", "required": ["trust_state"], "properties": { "trust_state": { "const": "TEST_UNTRUSTED" } } }
+        }
+      },
+      "then": {
+        "type": "object",
+        "required": ["integration"],
+        "properties": {
+          "integration": { "type": "object" },
+          "profile_version": { "const": "1.1.0" },
+          "capabilities": { "type": "object", "properties": { "actions": { "type": "array", "maxItems": 1, "items": { "const": "status.query" } } } },
+          "interfaces": { "type": "object", "properties": { "endpoint": { "type": "string", "not": { "pattern": "^sim:" } } } },
+          "security": {
+            "type": "object",
+            "properties": {
+              "identity_mode": { "enum": ["API_KEY", "MTLS_IDEVID", "MTLS_LDEVID"] },
+              "profile_signature": { "const": "UNSIGNED_TEST" }
+            }
+          }
+        }
+      },
+      "else": {
+        "type": "object",
+        "properties": {
+          "integration": false,
+          "security": {
+            "type": "object",
+            "properties": {
+              "identity_mode": { "enum": ["SIMULATED", "MTLS_IDEVID", "MTLS_LDEVID"] },
+              "profile_signature": { "const": "UNSIGNED_SIMULATION" }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

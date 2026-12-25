@@ -1,4 +1,4 @@
-"""Helpers for the tests of a reader, the same for every vendor. See adapters/example/edge/test/test_rover.py."""
+"""Helpers for the tests of a reader, the same for every vendor. `ousif-edge new` creates a test file that uses them."""
 import io
 import json
 import threading

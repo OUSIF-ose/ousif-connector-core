@@ -1,32 +1,54 @@
-# 只读边缘代理：公共部分
+# ousif-edge：只读边缘代理
 
 > 边缘代理运行在设备旁边的电脑上，读取设备状态，上报给连接器。它不开端口，不接收指令，不发送任何动作。
 >
-> 这里是所有厂商共用的部分。每个型号自己的读取程序放在 `adapters/<厂商>/edge/`。
+> 这是所有厂商共用的 Python 包。每个型号自己的读取程序由厂商编写，可以放在本仓库的 `adapters/<厂商>/`，也可以放在厂商自己的仓库。
 
 接线、装 SDK 和分阶段测试，请按 `ousif-docs` 的[设备接入手册](https://github.com/OUSIF-ose/ousif-docs/tree/main/devices)做。本页只说明程序本身。
 
-| 文件 | 用途 |
+## 安装
+
+要求 Python 3.10 以上。运行时只用 Python 标准库，所以装好以后，实验室的电脑不联网也能用。
+
+```bash
+pip install "git+https://github.com/OUSIF-ose/ousif-connector-core.git#subdirectory=packages/edge"
+ousif-edge --version
+```
+
+不能联网的电脑：发布流程会把安装包（文件名以 `.whl` 结尾）附在 [Releases](https://github.com/OUSIF-ose/ousif-connector-core/releases) 的每个版本上，0.10.0 和更早的版本没有。下载后拷到那台电脑，用 `pip install` 加文件名安装。
+
+在本仓库里开发：`npm run edge -- check` 不用安装，直接运行这里的代码，效果与 `ousif-edge check` 相同。要直接运行某个读取程序，先在仓库根目录执行 `pip install -e packages/edge`，装上的就是这里的代码，改动立即生效。
+
+## 命令
+
+| 命令 | 作用 |
 | --- | --- |
-| `ousif_edge.py` | 读配置、登记设备、定时上报、断线处理、核对状态。只用 Python 标准库，要求 Python 3.10 以上 |
-| `device-state.schema.json` | 通用状态字段：所有厂商用同一套名称、单位和含义 |
-| `binding.schema.json` | 接口绑定文件的格式 |
-| `testing.py` | 写测试用的基类和模拟连接器 |
-| `scripts/new-adapter.mjs` | 为新厂商或新型号生成一套可以运行的文件 |
+| `ousif-edge new` | 为新厂商或新型号生成 `adapters/<厂商>/`：设备 Profile、接口绑定、读取程序、配置和测试，用模拟的 SDK 就能运行。已有的文件不会被覆盖 |
+| `ousif-edge example` | 生成完整的示例厂商 `adapters/example/`。没有真机时，用它把接入过程演练一遍 |
+| `ousif-edge check` | 逐个厂商检查：运行测试；核对 Profile、接口绑定和配置的格式；状态名称必须在通用表里，或以厂商名开头；列出还没有填的 `TODO`。全部通过返回 0，有要改的地方返回 1 |
+
+三个命令都在当前文件夹的 `adapters/` 里工作，用 `--dir` 可以指定别的文件夹。`--help` 列出全部参数。
 
 ## 接一个新厂商或新型号
 
 ```bash
-npm run new-adapter -- acme r2      # 厂商 acme，型号 r2
+mkdir acme-ousif && cd acme-ousif    # 任何文件夹都可以，例如厂商自己的仓库
+ousif-edge new acme r2               # 厂商 acme，型号 r2
+python3 adapters/acme/edge/r2_readonly.py --config adapters/acme/edge/config/r2.example.json --once
+ousif-edge check                     # 列出还没有填的地方
 ```
 
-它从 [`adapters/example`](../../adapters/example/README.md) 复制出 `adapters/acme/`，里面有设备 Profile、接口绑定、读取程序、配置和测试，用模拟的 SDK 就能运行。要填写的地方都标着 `TODO`，全部填完，`npm test` 才会通过。连接器的代码不用改：没有专用适配器的型号，`adapter_id` 写 `ousif-edge-readonly`。
+生成的文件是从[示例厂商](https://github.com/OUSIF-ose/ousif-connector-core/tree/main/packages/edge/ousif_edge/templates/adapters/example)复制出来的，名称都已换好。每台设备必须自己填写的内容标着 `TODO`，全部填完，`ousif-edge check` 才会通过，设备才能登记。
+
+- 连接器的代码不用改：没有专用适配器的型号，`adapter_id` 写 `ousif-edge-readonly`。
+- 厂商的 SDK 不用交给别人：读取程序在厂商自己的电脑上加载它，SDK 的位置写在配置文件里。
+- 想把适配文件贡献到本仓库，就在本仓库里执行 `npm run new-adapter -- acme r2`，然后提 PR。
 
 完整步骤见[接入新厂商、新型号](https://github.com/OUSIF-ose/ousif-docs/blob/main/devices/new-device.md)。
 
 ## 读取程序怎么写
 
-继承 `Reader`，写好下面几项。例子见 [`rover_readonly.py`](../../adapters/example/edge/rover_readonly.py)。
+继承 `Reader`，写好下面几项。例子见 [`rover_readonly.py`](https://github.com/OUSIF-ose/ousif-connector-core/blob/main/packages/edge/ousif_edge/templates/adapters/example/edge/rover_readonly.py)。
 
 | 名称 | 必须写 | 作用 |
 | --- | --- | --- |
@@ -44,6 +66,7 @@ npm run new-adapter -- acme r2      # 厂商 acme，型号 r2
 ## 运行
 
 ```bash
+ousif-edge example                          # 在当前文件夹生成 adapters/example/
 export OUSIF_API_KEY=实验室连接器的密钥      # 不要写进配置文件
 
 # 先只读一次，不连接连接器；同时核对状态的名称、单位和 Profile
@@ -64,15 +87,31 @@ python3 adapters/example/edge/rover_readonly.py --config adapters/example/edge/c
 
 读不到设备时，程序不会重复上报旧数据；连接器 15 秒收不到新状态，就把设备显示为离线。
 
+## 包里有什么
+
+| 文件 | 用途 |
+| --- | --- |
+| `ousif_edge/__init__.py` | 边缘代理：读配置、登记设备、定时上报、断线处理、核对状态 |
+| `ousif_edge/cli.py` | 命令行 `ousif-edge` |
+| `ousif_edge/scaffold.py` | 生成新厂商、新型号的文件 |
+| `ousif_edge/checks.py` | 登记真机之前的检查 |
+| `ousif_edge/schema.py` | 按格式定义校验文件，不依赖第三方库 |
+| `ousif_edge/schemas/device-state.schema.json` | 通用状态字段：所有厂商用同一套名称、单位和含义 |
+| `ousif_edge/schemas/binding.schema.json` | 接口绑定文件的格式 |
+| `ousif_edge/schemas/device-profile.schema.json` | 设备 Profile 的格式，与本仓库所用版本的规范里的文件相同 |
+| `ousif_edge/testing.py` | 写测试用的基类和模拟连接器 |
+| `ousif_edge/templates/adapters/example/` | 示例厂商：演练用，也是新厂商的模板 |
+| `pyproject.toml` | 打包配置。版本号写在 `ousif_edge/__init__.py`，与 `package.json` 相同 |
+
 ## 测试
 
 ```bash
 npm test --workspace @ousif/edge
 ```
 
-它检查公共部分和**每一个厂商**：运行各自的单元测试；核对 Profile、接口绑定和配置的格式；状态名称必须在通用表里，或以厂商名开头；不能留下 `TODO`。最后用示例设备连接一个真实的连接器进程，走完登记、上报、拒绝指令的全过程。新厂商的目录放进 `adapters/` 就会自动检查。
+它运行这个包自己的测试，再用 `ousif-edge check` 检查本仓库的**每一个厂商**和示例厂商，并核对格式校验的结论与 Ajv 相同。最后用示例设备连接一个真实的连接器进程，走完登记、上报、拒绝指令的全过程。新厂商的目录放进 `adapters/` 就会自动检查。CI 还会构建安装包，把它装进一个全新的环境，再把上面三个命令各运行一遍。
 
 <!-- OUSIF-ENGLISH-SECTION -->
 ## Full English version
 
-[Read the complete English translation](README.en.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
+[Read the complete English translation](https://github.com/OUSIF-ose/ousif-connector-core/blob/main/packages/edge/README.en.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
