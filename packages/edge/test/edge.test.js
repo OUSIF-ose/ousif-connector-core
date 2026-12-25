@@ -121,17 +121,23 @@ test('npm run new-adapter creates the files of a new vendor in the repository it
   assert.equal(create('acme', 'scout-pro').status, 1, 'nothing is overwritten');
 });
 
-test('devices of a vendor without code in the connector are shown online, whatever their interface, and every command to them is refused', { skip }, async (t) => {
+// A real connector process that accepts physical devices, as the one of a lab does. Returns its address.
+async function connector(t, env = {}) {
   const server = path.join(root, 'packages/core/src/server.js');
   const child = spawn(process.execPath, ['--input-type=module', '-e', `const { server } = await import(${JSON.stringify(server)}); server.listening || await new Promise((r) => server.once('listening', r)); console.log('PORT=' + server.address().port);`], {
     stdio: ['ignore', 'pipe', 'inherit'],
-    env: { ...process.env, PORT: '0', HOST: '127.0.0.1', OUSIF_DB: ':memory:', OUSIF_ALLOW_LIVE: 'true', OUSIF_API_KEY: 'lab-key', OUSIF_ADAPTER_PATHS: '' },
+    env: { ...process.env, PORT: '0', HOST: '127.0.0.1', OUSIF_DB: ':memory:', OUSIF_ALLOW_LIVE: 'true', OUSIF_API_KEY: 'lab-key', OUSIF_ADAPTER_PATHS: '', ...env },
   });
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'ousif-edge-'));
-  t.after(() => { child.kill(); fs.rmSync(folder, { recursive: true, force: true }); });
+  t.after(() => child.kill());
   let output = '';
   while (!/PORT=\d+/.test(output)) output += (await once(child.stdout, 'data'))[0];
-  const url = `http://127.0.0.1:${output.match(/PORT=(\d+)/)[1]}`;
+  return `http://127.0.0.1:${output.match(/PORT=(\d+)/)[1]}`;
+}
+
+test('devices of a vendor without code in the connector are shown online, whatever their interface, and every command to them is refused', { skip }, async (t) => {
+  const url = await connector(t);
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'ousif-edge-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   const call = (route, options = {}) => fetch(`${url}/connector/v1/demo${route}`, { ...options, headers: { 'X-API-Key': 'lab-key', 'Content-Type': 'application/json' } }).then(async (response) => ({ status: response.status, ...(await response.json()) }));
 
   // One model of the example vendor for each kind of interface: a vendor SDK, MAVLink, VDA 5050 and ROS 2. Each reads its stand-in.
@@ -151,4 +157,56 @@ test('devices of a vendor without code in the connector are shown online, whatev
     const stop = await call('/tasks', { method: 'POST', body: JSON.stringify({ device_id: device.device_id, action: 'safety.stop', issuer: 'operator' }) });
     assert.deepEqual([stop.status, stop.error.code], [409, 'LIVE_CONTROL_UNAVAILABLE'], model);
   }
+});
+
+test('ousif-edge verify goes through stages 0 and 1 with a real connector process: a rehearsal with a stand-in, then a device whose cable a person pulls', { skip }, async (t) => {
+  const url = await connector(t, { OUSIF_LIVE_OFFLINE_AFTER_MS: '1500' }); // a lab connector waits 15 seconds; the test does not
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'ousif-verify-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  assert.equal(run(['-m', 'ousif_edge', 'example', '--dir', folder]).status, 0);
+  const program = path.join(folder, 'adapters/example/edge/rover_readonly.py');
+  const config = path.join(folder, 'adapters/example/edge/config/rover.example.json');
+  fs.writeFileSync(config, JSON.stringify({ ...json(config), connector_url: url, report_interval_ms: 100 }));
+  const env = { ...process.env, PYTHONPATH: edge, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8', OUSIF_API_KEY: 'lab-key' };
+  const command = (report) => ['-u', '-m', 'ousif_edge', 'verify', program, '--config', config, '--minutes', '0.03', '--report', path.join(folder, report), '--operator', 'test'];
+  const results = (report) => Object.fromEntries(json(path.join(folder, report, 'report.json')).checks.map((check) => [check.id, check.result]));
+  const passed = (numbers) => Object.fromEntries(numbers.map((number) => [number, 'PASS']));
+  const numbers = ['S0-01', 'S0-02', 'S0-03', 'S0-04', 'S1-01', 'S1-02', 'S1-03', 'S1-04', 'S1-05', 'S1-06', 'S1-07', 'S1-08', 'S1-09', 'S1-10'];
+
+  // With the stand-in for the SDK every check that a program can do passes, and the result is a rehearsal all the same.
+  const rehearsal = spawnSync(python, command('rehearsal'), { encoding: 'utf8', timeout: 120_000, env, input: '' });
+  assert.equal(rehearsal.status, 3, rehearsal.stdout + rehearsal.stderr);
+  assert.deepEqual(results('rehearsal'), { ...passed(numbers), 'S1-03': 'SIMULATED', 'S1-08': 'NOT_APPLICABLE', 'S1-09': 'NOT_APPLICABLE' });
+  assert.deepEqual([json(path.join(folder, 'rehearsal/report.json')).result, json(path.join(folder, 'rehearsal/report.json')).source], ['REHEARSAL', 'SIMULATED']);
+
+  // What the SDK of a vendor looks like to the agent: no mark of a stand-in, and a connection that is lost while the file exists.
+  const sdk = path.join(folder, 'adapters/example/edge/fake_sdk/example_sdk.py');
+  const cable = path.join(folder, 'adapters/example/edge/fake_sdk/unplugged');
+  const vendor = fs.readFileSync(sdk, 'utf8').replace('SIMULATED = True', 'SIMULATED = False').replace('return STATE["connected"]', 'return not __import__("pathlib").Path(__file__).with_name("unplugged").exists()');
+  assert.ok(!vendor.includes('SIMULATED = True') && vendor.includes('unplugged'));
+  fs.writeFileSync(sdk, vendor);
+  const verify = spawn(python, command('device'), { stdio: ['pipe', 'pipe', 'pipe'], env });
+  let said = '';
+  const done = { watching: false, pulled: false, plugged: false };
+  for (const stream of [verify.stdout, verify.stderr]) {
+    stream.setEncoding('utf8');
+    stream.on('data', (text) => {
+      said += text;
+      if (!done.watching && said.includes('准备好后按回车')) { done.watching = true; verify.stdin.write('\n'); }
+      if (!done.pulled && said.includes('断开之后按回车')) { done.pulled = true; fs.writeFileSync(cable, ''); verify.stdin.write('\n'); }
+      if (!done.plugged && said.includes('接好之后按回车')) { done.plugged = true; fs.rmSync(cable); verify.stdin.write('\n'); }
+    });
+  }
+  const timer = setTimeout(() => verify.kill(), 120_000);
+  const [status] = await once(verify, 'exit');
+  clearTimeout(timer);
+  // Everything passed with a device; only the ten minutes of stage 1 are missing, which no test waits for.
+  assert.equal(status, 3, said);
+  assert.deepEqual(results('device'), passed(numbers), said);
+  const report = json(path.join(folder, 'device/report.json'));
+  assert.deepEqual([report.result, report.source, report.rehearsal.length, report.connector.simulation_only, report.reporting.interruptions], ['REHEARSAL', 'DEVICE', 1, false, 0]);
+  assert.deepEqual(done, { watching: true, pulled: true, plugged: true });
+  const text = fs.readFileSync(path.join(folder, 'device/report.md'), 'utf8');
+  assert.match(text, /\| S1-05 \| 停止指令被拒绝 \| POST \/tasks 返回 409 LIVE_CONTROL_UNAVAILABLE \| 通过 \| 返回 409 LIVE_CONTROL_UNAVAILABLE \|/);
+  assert.ok(!(text + JSON.stringify(report)).includes('lab-key'), 'the access key is not in the report');
 });
