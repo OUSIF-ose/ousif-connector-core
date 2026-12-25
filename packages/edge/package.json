@@ -1,6 +1,6 @@
 {
   "name": "@ousif/edge",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "The read-only edge agent as a Python package (ousif-edge): the agent, the common state fields, the generator and the checks for every vendor's adapter.",
@@ -15,6 +15,7 @@
   },
   "license": "Apache-2.0",
   "devDependencies": {
+    "aedes": "^2.2.1",
     "ajv": "^8.20.0"
   }
 }

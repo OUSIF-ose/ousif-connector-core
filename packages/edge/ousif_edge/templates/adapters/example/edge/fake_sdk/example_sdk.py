@@ -6,6 +6,7 @@ ones. Tests change STATE to simulate a fault.
 import math
 import time
 
+SIMULATED = True  # the agent marks every state that it reads from this module with the warning SIMULATED_SOURCE
 STATE = {"reachable": True, "connected": True, "battery": 0.82, "mode": "PATROL", "alerts": [], "tray_open": False}
 RADIUS_M = 5.0
 SPEED_KMH = 1.8

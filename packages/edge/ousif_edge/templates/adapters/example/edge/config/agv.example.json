@@ -1,0 +1,14 @@
+{
+  "connector_url": "http://127.0.0.1:18080",
+  "tenant": "demo",
+  "profile": "../../profiles/agv.device-profile.json",
+  "report_interval_ms": 1000,
+  "agv": {
+    "simulate": true,
+    "simulate_version": "2.1.0",
+    "broker": "mqtt://192.0.2.20:1883",
+    "topic": "uagv/v2/EXAMPLE/agv-01",
+    "state_timeout_s": 60,
+    "connect_timeout_s": 40
+  }
+}

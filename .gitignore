@@ -5,5 +5,7 @@ dist/
 *.log
 __pycache__/
 *.egg-info/
+# Left by pip when it installs packages/edge from this folder
+packages/edge/build/
 # Holds the API key of a lab connector
 deploy/lab.env

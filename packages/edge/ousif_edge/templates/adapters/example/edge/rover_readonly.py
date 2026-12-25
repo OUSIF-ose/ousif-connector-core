@@ -40,6 +40,7 @@ class RoverReader(Reader):
         if connection is None:
             raise DeviceLost(f"{settings['robot_ip']} 没有回应。先核对设备是否开机、网线和地址")
         self.robot = ReadOnly(connection, self.FUNCTIONS)
+        self.simulated = getattr(sdk, "SIMULATED", False)  # the stand-in in fake_sdk says so; a vendor SDK does not
 
     def read(self) -> dict:
         if not self.robot.is_connected():

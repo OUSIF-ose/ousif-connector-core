@@ -22,7 +22,10 @@ EDGE = Path(__file__).resolve().parents[1]
 INSIDE = ["ousif_edge/__init__.py", "ousif_edge/__main__.py", "ousif_edge/cli.py", "ousif_edge/checks.py", "ousif_edge/scaffold.py", "ousif_edge/schema.py",
           "ousif_edge/testing.py", "ousif_edge/schemas/device-state.schema.json", "ousif_edge/schemas/binding.schema.json",
           "ousif_edge/schemas/device-profile.schema.json", "ousif_edge/templates/adapters/example/README.md",
-          "ousif_edge/templates/adapters/example/profiles/rover.device-profile.json", "ousif_edge/templates/adapters/example/edge/rover_readonly.py"]
+          "ousif_edge/templates/adapters/example/profiles/rover.device-profile.json", "ousif_edge/templates/adapters/example/edge/rover_readonly.py",
+          "ousif_edge/protocols/__init__.py", "ousif_edge/protocols/mavlink.py", "ousif_edge/protocols/vda5050.py", "ousif_edge/protocols/ros2.py",
+          "ousif_edge/sim/__init__.py", "ousif_edge/sim/mavlink.py", "ousif_edge/sim/vda5050.py", "ousif_edge/sim/ros2.py",
+          *(f"ousif_edge/templates/adapters/example/edge/{model}_readonly.py" for model in ("drone", "agv", "helper"))]
 
 
 def fail(message: str) -> None:
@@ -73,15 +76,16 @@ def main() -> None:
             fail(f"the installed command does not report version {version}")
         if not Path(run(programs / "python", "-c", "import ousif_edge; print(ousif_edge.__file__)", cwd=work).strip()).is_relative_to(environment.resolve()):
             fail("the package that was tried is not the installed one")
-        run(command, "new", "acme", "r2", cwd=work)
-        state = json.loads(run(programs / "python", "adapters/acme/edge/r2_readonly.py", "--config", "adapters/acme/edge/config/r2.example.json", "--once", cwd=work))
-        if "battery_percent" not in state:
-            fail(f"the reader of a new vendor did not print a state: {state}")
+        for model, interface in (("r2", "sdk"), ("x1", "mavlink"), ("t100", "vda5050"), ("m1", "ros2")):
+            run(command, "new", "acme", model, "--interface", interface, cwd=work)
+            state = json.loads(run(programs / "python", f"adapters/acme/edge/{model}_readonly.py", "--config", f"adapters/acme/edge/config/{model}.example.json", "--once", cwd=work))
+            if "battery_percent" not in state or "SIMULATED_SOURCE" not in state["warnings"]:
+                fail(f"the reader of a new {interface} device did not print the state of its stand-in: {state}")
         if "TODO" not in run(command, "check", "--vendor", "acme", cwd=work, expect=1):
             fail("the check of a new vendor must list the open points of the template")
         run(command, "example", cwd=work)
         run(command, "check", "--vendor", "example", cwd=work)
-    print(f"PASS {wheel.name} and {source.name}: built, installed into a fresh environment, and new, example and check tried outside the repository")
+    print(f"PASS {wheel.name} and {source.name}: built, installed into a fresh environment, and new (every kind of interface), example and check tried outside the repository")
 
 
 if __name__ == "__main__":

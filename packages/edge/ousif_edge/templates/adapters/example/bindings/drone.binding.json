@@ -1,0 +1,45 @@
+{
+  "binding_id": "example-drone",
+  "binding_version": "0.1.0",
+  "status": "documented-not-verified-on-robot",
+  "status_note": "示例：设备不存在。对应关系来自 MAVLink common 消息集，由 ousif-edge 的通用读取程序实现；换成真机后逐条在机上核对。",
+  "vendor_sdk": {
+    "name": "MAVLink common message set",
+    "version": "MAVLink 2，也接受 MAVLink 1",
+    "manual": "https://mavlink.io/en/messages/common.html",
+    "runtime": "ousif-edge，只用 Python 标准库"
+  },
+  "connection": {
+    "vendor_interface": "遥测转发：UDP（在本机端口上接收）或 TCP（连接遥测服务器）",
+    "takes_control": false,
+    "note": "只接收飞控已经在发送的遥测，不发送心跳、不请求数据流、不发送任何指令，所以不会影响飞控的地面站失联保护，也不会改变控制权。断开后飞控没有任何变化"
+  },
+  "coordinate_frame": "position 为 WGS-84；position_m 是飞控本地原点的北、东、地坐标；rpy_rad 已从 MAVLink 的前、右、下机体系换算成前、左、上，偏航以正北为 0、逆时针为正",
+  "state": [
+    {"ousif": "battery_percent", "vendor_interface": "BATTERY_STATUS.battery_remaining，没有时用 SYS_STATUS.battery_remaining", "returns": "%，-1 表示没有", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "battery_voltage_v", "vendor_interface": "SYS_STATUS.voltage_battery", "returns": "mV，65535 表示没有", "conversion": "除以 1000", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "battery_current_a", "vendor_interface": "BATTERY_STATUS.current_battery，没有时用 SYS_STATUS.current_battery", "returns": "cA，放电为正，-1 表示没有", "conversion": "除以 100 并取负", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "battery_temperature_c", "vendor_interface": "BATTERY_STATUS.temperature", "returns": "0.01 °C，32767 表示没有", "conversion": "除以 100", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "charging", "vendor_interface": "BATTERY_STATUS.charge_state", "returns": "MAV_BATTERY_CHARGE_STATE，0 表示没有", "conversion": "等于 CHARGING 时为 true", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "position", "vendor_interface": "GLOBAL_POSITION_INT.lat、lon、alt", "returns": "1e-7 °，海拔 mm", "conversion": "除以 1e7 和 1000；没有定位时不上报", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "relative_altitude_m", "vendor_interface": "GLOBAL_POSITION_INT.relative_alt", "returns": "mm，相对起飞点", "conversion": "除以 1000", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "heading_deg", "vendor_interface": "GLOBAL_POSITION_INT.hdg，没有时用 VFR_HUD.heading", "returns": "0.01 °，65535 表示没有", "conversion": "除以 100", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "position_m", "vendor_interface": "LOCAL_POSITION_NED.x、y、z", "returns": "m，北、东、地", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "rpy_rad", "vendor_interface": "ATTITUDE.roll、pitch、yaw", "returns": "rad，机体系为前、右、下", "conversion": "俯仰和偏航取负", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "speed_m_s", "vendor_interface": "LOCAL_POSITION_NED.vx、vy，没有时用 GLOBAL_POSITION_INT.vx、vy 或 VFR_HUD.groundspeed", "returns": "m/s 或 cm/s", "conversion": "水平速度的大小", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "body_velocity_m_s", "vendor_interface": "同上的速度，加 ATTITUDE", "returns": "北、东、地方向的速度", "conversion": "按姿态转到机体系，再换成前、左、上", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "control_mode", "vendor_interface": "HEARTBEAT.custom_mode", "returns": "飞控自己的模式代码；含义写在配置的 modes 里", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "system_mode", "vendor_interface": "HEARTBEAT.base_mode 的 MAV_MODE_FLAG_SAFETY_ARMED 位", "returns": "ARMED 或 DISARMED", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "system_status", "vendor_interface": "HEARTBEAT.system_status", "returns": "MAV_STATE 的名称", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "alert_codes", "vendor_interface": "SYS_STATUS 的 present、enabled、health 三个位图", "returns": "已启用但不健康的传感器，用 MAV_SYS_STATUS_SENSOR 的名称", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "example_landed_state", "vendor_interface": "EXTENDED_SYS_STATE.landed_state", "returns": "ON_GROUND、IN_AIR、TAKEOFF、LANDING", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "example_gps_fix", "vendor_interface": "GPS_RAW_INT.fix_type", "returns": "GPS_FIX_TYPE 的名称", "used_by": "ousif_edge.protocols.mavlink"},
+    {"ousif": "example_satellites", "vendor_interface": "GPS_RAW_INT.satellites_visible", "returns": "颗数，255 表示没有", "used_by": "ousif_edge.protocols.mavlink"}
+  ],
+  "actions": [
+    {"ousif": "status.query", "vendor_interface": "上面的遥测消息", "status": "documented"},
+    {"ousif": "safety.stop", "vendor_interface": null, "status": "no-equivalent", "note": "读取程序不能发送任何 MAVLink 报文；停止只能由飞手操作"}
+  ],
+  "verify_on_robot": ["飞控固件和版本", "遥测转发到实验室电脑的方式，以及转发是否单向", "用 --once 看真机实际发送哪些消息，Profile 里只保留读得到的状态", "电量、高度、航向与地面站是否一致", "抬高机头时俯仰应变小，机头向右转时偏航应变小", "多块电池或多台飞机在同一条链路上时的编号"],
+  "sources": {"消息定义": "https://mavlink.io/en/messages/common.html"}
+}

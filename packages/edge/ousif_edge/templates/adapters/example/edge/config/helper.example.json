@@ -1,0 +1,20 @@
+{
+  "connector_url": "http://127.0.0.1:18080",
+  "tenant": "demo",
+  "profile": "../../profiles/helper.device-profile.json",
+  "report_interval_ms": 1000,
+  "helper": {
+    "simulate": true,
+    "topics": {
+      "battery": "/battery_state",
+      "odometry": "/odom",
+      "fix": null,
+      "joints": "/joint_states",
+      "diagnostics": "/diagnostics",
+      "emergency_stop": "/emergency_stop"
+    },
+    "joints": ["arm_joint_1", "arm_joint_2", "arm_joint_3", "arm_joint_4", "arm_joint_5", "arm_joint_6"],
+    "max_age_s": 5,
+    "connect_timeout_s": 20
+  }
+}

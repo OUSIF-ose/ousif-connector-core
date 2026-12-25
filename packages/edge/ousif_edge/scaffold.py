@@ -1,7 +1,8 @@
 """Creates the files of a new vendor or a further model from the example vendor. Nothing is overwritten.
 
-    ousif-edge new acme r2                   vendor acme, model r2, a vendor SDK
-    ousif-edge example                       the complete example vendor, to rehearse without a robot
+    ousif-edge new acme r2                         vendor acme, model r2, with an SDK of the vendor
+    ousif-edge new acme x1 --interface mavlink     a device that speaks a standard protocol needs no reading code
+    ousif-edge example                             the complete example vendor, to rehearse without a robot
 
 The example vendor in templates/adapters/example has one imaginary model for each kind of interface. Facts about a
 device are never copied from it: a wrong stop method in a Profile is worse than none, so they become TODO.
@@ -22,24 +23,33 @@ GUIDE = "https://github.com/OUSIF-ose/ousif-docs/blob/main/devices/new-device.md
 
 
 class Kind(NamedTuple):
-    """One kind of interface: which model of the example vendor is copied and what is blanked in its files."""
+    """One kind of interface: which model of the example vendor is copied, and how its files are turned into a start."""
     model: str  # the model of the example vendor
     english: str
     chinese: str
-    interface: str  # what the engineer has to provide, for the list of kinds
+    interface: str  # for the list of kinds in the help
+    protocol: bool = True  # False: the vendor has an SDK of its own, so the binding and the reader hold facts about it
     shared: tuple[str, ...] = ()  # files that the models of one vendor share; kept when a further model is added
-    binding_facts: bool = True  # True: the binding describes a vendor SDK, so its entries are blanked too
-    config_blanks: tuple[tuple[str, str], ...] = ()  # settings of the configuration that become TODO
+    config: tuple[tuple[str, str], ...] = ()  # in the configuration file: (regular expression, what replaces it)
+    binding: tuple[tuple[str, str], ...] = ()  # the same for the binding file
 
 
+TODO_MODES = '"modes": {"TODO": "飞控的模式代码和名称，例如 \\"4\\": \\"HOLD\\"。不知道就写成 {}"}'
 KINDS = {
-    "sdk": Kind("rover", "Example Rover", "示例巡检车", "厂商 SDK 的函数", shared=("edge/fake_sdk/example_sdk.py",),
-                config_blanks=(("robot_ip", "TODO 设备地址"),)),
+    "sdk": Kind("rover", "Example Rover", "示例巡检车", "厂商自己的 SDK", protocol=False, shared=("edge/fake_sdk/example_sdk.py",),
+                config=((r'"robot_ip": "[^"]*"', '"robot_ip": "TODO 设备地址"'),)),
+    "mavlink": Kind("drone", "Example Drone", "示例无人机", "MAVLink 遥测，例如 ArduPilot、PX4 飞控", config=((r'"modes": \{[^}]*\}', TODO_MODES),)),
+    "vda5050": Kind("agv", "Example AGV", "示例搬运车", "VDA 5050 的搬运机器人和 AGV",
+                    config=((r'"broker": "[^"]*"', '"broker": "TODO MQTT 代理的地址，写成 mqtt://地址:端口，用 TLS 时写 mqtts://"'),
+                            (r'"topic": "[^"]*"', '"topic": "TODO 这台设备的主题前缀，例如 uagv/v2/厂商/序列号"'))),
+    "ros2": Kind("helper", "Example Helper", "示例服务机器人", "ROS 2 的标准消息，例如 BatteryState、Odometry、JointState",
+                 config=((r'\n\s*"joints": \[[^\]]*\],', ""),),  # without it, the joints are reported in the order of the message
+                 binding=((r'"conversion": "按配置里 joints [^"]*"', '"conversion": "TODO 关节的名称和顺序。要固定顺序，就在配置里加一项 joints 列出名称"'),)),
 }
 
 PROFILE_BLANKS = {
     "device_type": "TODO", "vendor": "TODO 厂商名称", "model": "TODO 铭牌上的准确型号", "firmware_version": "TODO 在设备上查到的版本",
-    "endpoint": "TODO 从实验室电脑访问设备用的地址", "minimal_risk_state": "TODO", "vendor_sdk": "TODO 厂商 SDK 或接口文档的名称和版本",
+    "endpoint": "TODO 从实验室电脑访问设备用的地址", "minimal_risk_state": "TODO", "vendor_sdk": "TODO 厂商 SDK、协议或接口文档的名称和版本",
     "onsite_stop": "TODO 现场人员不靠电脑怎么让它停下来：按哪个键，设备会变成什么样",
 }
 
@@ -60,14 +70,22 @@ def profile(text: str, _kind: Kind) -> str:
 
 def binding(text: str, kind: Kind) -> str:
     text = blank(text, "status_note", "TODO 资料来源和核对日期")
+    if kind.protocol:
+        # What the protocol defines stays; what only this device can tell becomes a question.
+        for pattern, replacement in kind.binding:
+            text = re.sub(pattern, lambda _found: replacement, text, count=1)
+        return blank(text, "runtime", "TODO 设备上的固件或软件，名称和版本")
     text = blank(text, "(?:version|manual|runtime|手册)", "TODO", every=True)
-    if kind.binding_facts:
-        text = blank(text, "vendor_(?:method|sdk)", "TODO", every=True)
-        text = blank(text, "(?:name|returns|conversion|precondition|effect|note|coordinate_frame)", "TODO", every=True)
+    text = blank(text, "vendor_(?:method|sdk)", "TODO", every=True)
+    text = blank(text, "(?:name|returns|conversion|precondition|effect|note|coordinate_frame)", "TODO", every=True)
     return text.replace('"note": "TODO"', '"note": "TODO 连接和断开时设备会做什么。遥控器会失去控制权的，takes_control 改成 true"', 1)
 
 
 def program(text: str, kind: Kind) -> str:
+    if kind.protocol:
+        # The reader itself is done; only the sentences about the example go.
+        text = text.replace(", a device that does not exist and speaks", ", which speaks", 1)
+        return re.sub(r" `ousif-edge new [^`]*` copies this file\.", "", text, count=1)
     opening = f'''"""Read-only edge agent for the {kind.english}.
 
 TODO 连接和断开时设备会做什么，连接前要不要先处于安全姿态 / what the device does when the agent connects and disconnects
@@ -86,8 +104,8 @@ TODO 改成与厂商 SDK 相同的函数、单位和返回值 / give it the func
 
 
 def config(text: str, kind: Kind) -> str:
-    for name, value in kind.config_blanks:
-        text = blank(text, name, value)
+    for pattern, replacement in kind.config:
+        text = re.sub(pattern, lambda _found: replacement, text, count=1)
     return text
 
 
@@ -144,12 +162,18 @@ def new(folder: Path, vendor: str, model: str, kind_name: str = "sdk") -> list[s
 
 
 def example(folder: Path) -> list[str]:
-    """Copies the complete example vendor to adapters/example. It runs as it is, against a stand-in for the device."""
+    """Copies the complete example vendor to adapters/example and returns the names of the files that were missing.
+
+    Files that are there with the same content are left alone, so the command can be run again. One that differs is
+    never overwritten: then nothing is written and Refused names it.
+    """
     target = Path(folder, "adapters/example")
     files = sorted(file for file in EXAMPLE.rglob("*") if file.is_file() and "__pycache__" not in file.parts and file.suffix != ".pyc")
-    present = [file.relative_to(EXAMPLE).as_posix() for file in files if (target / file.relative_to(EXAMPLE)).exists()]
-    if present:
-        raise Refused("已经有这些文件，没有改动：\n" + "\n".join(f"  adapters/example/{file}" for file in present))
+    changed = [file.relative_to(EXAMPLE).as_posix() for file in files
+               if (target / file.relative_to(EXAMPLE)).exists() and (target / file.relative_to(EXAMPLE)).read_bytes() != file.read_bytes()]
+    if changed:
+        raise Refused("这些文件已经存在，而且内容和示例不同，没有改动：\n" + "\n".join(f"  adapters/example/{file}" for file in changed))
+    files = [file for file in files if not (target / file.relative_to(EXAMPLE)).exists()]
     for file in files:
         copy = target / file.relative_to(EXAMPLE)
         copy.parent.mkdir(parents=True, exist_ok=True)

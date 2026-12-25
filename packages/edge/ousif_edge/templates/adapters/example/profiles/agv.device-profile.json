@@ -1,0 +1,55 @@
+{
+  "profile_version": "1.1.0",
+  "profile_id": "example-agv",
+  "media_type": "application/ousif-device-profile+json",
+  "spec_version": "1.0",
+  "device": {
+    "device_id": "example-agv-lab-01",
+    "name": "示例搬运车 实验室 01",
+    "device_type": "AGV",
+    "vendor": "EXAMPLE",
+    "model": "AGV",
+    "serial_ref": "asset-register/example-agv-01",
+    "firmware_version": "1.0.0"
+  },
+  "capabilities": {
+    "level": "Level 1",
+    "actions": ["status.query"],
+    "properties": ["battery_percent", "battery_voltage_v", "charging", "position_m", "speed_m_s", "body_velocity_m_s", "control_mode", "emergency_stop", "alert_codes", "example_theta_rad", "example_map_id", "example_driving", "example_paused", "example_order_id", "example_last_node_id"],
+    "events": ["availability_state"]
+  },
+  "performance": {
+    "max_speed_m_s": 1.5,
+    "max_payload_kg": 600
+  },
+  "interfaces": {
+    "adapter_id": "ousif-edge-readonly",
+    "endpoint": "mqtt://192.0.2.20:1883",
+    "transport": "VDA5050",
+    "heartbeat_ms": 1000,
+    "clock_source": "NTP"
+  },
+  "collaboration": {
+    "roles": ["OBSERVER"],
+    "lease_required": true,
+    "time_sync_required": true
+  },
+  "safety": {
+    "local_safety": true,
+    "offline_policy": "READ_ONLY",
+    "minimal_risk_state": "STOPPED_WITH_BRAKE",
+    "software_stop_not_estop": true
+  },
+  "security": {
+    "identity_mode": "API_KEY",
+    "data_level": "L1",
+    "profile_signature": "UNSIGNED_TEST",
+    "trust_state": "TEST_UNTRUSTED",
+    "credential_fields_allowed": false
+  },
+  "integration": {
+    "stage": "READ_ONLY",
+    "vendor_sdk": "VDA 5050 2.1.0，MQTT 3.1.1",
+    "onsite_stop": "按下车身四角任意一个红色急停按钮，车辆立即刹停；恢复时先拔起按钮，再按复位键"
+  }
+}

@@ -11,7 +11,7 @@ import ousif_edge as edge
 
 
 class StubConnector:
-    """A connector that keeps what it receives; `answers` overrides the status of the next requests."""
+    """A connector that keeps what it receives. `answers` overrides the next replies: a status, or "garbage" or "cut" for a broken one."""
 
     def __init__(self):
         self.requests, self.answers = [], []
@@ -22,6 +22,10 @@ class StubConnector:
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 stub.requests.append((self.path, self.headers.get("X-API-Key"), body))
                 status = stub.answers.pop(0) if stub.answers else 200
+                if status in ("garbage", "cut"):  # a connector that is restarted in the middle of a reply
+                    self.wfile.write(b"not http\r\n\r\n" if status == "garbage" else b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{")
+                    self.close_connection = True
+                    return
                 text = json.dumps({"data": {}} if status < 400 else {"error": {"code": "TEST", "message": "测试"}}).encode()
                 self.send_response(status)
                 self.send_header("Content-Length", str(len(text)))

@@ -1,0 +1,41 @@
+{
+  "binding_id": "example-agv",
+  "binding_version": "0.1.0",
+  "status": "documented-not-verified-on-robot",
+  "status_note": "示例：设备不存在。对应关系来自 VDA 5050 的 state 消息，由 ousif-edge 的通用读取程序实现；换成真机后逐条在车上核对。",
+  "vendor_sdk": {
+    "name": "VDA 5050",
+    "version": "2.x 和 3.x；版本 3 改名的字段两种都认",
+    "manual": "https://github.com/VDA5050/VDA5050",
+    "runtime": "ousif-edge，只用 Python 标准库；MQTT 3.1.1"
+  },
+  "connection": {
+    "vendor_interface": "车辆所用的 MQTT 代理：订阅这台车的 state、connection、visualization 三个主题，QoS 0",
+    "takes_control": false,
+    "note": "只订阅，不发布任何消息，所以不可能发出 order 或 instantActions，也不设置遗嘱。车辆和车队管理系统不受影响，断开后也没有任何变化"
+  },
+  "coordinate_frame": "position_m 是 VDA 5050 的地图坐标，原点和方向由 example_map_id 指明的地图决定，z 固定为 0；body_velocity_m_s 以车头为 x、左侧为 y",
+  "state": [
+    {"ousif": "battery_percent", "vendor_topic": "state", "returns": "batteryState.batteryCharge，版本 3 为 powerSupply.stateOfCharge；%", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "battery_voltage_v", "vendor_topic": "state", "returns": "batteryState.batteryVoltage，版本 3 在 powerSupply 里；V", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "charging", "vendor_topic": "state", "returns": "batteryState.charging，版本 3 在 powerSupply 里", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "position_m", "vendor_topic": "visualization，没有时用 state", "returns": "agvPosition.x、y，版本 3 为 mobileRobotPosition；m", "conversion": "z 写 0；车辆报告没有定位时不上报", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "speed_m_s", "vendor_topic": "visualization，没有时用 state", "returns": "velocity.vx、vy；m/s", "conversion": "取大小", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "body_velocity_m_s", "vendor_topic": "visualization，没有时用 state", "returns": "velocity.vx、vy；m/s", "conversion": "向上的分量写 0", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "control_mode", "vendor_topic": "state", "returns": "operatingMode，例如 AUTOMATIC、MANUAL", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "emergency_stop", "vendor_topic": "state", "returns": "safetyState.eStop，版本 3 为 activeEmergencyStop", "conversion": "不是 NONE 时为 true", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "alert_codes", "vendor_topic": "state", "returns": "errors 里每一项的 errorType", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "example_theta_rad", "vendor_topic": "visualization，没有时用 state", "returns": "agvPosition.theta；rad，地图坐标里的朝向", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "example_map_id", "vendor_topic": "visualization，没有时用 state", "returns": "agvPosition.mapId", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "example_driving", "vendor_topic": "state", "returns": "driving", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "example_paused", "vendor_topic": "state", "returns": "paused", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "example_order_id", "vendor_topic": "state", "returns": "orderId", "used_by": "ousif_edge.protocols.vda5050"},
+    {"ousif": "example_last_node_id", "vendor_topic": "state", "returns": "lastNodeId", "used_by": "ousif_edge.protocols.vda5050"}
+  ],
+  "actions": [
+    {"ousif": "status.query", "vendor_topic": "state", "status": "documented"},
+    {"ousif": "safety.stop", "vendor_topic": null, "status": "no-equivalent", "note": "读取程序不能发布消息；VDA 5050 的暂停和取消属于 instantActions，由车队管理系统发出"}
+  ],
+  "verify_on_robot": ["车辆实现的 VDA 5050 版本", "代理的地址、主题前缀，以及给只读账号的订阅权限", "用 --once 看真机实际发布哪些字段，Profile 里只保留读得到的状态", "电量、位置和运行模式与车队管理系统是否一致", "按下急停后 emergency_stop 是否变为 true", "车辆断电后 connection 主题是否变为 CONNECTIONBROKEN"],
+  "sources": {"规范和消息格式": "https://github.com/VDA5050/VDA5050"}
+}

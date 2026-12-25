@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import math
 import os
@@ -17,13 +18,14 @@ import signal
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 VERSION = __version__
 
 
@@ -83,6 +85,7 @@ class Reader:
     source = ""  # the vendor interface that the values come from; part of every report
     reconnect = False  # True: after DeviceLost, call close() and connect() again; not needed if the SDK reconnects itself
     confirm: Confirm | None = None  # with it, only a person connects the device: the agent never reconnects
+    simulated = False  # connect() sets it to True when the values come from a stand-in and not from a device
 
     def __init__(self, config: dict):
         self.config = config
@@ -178,6 +181,17 @@ def tidy(state: dict) -> dict:
     return {**kept, "unread_fields": [*state.get("unread_fields", []), *lost]}
 
 
+SIMULATED = "SIMULATED_SOURCE"  # the warning in every state that does not come from a device
+
+
+def current(reader) -> dict:
+    """The state as it is reported: tidy, and marked if it comes from a stand-in for the device."""
+    state = tidy(reader.read())
+    if reader.simulated and SIMULATED not in state.get("warnings", []):
+        state["warnings"] = [*state.get("warnings", []), SIMULATED]
+    return state
+
+
 def profile_digest(profile: dict) -> str:
     """SHA-256 of the canonical JSON: sorted keys, no spaces. It identifies the content and is not a signature."""
     text = json.dumps(profile, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -215,6 +229,13 @@ def unfinished(value, path: str = "") -> list[str]:
 
 class Connector:
     def __init__(self, url: str, tenant: str, api_key: str, timeout_s: float = 3.0):
+        try:
+            parts = urllib.parse.urlsplit(str(url))
+            usable = parts.scheme in ("http", "https") and bool(parts.hostname) and (parts.port or 1) > 0
+        except ValueError:  # a port that is not a number
+            usable = False
+        if not usable:
+            raise ConfigError(f"connector_url 写成 http://地址:端口，例如 http://127.0.0.1:18080，现在是 {url!r}")
         self.base = f"{url.rstrip('/')}/connector/v1/{tenant}"
         self.api_key = api_key
         self.timeout_s = timeout_s
@@ -236,6 +257,8 @@ def describe(error: Exception) -> str:
             return f"连接器返回 {error.code}"
     if isinstance(error, ValueError):
         return "连接器地址返回的不是连接器的内容，核对 connector_url"
+    if isinstance(error, http.client.HTTPException):
+        return f"连接器的回应不完整：{type(error).__name__}"
     return f"连不上连接器：{getattr(error, 'reason', error)}"
 
 
@@ -266,7 +289,7 @@ class Agent:
             if self.lost and self.reader.reconnect and not self.reader.confirm:
                 self.reader.close()
                 self.reader.connect()
-            state = tidy(self.reader.read())
+            state = current(self.reader)
         except DeviceLost as error:
             self.lost = True
             self.problem(f"读不到设备：{error}")
@@ -291,7 +314,7 @@ class Agent:
                 self.registered = True
                 log(f"已登记真机 {self.body['device_id']}（只读）")
             self.connector.post("/telemetry", sample)
-        except (OSError, ValueError) as error:  # URLError, HTTPError and timeouts are OSErrors
+        except (OSError, ValueError, http.client.HTTPException) as error:  # URLError, HTTPError and timeouts are OSErrors
             if isinstance(error, urllib.error.HTTPError) and error.code == 404:
                 self.registered = False  # the connector was reset; register again
             self.problem(describe(error))
@@ -345,8 +368,10 @@ def main(make_reader, description: str) -> int:
             raise ConfigError(make_reader.confirm.refusal)
         reader = make_reader(config)
         reader.connect()
+        if reader.simulated:
+            print(f"注意：数据来自模拟的设备，不是真机。每一条状态都带有提醒 {SIMULATED}", file=sys.stderr)
         if arguments.once:
-            state = tidy(reader.read())
+            state = current(reader)
             print(json.dumps(state, ensure_ascii=False, indent=2), flush=True)
             for line in remarks(state, profile) or ["状态字段与通用字段表和 Profile 一致"]:
                 print(f"核对：{line}", file=sys.stderr)

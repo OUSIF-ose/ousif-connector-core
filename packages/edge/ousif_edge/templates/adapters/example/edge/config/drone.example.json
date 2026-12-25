@@ -1,0 +1,15 @@
+{
+  "connector_url": "http://127.0.0.1:18080",
+  "tenant": "demo",
+  "profile": "../../profiles/drone.device-profile.json",
+  "report_interval_ms": 1000,
+  "drone": {
+    "simulate": true,
+    "listen": "udp://0.0.0.0:14550",
+    "system_id": 1,
+    "component_id": 1,
+    "max_age_s": 3,
+    "connect_timeout_s": 10,
+    "modes": {"0": "MANUAL", "4": "HOLD", "5": "MISSION", "6": "RETURN"}
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "profile_version": "1.1.0",
+  "profile_id": "example-helper",
+  "media_type": "application/ousif-device-profile+json",
+  "spec_version": "1.0",
+  "device": {
+    "device_id": "example-helper-lab-01",
+    "name": "示例服务机器人 实验室 01",
+    "device_type": "SERVICE_ROBOT",
+    "vendor": "EXAMPLE",
+    "model": "Helper",
+    "serial_ref": "asset-register/example-helper-01",
+    "firmware_version": "1.0.0"
+  },
+  "capabilities": {
+    "level": "Level 1",
+    "actions": ["status.query"],
+    "properties": ["battery_percent", "battery_voltage_v", "battery_current_a", "battery_temperature_c", "charging", "position_m", "rpy_rad", "speed_m_s", "body_velocity_m_s", "joint_positions_rad", "emergency_stop", "alert_codes"],
+    "events": ["availability_state"]
+  },
+  "performance": {
+    "max_speed_m_s": 1.2,
+    "max_payload_kg": 5
+  },
+  "interfaces": {
+    "adapter_id": "ousif-edge-readonly",
+    "endpoint": "ROS_DOMAIN_ID=0",
+    "transport": "ROS2",
+    "heartbeat_ms": 1000,
+    "clock_source": "NTP"
+  },
+  "collaboration": {
+    "roles": ["OBSERVER"],
+    "lease_required": true,
+    "time_sync_required": true
+  },
+  "safety": {
+    "local_safety": true,
+    "offline_policy": "READ_ONLY",
+    "minimal_risk_state": "STOPPED_ARM_HOLDING",
+    "software_stop_not_estop": true
+  },
+  "security": {
+    "identity_mode": "API_KEY",
+    "data_level": "L1",
+    "profile_signature": "UNSIGNED_TEST",
+    "trust_state": "TEST_UNTRUSTED",
+    "credential_fields_allowed": false
+  },
+  "integration": {
+    "stage": "READ_ONLY",
+    "vendor_sdk": "ROS 2 Humble，标准消息包 sensor_msgs、nav_msgs、diagnostic_msgs",
+    "onsite_stop": "按下机身背后的红色急停按钮，底盘刹停、机械臂保持当前姿态"
+  }
+}
