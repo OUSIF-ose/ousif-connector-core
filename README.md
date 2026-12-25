@@ -2,7 +2,7 @@
 
 > OUSIF 连接器中台参考实现：核心、风险减量库、适配器、控制台和部署清单放在同一个仓库里，一起测试、一起构建、一起发版。
 
-当前版本 `0.10.0`，是 Node.js 单节点参考实现。公开部署只连接模拟设备；在实验室里，任何厂商的真机都可以通过边缘代理只读接入，不用改连接器的代码。目前写好读取程序的有智元 D1 Ultra 和灵犀 X2。连接器不会向真机发送任何指令，软件停止也不发送。
+当前版本 `0.10.0`，是 Node.js 单节点参考实现。公开部署只连接模拟设备；在实验室里，任何厂商的真机都可以通过边缘代理只读接入，不用改连接器的代码。目前写好读取程序的有智元 D1 Ultra 和灵犀 X2；使用 MAVLink、VDA 5050 或 ROS 2 标准消息的设备有通用的读取程序，还没有在真机上用过。连接器不会向真机发送任何指令，软件停止也不发送。
 
 ## 目录
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `packages/core` | 连接器核心：统一信封、控制租约、设备 Profile、授权、保险中台存储与 HTTP API | ousif-connector-core |
 | `packages/risk-reduction` | 独立风险减量库与保险协作逻辑（`@ousif/risk-reduction`） | ousif-risk-reduction |
-| `packages/edge` | 真机只读接入的公共部分，所有厂商共用：可以安装的 Python 包 `ousif-edge`，包括边缘代理、通用状态字段、检查命令和新厂商生成命令，并带有演练用的示例厂商（`@ousif/edge`） | — |
+| `packages/edge` | 真机只读接入的公共部分，所有厂商共用：可以安装的 Python 包 `ousif-edge`，包括边缘代理、通用状态字段、检查命令和新厂商生成命令，MAVLink、VDA 5050、ROS 2 三种协议的通用只读读取程序，以及演练用的示例厂商（`@ousif/edge`） | — |
 | `adapters/dji-cloud` | DJI Cloud 只读映射演示（`@ousif/adapter-dji-cloud`） | ousif-adapter-dji |
 | `adapters/delivery-workflow` | 美团配送流程边界适配（`@ousif/adapter-delivery-workflow`） | ousif-adapter-ugv |
 | `adapters/agibot` | 智元灵犀 X2 与 D1 Ultra：模拟适配器，以及读取真机状态的程序（`edge/`）（`@ousif/adapter-agibot`） | ousif-adapter-robot |

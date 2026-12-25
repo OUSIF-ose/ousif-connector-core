@@ -35,11 +35,11 @@ class ChecksTest(unittest.TestCase):
         self.assertEqual(checks.vendors_in(self.folder), ["example"])
 
     def test_a_state_must_be_common_or_start_with_the_vendor_and_be_bound(self):
-        self.edit("profiles/rover.device-profile.json", lambda profile: profile["capabilities"]["properties"].extend(["gait", "battery_voltage_v"]))
+        self.edit("profiles/rover.device-profile.json", lambda profile: profile["capabilities"]["properties"].extend(["gait", "depth_m"]))
         self.assertEqual(self.findings(), [
             "profiles/rover.device-profile.json：gait 不是通用状态字段，也不是以 example_ 开头的厂商状态",
             "profiles/rover.device-profile.json：gait 没有写进任何一份接口绑定",
-            "profiles/rover.device-profile.json：battery_voltage_v 没有写进任何一份接口绑定"])
+            "profiles/rover.device-profile.json：depth_m 没有写进任何一份接口绑定"])
         self.edit("bindings/rover.binding.json", lambda binding: binding["state"].append({"ousif": "gait", "vendor_method": "gait()"}))
         self.assertIn("bindings/rover.binding.json：gait 不是通用状态字段，也不是以 example_ 开头的厂商状态", self.findings())
 
@@ -70,6 +70,9 @@ class ChecksTest(unittest.TestCase):
 
     def test_tests_that_fail_or_do_not_exist_are_findings(self):
         test = self.adapter / "edge/test/test_rover.py"
+        for other in set(test.parent.glob("test_*.py")) - {test}:
+            other.unlink()  # the other models have tests that take seconds
+        self.assertIsNone(checks.unit_tests(self.folder, "example"))
         test.write_text(test.read_text(encoding="utf-8").replace('"PATROL"', '"IDLE"'), encoding="utf-8")
         self.assertIn("测试没有通过", checks.unit_tests(self.folder, "example"))
         test.unlink()

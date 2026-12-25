@@ -1,0 +1,818 @@
+{
+ "made_with": "pymavlink 2.4.50",
+ "frames": [
+  {
+   "name": "HEARTBEAT",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe0900070100050000000203d104034671",
+   "fields": {
+    "type": 2,
+    "autopilot": 3,
+    "base_mode": 209,
+    "custom_mode": 5,
+    "system_status": 4,
+    "mavlink_version": 3
+   }
+  },
+  {
+   "name": "HEARTBEAT",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe09000701000000000006080004037e5e",
+   "fields": {
+    "type": 6,
+    "autopilot": 8,
+    "base_mode": 0,
+    "custom_mode": 0,
+    "system_status": 4,
+    "mavlink_version": 3
+   }
+  },
+  {
+   "name": "SYS_STATUS",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe1f000701012f0000122f0000120f0000129c0156592a070000000000000000000000003fea52",
+   "fields": {
+    "sensors_present": 301989935,
+    "sensors_enabled": 301989935,
+    "sensors_health": 301989903,
+    "load": 412,
+    "voltage_battery": 22870,
+    "current_battery": 1834,
+    "battery_remaining": 63,
+    "drop_rate_comm": 0,
+    "errors_comm": 0,
+    "errors_count1": 0,
+    "errors_count2": 0,
+    "errors_count3": 0,
+    "errors_count4": 0
+   }
+  },
+  {
+   "name": "SYS_STATUS",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe1f000701010000000000000000000000000000ffffffff000000000000000000000000ffab5c",
+   "fields": {
+    "sensors_present": 0,
+    "sensors_enabled": 0,
+    "sensors_health": 0,
+    "load": 0,
+    "voltage_battery": 65535,
+    "current_battery": -1,
+    "battery_remaining": -1,
+    "drop_rate_comm": 0,
+    "errors_comm": 0,
+    "errors_count1": 0,
+    "errors_count2": 0,
+    "errors_count3": 0,
+    "errors_count4": 0
+   }
+  },
+  {
+   "name": "GPS_RAW_INT",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe1e0007011840420c5610290600c2ce6f0dd8daeb432831010055008200d700786b0311432b",
+   "fields": {
+    "time_usec": 1734000000123456,
+    "fix_type": 3,
+    "lat": 225431234,
+    "lon": 1139530456,
+    "alt": 78120,
+    "eph": 85,
+    "epv": 130,
+    "vel": 215,
+    "cog": 27512,
+    "satellites_visible": 17
+   }
+  },
+  {
+   "name": "ATTITUDE",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe1c0007011e40e201000000803d000000be000020400ad7233c0ad7a3bc8fc2f53c33bc",
+   "fields": {
+    "time_boot_ms": 123456,
+    "roll": 0.0625,
+    "pitch": -0.125,
+    "yaw": 2.5,
+    "rollspeed": 0.01,
+    "pitchspeed": -0.02,
+    "yawspeed": 0.03
+   }
+  },
+  {
+   "name": "LOCAL_POSITION_NED",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe1c0007012040e20100000048410000e8c00000f0c10000c03f000000bf0000803e672d",
+   "fields": {
+    "time_boot_ms": 123456,
+    "x": 12.5,
+    "y": -7.25,
+    "z": -30.0,
+    "vx": 1.5,
+    "vy": -0.5,
+    "vz": 0.25
+   }
+  },
+  {
+   "name": "GLOBAL_POSITION_INT",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe1c0007012140e201000008d0eb48b5205a28310100627500006aff4b00ecff9f8c653f",
+   "fields": {
+    "time_boot_ms": 123456,
+    "lat": -338688000,
+    "lon": 1512093000,
+    "alt": 78120,
+    "relative_alt": 30050,
+    "vx": -150,
+    "vy": 75,
+    "vz": -20,
+    "hdg": 35999
+   }
+  },
+  {
+   "name": "GLOBAL_POSITION_INT",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe1c000701210000000000000000000000000000000000000000000000000000ffff1eb8",
+   "fields": {
+    "time_boot_ms": 0,
+    "lat": 0,
+    "lon": 0,
+    "alt": 0,
+    "relative_alt": 0,
+    "vx": 0,
+    "vy": 0,
+    "vz": 0,
+    "hdg": 65535
+   }
+  },
+  {
+   "name": "VFR_HUD",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe140007014a0000484100003c4100009d42000000bf0f0130006a09",
+   "fields": {
+    "airspeed": 12.5,
+    "groundspeed": 11.75,
+    "heading": 271,
+    "throttle": 48,
+    "alt": 78.5,
+    "climb": -0.5
+   }
+  },
+  {
+   "name": "BATTERY_STATUS",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe2400070193a208000020bf0200300caa0fa50f9e0fac0fa10f9f0fffffffffffffffff2a070001013fad3f",
+   "fields": {
+    "id": 0,
+    "battery_function": 1,
+    "type": 1,
+    "temperature": 3120,
+    "voltages": [
+     4010,
+     4005,
+     3998,
+     4012,
+     4001,
+     3999,
+     65535,
+     65535,
+     65535,
+     65535
+    ],
+    "current_battery": 1834,
+    "current_consumed": 2210,
+    "energy_consumed": 180000,
+    "battery_remaining": 63,
+    "time_remaining": 0,
+    "charge_state": 0
+   }
+  },
+  {
+   "name": "BATTERY_STATUS",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe2400070193ffffffffffffffffff7fffffffffffffffffffffffffffffffffffffffffffff010000ff4dc9",
+   "fields": {
+    "id": 1,
+    "battery_function": 0,
+    "type": 0,
+    "temperature": 32767,
+    "voltages": [
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535
+    ],
+    "current_battery": -1,
+    "current_consumed": -1,
+    "energy_consumed": -1,
+    "battery_remaining": -1
+   }
+  },
+  {
+   "name": "EXTENDED_SYS_STATE",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe02000701f50002a0ed",
+   "fields": {
+    "vtol_state": 0,
+    "landed_state": 2
+   }
+  },
+  {
+   "name": "STATUSTEXT",
+   "version": 1,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fe33000701fd0461206d6573736167652074686174207468652072656164657220646f6573206e6f74206b6e6f77000000000000000000000049a9",
+   "fields": {
+    "severity": 4
+   }
+  },
+  {
+   "name": "HEARTBEAT",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd090000000701000000050000000203d10403df17",
+   "fields": {
+    "type": 2,
+    "autopilot": 3,
+    "base_mode": 209,
+    "custom_mode": 5,
+    "system_status": 4,
+    "mavlink_version": 3
+   }
+  },
+  {
+   "name": "HEARTBEAT",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd090000000701000000000000000608000403e738",
+   "fields": {
+    "type": 6,
+    "autopilot": 8,
+    "base_mode": 0,
+    "custom_mode": 0,
+    "system_status": 4,
+    "mavlink_version": 3
+   }
+  },
+  {
+   "name": "SYS_STATUS",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1f00000007010100002f0000122f0000120f0000129c0156592a070000000000000000000000003f5d54",
+   "fields": {
+    "sensors_present": 301989935,
+    "sensors_enabled": 301989935,
+    "sensors_health": 301989903,
+    "load": 412,
+    "voltage_battery": 22870,
+    "current_battery": 1834,
+    "battery_remaining": 63,
+    "drop_rate_comm": 0,
+    "errors_comm": 0,
+    "errors_count1": 0,
+    "errors_count2": 0,
+    "errors_count3": 0,
+    "errors_count4": 0
+   }
+  },
+  {
+   "name": "SYS_STATUS",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1f00000007010100000000000000000000000000000000ffffffff000000000000000000000000ff1c5a",
+   "fields": {
+    "sensors_present": 0,
+    "sensors_enabled": 0,
+    "sensors_health": 0,
+    "load": 0,
+    "voltage_battery": 65535,
+    "current_battery": -1,
+    "battery_remaining": -1,
+    "drop_rate_comm": 0,
+    "errors_comm": 0,
+    "errors_count1": 0,
+    "errors_count2": 0,
+    "errors_count3": 0,
+    "errors_count4": 0
+   }
+  },
+  {
+   "name": "GPS_RAW_INT",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1e000000070118000040420c5610290600c2ce6f0dd8daeb432831010055008200d700786b0311d46e",
+   "fields": {
+    "time_usec": 1734000000123456,
+    "fix_type": 3,
+    "lat": 225431234,
+    "lon": 1139530456,
+    "alt": 78120,
+    "eph": 85,
+    "epv": 130,
+    "vel": 215,
+    "cog": 27512,
+    "satellites_visible": 17
+   }
+  },
+  {
+   "name": "ATTITUDE",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1c00000007011e000040e201000000803d000000be000020400ad7233c0ad7a3bc8fc2f53c31f6",
+   "fields": {
+    "time_boot_ms": 123456,
+    "roll": 0.0625,
+    "pitch": -0.125,
+    "yaw": 2.5,
+    "rollspeed": 0.01,
+    "pitchspeed": -0.02,
+    "yawspeed": 0.03
+   }
+  },
+  {
+   "name": "LOCAL_POSITION_NED",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1c000000070120000040e20100000048410000e8c00000f0c10000c03f000000bf0000803e77c1",
+   "fields": {
+    "time_boot_ms": 123456,
+    "x": 12.5,
+    "y": -7.25,
+    "z": -30.0,
+    "vx": 1.5,
+    "vy": -0.5,
+    "vz": 0.25
+   }
+  },
+  {
+   "name": "GLOBAL_POSITION_INT",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1c000000070121000040e201000008d0eb48b5205a28310100627500006aff4b00ecff9f8ce484",
+   "fields": {
+    "time_boot_ms": 123456,
+    "lat": -338688000,
+    "lon": 1512093000,
+    "alt": 78120,
+    "relative_alt": 30050,
+    "vx": -150,
+    "vy": 75,
+    "vz": -20,
+    "hdg": 35999
+   }
+  },
+  {
+   "name": "GLOBAL_POSITION_INT",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1c00000007012100000000000000000000000000000000000000000000000000000000ffff9f03",
+   "fields": {
+    "time_boot_ms": 0,
+    "lat": 0,
+    "lon": 0,
+    "alt": 0,
+    "relative_alt": 0,
+    "vx": 0,
+    "vy": 0,
+    "vz": 0,
+    "hdg": 65535
+   }
+  },
+  {
+   "name": "VFR_HUD",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1300000007014a00000000484100003c4100009d42000000bf0f0130f316",
+   "fields": {
+    "airspeed": 12.5,
+    "groundspeed": 11.75,
+    "heading": 271,
+    "throttle": 48,
+    "alt": 78.5,
+    "climb": -0.5
+   }
+  },
+  {
+   "name": "BATTERY_STATUS",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd290000000701930000a208000020bf0200300caa0fa50f9e0fac0fa10f9f0fffffffffffffffff2a070001013f48030000070510",
+   "fields": {
+    "id": 0,
+    "battery_function": 1,
+    "type": 1,
+    "temperature": 3120,
+    "voltages": [
+     4010,
+     4005,
+     3998,
+     4012,
+     4001,
+     3999,
+     65535,
+     65535,
+     65535,
+     65535
+    ],
+    "current_battery": 1834,
+    "current_consumed": 2210,
+    "energy_consumed": 180000,
+    "battery_remaining": 63,
+    "time_remaining": 840,
+    "charge_state": 7
+   }
+  },
+  {
+   "name": "BATTERY_STATUS",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd240000000701930000ffffffffffffffffff7fffffffffffffffffffffffffffffffffffffffffffff010000ff2803",
+   "fields": {
+    "id": 1,
+    "battery_function": 0,
+    "type": 0,
+    "temperature": 32767,
+    "voltages": [
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535
+    ],
+    "current_battery": -1,
+    "current_consumed": -1,
+    "energy_consumed": -1,
+    "battery_remaining": -1
+   }
+  },
+  {
+   "name": "EXTENDED_SYS_STATE",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd020000000701f500000002cfde",
+   "fields": {
+    "vtol_state": 0,
+    "landed_state": 2
+   }
+  },
+  {
+   "name": "STATUSTEXT",
+   "version": 2,
+   "signed": false,
+   "system": 7,
+   "component": 1,
+   "hex": "fd280000000701fd00000461206d6573736167652074686174207468652072656164657220646f6573206e6f74206b6e6f7755ea",
+   "fields": {
+    "severity": 4
+   }
+  },
+  {
+   "name": "HEARTBEAT",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd090100000701000000050000000203d1040338ef00010000000000387745ab8d3c",
+   "fields": {
+    "type": 2,
+    "autopilot": 3,
+    "base_mode": 209,
+    "custom_mode": 5,
+    "system_status": 4,
+    "mavlink_version": 3
+   }
+  },
+  {
+   "name": "HEARTBEAT",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd09010000070100000000000000060800040300c0000200000000001e087ca32585",
+   "fields": {
+    "type": 6,
+    "autopilot": 8,
+    "base_mode": 0,
+    "custom_mode": 0,
+    "system_status": 4,
+    "mavlink_version": 3
+   }
+  },
+  {
+   "name": "SYS_STATUS",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1f01000007010100002f0000122f0000120f0000129c0156592a070000000000000000000000003f675a0003000000000076041ff77c57",
+   "fields": {
+    "sensors_present": 301989935,
+    "sensors_enabled": 301989935,
+    "sensors_health": 301989903,
+    "load": 412,
+    "voltage_battery": 22870,
+    "current_battery": 1834,
+    "battery_remaining": 63,
+    "drop_rate_comm": 0,
+    "errors_comm": 0,
+    "errors_count1": 0,
+    "errors_count2": 0,
+    "errors_count3": 0,
+    "errors_count4": 0
+   }
+  },
+  {
+   "name": "SYS_STATUS",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1f01000007010100000000000000000000000000000000ffffffff000000000000000000000000ff265400040000000000a22e99c85275",
+   "fields": {
+    "sensors_present": 0,
+    "sensors_enabled": 0,
+    "sensors_health": 0,
+    "load": 0,
+    "voltage_battery": 65535,
+    "current_battery": -1,
+    "battery_remaining": -1,
+    "drop_rate_comm": 0,
+    "errors_comm": 0,
+    "errors_count1": 0,
+    "errors_count2": 0,
+    "errors_count3": 0,
+    "errors_count4": 0
+   }
+  },
+  {
+   "name": "GPS_RAW_INT",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1e010000070118000040420c5610290600c2ce6f0dd8daeb432831010055008200d700786b03113a240005000000000037a5d03c4cf2",
+   "fields": {
+    "time_usec": 1734000000123456,
+    "fix_type": 3,
+    "lat": 225431234,
+    "lon": 1139530456,
+    "alt": 78120,
+    "eph": 85,
+    "epv": 130,
+    "vel": 215,
+    "cog": 27512,
+    "satellites_visible": 17
+   }
+  },
+  {
+   "name": "ATTITUDE",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1c01000007011e000040e201000000803d000000be000020400ad7233c0ad7a3bc8fc2f53c6e4c0006000000000009f07f95196b",
+   "fields": {
+    "time_boot_ms": 123456,
+    "roll": 0.0625,
+    "pitch": -0.125,
+    "yaw": 2.5,
+    "rollspeed": 0.01,
+    "pitchspeed": -0.02,
+    "yawspeed": 0.03
+   }
+  },
+  {
+   "name": "LOCAL_POSITION_NED",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1c010000070120000040e20100000048410000e8c00000f0c10000c03f000000bf0000803e287b00070000000000044dd9b4b430",
+   "fields": {
+    "time_boot_ms": 123456,
+    "x": 12.5,
+    "y": -7.25,
+    "z": -30.0,
+    "vx": 1.5,
+    "vy": -0.5,
+    "vz": 0.25
+   }
+  },
+  {
+   "name": "GLOBAL_POSITION_INT",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1c010000070121000040e201000008d0eb48b5205a28310100627500006aff4b00ecff9f8cbb3e00080000000000c3b1427a31a1",
+   "fields": {
+    "time_boot_ms": 123456,
+    "lat": -338688000,
+    "lon": 1512093000,
+    "alt": 78120,
+    "relative_alt": 30050,
+    "vx": -150,
+    "vy": 75,
+    "vz": -20,
+    "hdg": 35999
+   }
+  },
+  {
+   "name": "GLOBAL_POSITION_INT",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1c01000007012100000000000000000000000000000000000000000000000000000000ffffc0b9000900000000001b4694d82009",
+   "fields": {
+    "time_boot_ms": 0,
+    "lat": 0,
+    "lon": 0,
+    "alt": 0,
+    "relative_alt": 0,
+    "vx": 0,
+    "vy": 0,
+    "vz": 0,
+    "hdg": 65535
+   }
+  },
+  {
+   "name": "VFR_HUD",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd1301000007014a00000000484100003c4100009d42000000bf0f0130edd8000a00000000009e715657cfe2",
+   "fields": {
+    "airspeed": 12.5,
+    "groundspeed": 11.75,
+    "heading": 271,
+    "throttle": 48,
+    "alt": 78.5,
+    "climb": -0.5
+   }
+  },
+  {
+   "name": "BATTERY_STATUS",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd290100000701930000a208000020bf0200300caa0fa50f9e0fac0fa10f9f0fffffffffffffffff2a070001013f48030000075084000b00000000002dbda1c803c4",
+   "fields": {
+    "id": 0,
+    "battery_function": 1,
+    "type": 1,
+    "temperature": 3120,
+    "voltages": [
+     4010,
+     4005,
+     3998,
+     4012,
+     4001,
+     3999,
+     65535,
+     65535,
+     65535,
+     65535
+    ],
+    "current_battery": 1834,
+    "current_consumed": 2210,
+    "energy_consumed": 180000,
+    "battery_remaining": 63,
+    "time_remaining": 840,
+    "charge_state": 7
+   }
+  },
+  {
+   "name": "BATTERY_STATUS",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd240100000701930000ffffffffffffffffff7fffffffffffffffffffffffffffffffffffffffffffff010000ff1335000c0000000000aa504ec7d7ec",
+   "fields": {
+    "id": 1,
+    "battery_function": 0,
+    "type": 0,
+    "temperature": 32767,
+    "voltages": [
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535,
+     65535
+    ],
+    "current_battery": -1,
+    "current_consumed": -1,
+    "energy_consumed": -1,
+    "battery_remaining": -1
+   }
+  },
+  {
+   "name": "EXTENDED_SYS_STATE",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd020100000701f5000000025e8b000d00000000004c6382f77a78",
+   "fields": {
+    "vtol_state": 0,
+    "landed_state": 2
+   }
+  },
+  {
+   "name": "STATUSTEXT",
+   "version": 2,
+   "signed": true,
+   "system": 7,
+   "component": 1,
+   "hex": "fd280100000701fd00000461206d6573736167652074686174207468652072656164657220646f6573206e6f74206b6e6f77c536000e0000000000684cd4938760",
+   "fields": {
+    "severity": 4
+   }
+  }
+ ]
+}

@@ -37,7 +37,7 @@ Changelog = "https://github.com/OUSIF-ose/ousif-connector-core/releases"
 ousif-edge = "ousif_edge.cli:main"
 
 [tool.setuptools]
-packages = ["ousif_edge"]
+packages = ["ousif_edge", "ousif_edge.protocols", "ousif_edge.sim"]
 include-package-data = false
 
 [tool.setuptools.dynamic]

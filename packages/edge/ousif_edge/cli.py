@@ -42,7 +42,7 @@ def main(arguments: list[str] | None = None) -> int:
             return 0
         if options.command == "example":
             written = scaffold.example(options.dir)
-            print("已生成：\n" + "\n".join(f"  {file}" for file in written) + f"""
+            print(("已生成：\n" + "\n".join(f"  {file}" for file in written) if written else "adapters/example/ 已经齐全，和示例相同，没有改动。") + f"""
 
 用模拟的设备读一次状态：
   {scaffold.python_command()} adapters/example/edge/rover_readonly.py --config adapters/example/edge/config/rover.example.json --once""")

@@ -37,9 +37,10 @@ test('unit tests of the package', { skip }, () => {
   assert.match(result.stderr, /Ran [1-9]\d* tests?/);
 });
 
-for (const [name, folder] of [['the adapters of this repository', root], ['the example vendor that new adapters are copied from', templates]]) {
-  test(`${name}: unit tests, Profiles, bindings, configuration and state names`, { skip }, () => {
-    const result = run(['-m', 'ousif_edge', 'check', '--dir', folder]);
+// The unit tests of the example vendor run with the tests of the package, on a copy that `ousif-edge example` makes.
+for (const [name, folder, more] of [['the adapters of this repository: unit tests, ', root, []], ['the example vendor that new adapters are copied from: ', templates, ['--no-tests']]]) {
+  test(`${name}Profiles, bindings, configuration and state names`, { skip }, () => {
+    const result = run(['-m', 'ousif_edge', 'check', '--dir', folder, ...more]);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     for (const vendor of vendorsIn(folder)) assert.match(result.stdout, new RegExp(`^${vendor}：通过`, 'm'));
   });
@@ -120,7 +121,7 @@ test('npm run new-adapter creates the files of a new vendor in the repository it
   assert.equal(create('acme', 'scout-pro').status, 1, 'nothing is overwritten');
 });
 
-test('a device of a vendor without code in the connector is shown online, and every command to it is refused', { skip }, async (t) => {
+test('devices of a vendor without code in the connector are shown online, whatever their interface, and every command to them is refused', { skip }, async (t) => {
   const server = path.join(root, 'packages/core/src/server.js');
   const child = spawn(process.execPath, ['--input-type=module', '-e', `const { server } = await import(${JSON.stringify(server)}); server.listening || await new Promise((r) => server.once('listening', r)); console.log('PORT=' + server.address().port);`], {
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -131,18 +132,23 @@ test('a device of a vendor without code in the connector is shown online, and ev
   let output = '';
   while (!/PORT=\d+/.test(output)) output += (await once(child.stdout, 'data'))[0];
   const url = `http://127.0.0.1:${output.match(/PORT=(\d+)/)[1]}`;
-
-  const config = { ...json(path.join(example, 'edge/config/rover.example.json')), connector_url: url, profile: path.join(example, 'profiles/rover.device-profile.json'), report_interval_ms: 20 };
-  config.rover.sdk_path = path.join(example, 'edge/fake_sdk');
-  const file = path.join(folder, 'rover.json');
-  fs.writeFileSync(file, JSON.stringify(config));
-  const result = run([path.join(example, 'edge/rover_readonly.py'), '--config', file, '--samples', '3'], { OUSIF_API_KEY: 'lab-key' });
-  assert.equal(result.status, 0, result.stderr + result.stdout);
-
   const call = (route, options = {}) => fetch(`${url}/connector/v1/demo${route}`, { ...options, headers: { 'X-API-Key': 'lab-key', 'Content-Type': 'application/json' } }).then(async (response) => ({ status: response.status, ...(await response.json()) }));
-  const device = (await call('/devices')).data.find((item) => item.device_id === 'example-rover-lab-01');
-  assert.deepEqual([device.vendor, device.model, device.simulation, device.access, device.health], ['EXAMPLE', 'Rover', false, 'READ_ONLY', 'ONLINE']);
-  assert.ok(valid['device-state'](device.telemetry), ajv.errorsText(valid['device-state'].errors));
-  const stop = await call('/tasks', { method: 'POST', body: JSON.stringify({ device_id: device.device_id, action: 'safety.stop', issuer: 'operator' }) });
-  assert.deepEqual([stop.status, stop.error.code], [409, 'LIVE_CONTROL_UNAVAILABLE']);
+
+  // One model of the example vendor for each kind of interface: a vendor SDK, MAVLink, VDA 5050 and ROS 2. Each reads its stand-in.
+  for (const [model, kind, name] of [['rover', 'UGV', 'Rover'], ['drone', 'UAV', 'Drone'], ['agv', 'AGV', 'AGV'], ['helper', 'SERVICE_ROBOT', 'Helper']]) {
+    const config = { ...json(path.join(example, `edge/config/${model}.example.json`)), connector_url: url, profile: path.join(example, `profiles/${model}.device-profile.json`), report_interval_ms: 20 };
+    if (model === 'rover') config.rover.sdk_path = path.join(example, 'edge/fake_sdk');
+    const file = path.join(folder, `${model}.json`);
+    fs.writeFileSync(file, JSON.stringify(config));
+    const result = run([path.join(example, `edge/${model}_readonly.py`), '--config', file, '--samples', '3'], { OUSIF_API_KEY: 'lab-key' });
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+
+    const device = (await call('/devices')).data.find((item) => item.device_id === `example-${model}-lab-01`);
+    assert.deepEqual([device.vendor, device.model, device.device_class, device.simulation, device.access, device.health], ['EXAMPLE', name, kind, false, 'READ_ONLY', 'ONLINE'], model);
+    assert.ok(valid['device-state'](device.telemetry), `${model}: ${ajv.errorsText(valid['device-state'].errors)}`);
+    assert.ok(device.telemetry.warnings.includes('SIMULATED_SOURCE'), `${model}: a state that comes from a stand-in says so`);
+    for (const property of json(config.profile).capabilities.properties) assert.ok(property in device.telemetry, `${model}: ${property} is in the Profile and was not reported`);
+    const stop = await call('/tasks', { method: 'POST', body: JSON.stringify({ device_id: device.device_id, action: 'safety.stop', issuer: 'operator' }) });
+    assert.deepEqual([stop.status, stop.error.code], [409, 'LIVE_CONTROL_UNAVAILABLE'], model);
+  }
 });

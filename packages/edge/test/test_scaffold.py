@@ -94,7 +94,22 @@ class ExampleTest(FolderTest):
         self.assertIn("adapters/example/edge/rover_readonly.py", output)
         self.assertEqual(self.command("check")[0], 0)
         self.assertEqual(json.loads(self.agent("example", "rover", "rover", "--once").stdout)["system_mode"], "PATROL")
-        self.assertEqual(self.command("example")[0], 1, "nothing is overwritten")
+        for model in ("drone", "agv", "helper"):
+            self.assertEqual(json.loads(self.agent("example", model, model, "--once").stdout)["warnings"], ["SIMULATED_SOURCE"], model)
+
+    def test_the_example_can_be_asked_for_again_and_a_changed_file_is_never_overwritten(self):
+        self.command("example")
+        profile = self.folder / "adapters/example/profiles/rover.device-profile.json"
+        profile.unlink()
+        code, output, _errors = self.command("example")
+        self.assertEqual((code, "adapters/example/profiles/rover.device-profile.json" in output, "rover_readonly.py" in output.split("用模拟")[0]), (0, True, False))
+        code, output, _errors = self.command("example")
+        self.assertEqual((code, "已经齐全" in output), (0, True))
+        profile.write_text(profile.read_text(encoding="utf-8").replace("example-rover-lab-01", "my-rover"), encoding="utf-8")
+        binding = self.folder / "adapters/example/bindings/rover.binding.json"
+        binding.unlink()
+        code, _output, errors = self.command("example")
+        self.assertEqual((code, "profiles/rover.device-profile.json" in errors, binding.exists()), (1, True, False))
 
     def test_the_check_says_when_there_is_nothing_to_check(self):
         code, _output, errors = self.command("check")

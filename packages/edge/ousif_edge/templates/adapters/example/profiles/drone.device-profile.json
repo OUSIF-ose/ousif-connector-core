@@ -1,0 +1,55 @@
+{
+  "profile_version": "1.1.0",
+  "profile_id": "example-drone",
+  "media_type": "application/ousif-device-profile+json",
+  "spec_version": "1.0",
+  "device": {
+    "device_id": "example-drone-lab-01",
+    "name": "示例无人机 实验室 01",
+    "device_type": "UAV",
+    "vendor": "EXAMPLE",
+    "model": "Drone",
+    "serial_ref": "asset-register/example-drone-01",
+    "firmware_version": "1.0.0"
+  },
+  "capabilities": {
+    "level": "Level 1",
+    "actions": ["status.query"],
+    "properties": ["battery_percent", "battery_voltage_v", "battery_current_a", "battery_temperature_c", "charging", "position", "relative_altitude_m", "heading_deg", "position_m", "rpy_rad", "speed_m_s", "body_velocity_m_s", "control_mode", "system_mode", "system_status", "alert_codes", "example_landed_state", "example_gps_fix", "example_satellites"],
+    "events": ["availability_state"]
+  },
+  "performance": {
+    "max_speed_m_s": 15,
+    "max_payload_kg": 1
+  },
+  "interfaces": {
+    "adapter_id": "ousif-edge-readonly",
+    "endpoint": "udp://0.0.0.0:14550",
+    "transport": "VENDOR_SDK",
+    "heartbeat_ms": 1000,
+    "clock_source": "GNSS"
+  },
+  "collaboration": {
+    "roles": ["OBSERVER"],
+    "lease_required": true,
+    "time_sync_required": true
+  },
+  "safety": {
+    "local_safety": true,
+    "offline_policy": "READ_ONLY",
+    "minimal_risk_state": "LANDED_DISARMED",
+    "software_stop_not_estop": true
+  },
+  "security": {
+    "identity_mode": "API_KEY",
+    "data_level": "L1",
+    "profile_signature": "UNSIGNED_TEST",
+    "trust_state": "TEST_UNTRUSTED",
+    "credential_fields_allowed": false
+  },
+  "integration": {
+    "stage": "READ_ONLY",
+    "vendor_sdk": "MAVLink 2，common 消息集",
+    "onsite_stop": "飞手用遥控器切到返航或降落；紧急时按遥控器上的停桨组合键，飞机会立即坠落"
+  }
+}

@@ -4,7 +4,7 @@
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
 
-The current version is `0.10.0`, a single-node Node.js reference implementation. Public deployments connect only to simulated devices. In a lab, physical devices of any vendor can be connected read-only through an edge agent, without a change to the connector. Readers exist for the AgiBot D1 Ultra and Lingxi X2 so far. The connector never sends a command to a physical device, not even a software stop.
+The current version is `0.10.0`, a single-node Node.js reference implementation. Public deployments connect only to simulated devices. In a lab, physical devices of any vendor can be connected read-only through an edge agent, without a change to the connector. Readers exist for the AgiBot D1 Ultra and Lingxi X2 so far; devices that speak MAVLink, VDA 5050 or the standard ROS 2 messages have generic readers, which have not been used with a physical device yet. The connector never sends a command to a physical device, not even a software stop.
 
 ## Layout
 
@@ -12,7 +12,7 @@ The current version is `0.10.0`, a single-node Node.js reference implementation.
 | --- | --- | --- |
 | `packages/core` | Connector core: unified envelope, control leases, device Profiles, authorization, insurance-platform storage and HTTP API | ousif-connector-core |
 | `packages/risk-reduction` | Independent risk-reduction library and insurance collaboration logic (`@ousif/risk-reduction`) | ousif-risk-reduction |
-| `packages/edge` | What read-only access of physical devices shares across all vendors: the installable Python package `ousif-edge` with the edge agent, the common state fields, the checks and the command for a new vendor, and an example vendor for rehearsals (`@ousif/edge`) | — |
+| `packages/edge` | What read-only access of physical devices shares across all vendors: the installable Python package `ousif-edge` with the edge agent, the common state fields, the checks and the command for a new vendor, generic read-only readers for MAVLink, VDA 5050 and ROS 2, and an example vendor for rehearsals (`@ousif/edge`) | — |
 | `adapters/dji-cloud` | DJI Cloud read-only mapping demo (`@ousif/adapter-dji-cloud`) | ousif-adapter-dji |
 | `adapters/delivery-workflow` | Meituan delivery workflow boundary adapter (`@ousif/adapter-delivery-workflow`) | ousif-adapter-ugv |
 | `adapters/agibot` | AgiBot Lingxi X2 and D1 Ultra: simulated adapters, and programs (`edge/`) that read the state of physical robots (`@ousif/adapter-agibot`) | ousif-adapter-robot |

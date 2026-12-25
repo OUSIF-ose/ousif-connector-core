@@ -23,7 +23,7 @@ Inside this repository: `npm run edge -- check` needs no installation; it runs t
 
 | Command | Purpose |
 | --- | --- |
-| `ousif-edge new` | Creates `adapters/<vendor>/` for a new vendor or a new model: a Device Profile, an interface binding, a reader, a configuration and tests, which run with a stand-in for the SDK. Existing files are never overwritten |
+| `ousif-edge new` | Creates `adapters/<vendor>/` for a new vendor or a new model: a Device Profile, an interface binding, a reader, a configuration and tests, which run with a stand-in for the device. `--interface` says which kind of interface the device has. Existing files are never overwritten |
 | `ousif-edge example` | Creates the complete example vendor in `adapters/example/`. Without a robot, rehearse the whole way with it |
 | `ousif-edge check` | Checks every vendor: runs the tests; checks the format of the Profiles, bindings and configurations; every state name must be in the common list or start with the name of the vendor; lists every `TODO` that is still open. Returns 0 when everything fits and 1 when something has to change |
 
@@ -46,9 +46,31 @@ The files are copied from the [example vendor](https://github.com/OUSIF-ose/ousi
 
 For every step, see [Connect a new vendor or model](https://github.com/OUSIF-ose/ousif-docs/blob/main/devices/new-device.en.md).
 
+## Which interface the device has
+
+A device that speaks a standard protocol needs no reading code: the reader that is created is a few lines long, and the rest is in the configuration file. The three generic readers only listen; their modules contain no code that could send a command to a device.
+
+```bash
+ousif-edge new acme x1 --interface mavlink
+ousif-edge new acme t100 --interface vda5050
+ousif-edge new acme m1 --interface ros2
+```
+
+| `--interface` | For | What the reader does | To fill in | How far it is verified |
+| --- | --- | --- | --- | --- |
+| `sdk` (the default) | A device with an SDK of its vendor | A reader class is created; you write `connect()` and `read()` | Where the SDK is, the address of the device | By the tests of each model |
+| `mavlink` | Flight controllers with ArduPilot or PX4, and any other device that sends MAVLink telemetry | Receives the forwarded telemetry; sends no heartbeat, no request and no command | `listen`, `system_id`, `modes` | Decodes frames that pymavlink, the reference implementation, encoded to the same values; not yet used with a flight controller |
+| `vda5050` | Mobile robots and AGVs that follow VDA 5050 2.x or 3.x | Subscribes to `state`, `connection` and `visualization` of one vehicle at its MQTT broker; publishes nothing | `broker`, `topic` | The messages of the stand-in pass the official JSON schemas, and the subscriber has worked with a real MQTT broker; not yet used with a vehicle |
+| `ros2` | ROS 2 robots that publish the standard messages | One node that only subscribes: battery, odometry, position fix, joints, diagnostics and emergency stop | `topics`, and `joints` if needed | Tested with a stand-in only; it has not run in a real ROS 2 environment yet |
+
+- In the configuration that is created, `simulate` is `true`: the reader does not connect to a device but starts the stand-in of the package, so it runs and can be tested at once. Every state that it then reports carries the warning `SIMULATED_SOURCE`, and the reader says so when it starts. Set it to `false` in the configuration for the physical device.
+- If the MQTT broker asks for a user name and a password, they come from the environment variables `OUSIF_MQTT_USERNAME` and `OUSIF_MQTT_PASSWORD`, never from the configuration file. For a broker with a certificate of its own authority, `tls_ca` names the certificate file.
+- `ros2` needs ROS 2 on the lab computer; `source` its `setup.bash` first. The other two use the Python standard library only.
+- States that the protocol does not carry are added in `vendor_state()` of the reader class that was created; their names start with the vendor.
+
 ## How to write a reader
 
-Subclass `Reader` and provide the following. [`rover_readonly.py`](https://github.com/OUSIF-ose/ousif-connector-core/blob/main/packages/edge/ousif_edge/templates/adapters/example/edge/rover_readonly.py) is an example.
+For a device with an SDK of its own, subclass `Reader` and provide the following. [`rover_readonly.py`](https://github.com/OUSIF-ose/ousif-connector-core/blob/main/packages/edge/ousif_edge/templates/adapters/example/edge/rover_readonly.py) is an example.
 
 | Name | Required | Purpose |
 | --- | --- | --- |
@@ -60,6 +82,7 @@ Subclass `Reader` and provide the following. [`rover_readonly.py`](https://githu
 | `adapter_id` | no | `ousif-edge-readonly` by default. A model with an adapter of its own uses the ID of that adapter |
 | `reconnect` | no | With `True` the agent connects again after a loss. Not needed if the SDK reconnects by itself |
 | `confirm` | no | For a device that reacts to being connected: a person on site must add the given argument, and the agent never reconnects |
+| `simulated` | no | Set it to `True` in `connect()` when the values come from a stand-in for the SDK; the agent then adds the warning `SIMULATED_SOURCE` to every state |
 
 `ReadOnly(sdk_object, function_names)` wraps the SDK object of the vendor. Only the listed reading functions can be called; any other raises an error.
 
@@ -99,8 +122,10 @@ When the device cannot be read, the program does not repeat old values; after 15
 | `ousif_edge/schemas/device-state.schema.json` | The common state fields: every vendor uses the same names, units and meanings |
 | `ousif_edge/schemas/binding.schema.json` | The format of the interface binding files |
 | `ousif_edge/schemas/device-profile.schema.json` | The format of a Device Profile, the same file as in the specification version that this repository uses |
+| `ousif_edge/protocols/` | The three generic readers: `mavlink.py`, `vda5050.py`, `ros2.py` |
+| `ousif_edge/sim/` | Stand-ins for devices, used when `simulate` is `true` in the configuration: a flight controller, an MQTT broker with a vehicle, a ROS 2 robot |
 | `ousif_edge/testing.py` | A base class and a stand-in connector for tests |
-| `ousif_edge/templates/adapters/example/` | The example vendor: for rehearsals, and the template for a new vendor |
+| `ousif_edge/templates/adapters/example/` | The example vendor: one model for each kind of interface, for rehearsals and as the template for a new vendor |
 | `pyproject.toml` | Packaging. The version is in `ousif_edge/__init__.py` and equals the one in `package.json` |
 
 ## Tests
@@ -109,6 +134,6 @@ When the device cannot be read, the program does not repeat old values; after 15
 npm test --workspace @ousif/edge
 ```
 
-This runs the tests of the package and then checks **every vendor** of this repository and the example vendor with `ousif-edge check`; it also checks that the format validator gives the verdicts of Ajv. At the end the example device goes the whole way with a real connector process: registration, reports and refused commands. A new vendor folder in `adapters/` is checked automatically. CI also builds the package, installs it into a fresh environment and runs each of the three commands above.
+This runs the tests of the package and then checks **every vendor** of this repository and the example vendor with `ousif-edge check`; it also checks that the format validator gives the verdicts of Ajv. At the end each of the four models of the example vendor goes the whole way with a real connector process: registration, reports and refused commands. A new vendor folder in `adapters/` is checked automatically. CI also builds the package, installs it into a fresh environment and runs each of the three commands above.
 
 The [Chinese document](https://github.com/OUSIF-ose/ousif-connector-core/blob/main/packages/edge/README.md) is the working source of truth; both language versions must be updated in the same change.

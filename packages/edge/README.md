@@ -23,7 +23,7 @@ ousif-edge --version
 
 | 命令 | 作用 |
 | --- | --- |
-| `ousif-edge new` | 为新厂商或新型号生成 `adapters/<厂商>/`：设备 Profile、接口绑定、读取程序、配置和测试，用模拟的 SDK 就能运行。已有的文件不会被覆盖 |
+| `ousif-edge new` | 为新厂商或新型号生成 `adapters/<厂商>/`：设备 Profile、接口绑定、读取程序、配置和测试，用模拟的设备就能运行。`--interface` 指明设备提供哪种接口。已有的文件不会被覆盖 |
 | `ousif-edge example` | 生成完整的示例厂商 `adapters/example/`。没有真机时，用它把接入过程演练一遍 |
 | `ousif-edge check` | 逐个厂商检查：运行测试；核对 Profile、接口绑定和配置的格式；状态名称必须在通用表里，或以厂商名开头；列出还没有填的 `TODO`。全部通过返回 0，有要改的地方返回 1 |
 
@@ -46,9 +46,31 @@ ousif-edge check                     # 列出还没有填的地方
 
 完整步骤见[接入新厂商、新型号](https://github.com/OUSIF-ose/ousif-docs/blob/main/devices/new-device.md)。
 
+## 设备提供哪种接口
+
+设备说标准协议时不用写读取代码：生成的读取程序只有几行，其余都在配置文件里。三个通用读取程序都只接收，模块里没有能向设备发指令的代码。
+
+```bash
+ousif-edge new acme x1 --interface mavlink
+ousif-edge new acme t100 --interface vda5050
+ousif-edge new acme m1 --interface ros2
+```
+
+| `--interface` | 适用的设备 | 读取程序做什么 | 配置里要填 | 验证到哪一步 |
+| --- | --- | --- | --- | --- |
+| `sdk`（默认） | 厂商有自己的 SDK | 生成一个读取类，`connect()` 和 `read()` 由你填写 | SDK 的位置、设备地址 | 每个型号自己的测试 |
+| `mavlink` | ArduPilot、PX4 等飞控，以及其他发送 MAVLink 遥测的设备 | 接收转发来的遥测，不发送心跳、请求和指令 | `listen`、`system_id`、`modes` | 解码结果与参考实现 pymavlink 编码的报文逐项相同；还没有接过真飞控 |
+| `vda5050` | 按 VDA 5050 2.x 或 3.x 工作的搬运机器人和 AGV | 订阅 MQTT 代理上这台车的 `state`、`connection`、`visualization`，不发布任何消息 | `broker`、`topic` | 模拟车辆的消息符合官方 JSON Schema，订阅程序与真实的 MQTT 代理互通过；还没有接过真车 |
+| `ros2` | 发布标准消息的 ROS 2 机器人 | 建一个只有订阅的节点，读电池、里程计、定位、关节、诊断和急停 | `topics`，需要时加 `joints` | 只用替身测试过；还没有在真实的 ROS 2 环境里运行 |
+
+- 生成的配置里 `simulate` 是 `true`：读取程序不连接设备，而是启动包里的模拟设备，所以马上能运行和测试。这时上报的每一条状态都带有提醒 `SIMULATED_SOURCE`，启动时也会提示。接真机的配置里要改成 `false`。
+- MQTT 代理要用户名和密码时，放在环境变量 `OUSIF_MQTT_USERNAME` 和 `OUSIF_MQTT_PASSWORD` 里，不写进配置文件。代理用自己签发的证书时，用 `tls_ca` 指明证书文件。
+- `ros2` 需要实验室电脑上装有 ROS 2，运行前先 `source` 它的 `setup.bash`；另外两种只用 Python 标准库。
+- 协议里没有的状态，在生成的读取类的 `vendor_state()` 里补充，名称以厂商名开头。
+
 ## 读取程序怎么写
 
-继承 `Reader`，写好下面几项。例子见 [`rover_readonly.py`](https://github.com/OUSIF-ose/ousif-connector-core/blob/main/packages/edge/ousif_edge/templates/adapters/example/edge/rover_readonly.py)。
+设备有自己的 SDK 时，继承 `Reader`，写好下面几项。例子见 [`rover_readonly.py`](https://github.com/OUSIF-ose/ousif-connector-core/blob/main/packages/edge/ousif_edge/templates/adapters/example/edge/rover_readonly.py)。
 
 | 名称 | 必须写 | 作用 |
 | --- | --- | --- |
@@ -60,6 +82,7 @@ ousif-edge check                     # 列出还没有填的地方
 | `adapter_id` | 否 | 默认 `ousif-edge-readonly`。有专用适配器的型号写适配器的 ID |
 | `reconnect` | 否 | 写 `True` 时，断线后自动重新连接。SDK 会自己重连的不需要 |
 | `confirm` | 否 | 一连接就有反应的设备使用：现场人员必须加上指定的参数才能启动，断线后也不会自动重连 |
+| `simulated` | 否 | 数据来自模拟的 SDK 时，在 `connect()` 里设为 `True`，代理会给每一条状态加上提醒 `SIMULATED_SOURCE` |
 
 `ReadOnly(SDK 对象, 函数名)` 把厂商的 SDK 对象包起来，只放行列出的读取函数，其他函数一调用就报错。
 
@@ -99,8 +122,10 @@ python3 adapters/example/edge/rover_readonly.py --config adapters/example/edge/c
 | `ousif_edge/schemas/device-state.schema.json` | 通用状态字段：所有厂商用同一套名称、单位和含义 |
 | `ousif_edge/schemas/binding.schema.json` | 接口绑定文件的格式 |
 | `ousif_edge/schemas/device-profile.schema.json` | 设备 Profile 的格式，与本仓库所用版本的规范里的文件相同 |
+| `ousif_edge/protocols/` | 三个通用读取程序：`mavlink.py`、`vda5050.py`、`ros2.py` |
+| `ousif_edge/sim/` | 模拟的设备，配置里 `simulate` 为 `true` 时使用：飞控、MQTT 代理和车辆、ROS 2 机器人 |
 | `ousif_edge/testing.py` | 写测试用的基类和模拟连接器 |
-| `ousif_edge/templates/adapters/example/` | 示例厂商：演练用，也是新厂商的模板 |
+| `ousif_edge/templates/adapters/example/` | 示例厂商：每种接口一个型号，演练用，也是新厂商的模板 |
 | `pyproject.toml` | 打包配置。版本号写在 `ousif_edge/__init__.py`，与 `package.json` 相同 |
 
 ## 测试
@@ -109,7 +134,7 @@ python3 adapters/example/edge/rover_readonly.py --config adapters/example/edge/c
 npm test --workspace @ousif/edge
 ```
 
-它运行这个包自己的测试，再用 `ousif-edge check` 检查本仓库的**每一个厂商**和示例厂商，并核对格式校验的结论与 Ajv 相同。最后用示例设备连接一个真实的连接器进程，走完登记、上报、拒绝指令的全过程。新厂商的目录放进 `adapters/` 就会自动检查。CI 还会构建安装包，把它装进一个全新的环境，再把上面三个命令各运行一遍。
+它运行这个包自己的测试，再用 `ousif-edge check` 检查本仓库的**每一个厂商**和示例厂商，并核对格式校验的结论与 Ajv 相同。最后让示例厂商的四个型号各连接一次真实的连接器进程，走完登记、上报、拒绝指令的全过程。新厂商的目录放进 `adapters/` 就会自动检查。CI 还会构建安装包，把它装进一个全新的环境，再把上面三个命令各运行一遍。
 
 <!-- OUSIF-ENGLISH-SECTION -->
 ## Full English version

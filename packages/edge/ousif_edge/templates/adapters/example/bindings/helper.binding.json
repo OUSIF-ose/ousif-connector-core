@@ -1,0 +1,38 @@
+{
+  "binding_id": "example-helper",
+  "binding_version": "0.1.0",
+  "status": "documented-not-verified-on-robot",
+  "status_note": "示例：设备不存在。对应关系来自 ROS 2 的标准消息定义，由 ousif-edge 的通用读取程序实现；它只用替身测试过，还没有在真实的 ROS 2 环境里运行。换成真机后逐条在机上核对。",
+  "vendor_sdk": {
+    "name": "ROS 2 标准消息：sensor_msgs、nav_msgs、diagnostic_msgs、std_msgs",
+    "version": "common_interfaces，Humble 及以后的版本",
+    "manual": "https://github.com/ros2/common_interfaces",
+    "runtime": "实验室电脑上装有同一版本的 ROS 2，运行前先 source 它的 setup.bash"
+  },
+  "connection": {
+    "vendor_interface": "一个只有订阅的 ROS 2 节点，QoS 为 best effort、深度 5",
+    "takes_control": false,
+    "note": "只订阅话题，不发布话题、不调用服务、不发送动作目标。机器人只会多出一个订阅者，断开后没有任何变化。实验室电脑要和机器人在同一个 ROS_DOMAIN_ID 和同一个网段"
+  },
+  "coordinate_frame": "position_m 和 rpy_rad 在里程计坐标系里（Odometry 的 header.frame_id，一般是 odom），原点是开机位置；机体坐标系按 REP-103，为前、左、上",
+  "state": [
+    {"ousif": "battery_percent", "vendor_topic": "/battery_state", "returns": "BatteryState.percentage，0 到 1，没有测量时为 NaN", "conversion": "乘以 100", "used_by": "ousif_edge.protocols.ros2"},
+    {"ousif": "battery_voltage_v", "vendor_topic": "/battery_state", "returns": "BatteryState.voltage，V", "used_by": "ousif_edge.protocols.ros2"},
+    {"ousif": "battery_current_a", "vendor_topic": "/battery_state", "returns": "BatteryState.current，A，放电为负", "used_by": "ousif_edge.protocols.ros2"},
+    {"ousif": "battery_temperature_c", "vendor_topic": "/battery_state", "returns": "BatteryState.temperature，°C", "used_by": "ousif_edge.protocols.ros2"},
+    {"ousif": "charging", "vendor_topic": "/battery_state", "returns": "BatteryState.power_supply_status，0 表示不知道", "conversion": "等于 CHARGING 时为 true", "used_by": "ousif_edge.protocols.ros2"},
+    {"ousif": "position_m", "vendor_topic": "/odom", "returns": "Odometry.pose.pose.position，m", "used_by": "ousif_edge.protocols.ros2"},
+    {"ousif": "rpy_rad", "vendor_topic": "/odom", "returns": "Odometry.pose.pose.orientation，四元数", "conversion": "换算成横滚、俯仰、偏航", "used_by": "ousif_edge.protocols.ros2"},
+    {"ousif": "speed_m_s", "vendor_topic": "/odom", "returns": "Odometry.twist.twist.linear，m/s", "conversion": "水平速度的大小", "used_by": "ousif_edge.protocols.ros2"},
+    {"ousif": "body_velocity_m_s", "vendor_topic": "/odom", "returns": "Odometry.twist.twist.linear，m/s，在 child_frame_id 里", "used_by": "ousif_edge.protocols.ros2"},
+    {"ousif": "joint_positions_rad", "vendor_topic": "/joint_states", "returns": "JointState.position，rad", "conversion": "按配置里 joints 列出的名称排序：arm_joint_1 到 arm_joint_6", "used_by": "ousif_edge.protocols.ros2"},
+    {"ousif": "emergency_stop", "vendor_topic": "/emergency_stop", "returns": "std_msgs/msg/Bool", "used_by": "ousif_edge.protocols.ros2"},
+    {"ousif": "alert_codes", "vendor_topic": "/diagnostics", "returns": "DiagnosticArray 里级别为 ERROR 的各项的 name", "used_by": "ousif_edge.protocols.ros2"}
+  ],
+  "actions": [
+    {"ousif": "status.query", "vendor_topic": "上面的话题", "status": "documented"},
+    {"ousif": "safety.stop", "vendor_topic": null, "status": "no-equivalent", "note": "读取程序没有发布者，也没有服务客户端"}
+  ],
+  "verify_on_robot": ["ROS 2 的版本和 RMW 实现，实验室电脑要与机器人一致", "ros2 topic list -t 列出的话题名称和类型", "用 --once 看真机实际发布哪些话题，Profile 里只保留读得到的状态", "关节的名称和顺序", "电量、位置与机器人自带的界面是否一致", "按下急停后 emergency_stop 是否变为 true"],
+  "sources": {"消息定义": "https://github.com/ros2/common_interfaces"}
+}
