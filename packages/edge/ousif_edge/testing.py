@@ -2,6 +2,7 @@
 import io
 import json
 import threading
+import time
 import unittest
 from contextlib import redirect_stdout
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -11,16 +12,46 @@ import ousif_edge as edge
 
 
 class StubConnector:
-    """A connector that keeps what it receives. `answers` overrides the next replies: a status, or "garbage" or "cut" for a broken one."""
+    """A connector that keeps what it receives. `answers` overrides the next replies: a status, or "garbage" or "cut" for a broken one.
+
+    Like the real one, it lists the devices with their health, shows a device offline when it has not reported for
+    `offline_after_s`, and refuses commands and leases for physical devices unless `refuses` is set to False.
+    """
 
     def __init__(self):
         self.requests, self.answers = [], []
+        self.api_key, self.simulation_only, self.refuses, self.offline_after_s = "lab-key", False, True, 15.0
+        self.devices: dict[str, dict] = {}
         stub = self
 
         class Handler(BaseHTTPRequestHandler):
+            def reply(self, status, value):
+                text = json.dumps(value).encode()
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(text)))
+                self.end_headers()
+                self.wfile.write(text)
+
+            def do_GET(self):
+                if self.path == "/healthz":
+                    return self.reply(200, {"ok": True, "version": "stub", "simulation_only": stub.simulation_only})
+                if self.headers.get("X-API-Key") != stub.api_key:
+                    return self.reply(401, {"error": {"code": "UNAUTHORIZED", "message": "测试"}})
+                now = time.monotonic()
+                listed = [{**device["body"], "access": "READ_ONLY", "health": "ONLINE" if now - device["seen"] <= stub.offline_after_s else "OFFLINE",
+                           "telemetry": device["state"]} for device in stub.devices.values()]
+                self.reply(200, {"data": listed})
+
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 stub.requests.append((self.path, self.headers.get("X-API-Key"), body))
+                kind = self.path.rsplit("/", 1)[1]
+                if kind in ("tasks", "leases") and stub.refuses and not stub.answers:
+                    return self.reply(409, {"error": {"code": "LIVE_CONTROL_UNAVAILABLE", "message": "测试"}})
+                if kind == "devices" and not stub.answers:
+                    stub.devices[body["device_id"]] = {"body": body, "seen": -1e9, "state": {}}
+                elif kind == "telemetry" and body.get("device_id") in stub.devices and not stub.answers:
+                    stub.devices[body["device_id"]].update(seen=time.monotonic(), state=body["payload"])
                 status = stub.answers.pop(0) if stub.answers else 200
                 if status in ("garbage", "cut"):  # a connector that is restarted in the middle of a reply
                     self.wfile.write(b"not http\r\n\r\n" if status == "garbage" else b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{")

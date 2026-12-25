@@ -19,7 +19,7 @@ import zipfile
 from pathlib import Path
 
 EDGE = Path(__file__).resolve().parents[1]
-INSIDE = ["ousif_edge/__init__.py", "ousif_edge/__main__.py", "ousif_edge/cli.py", "ousif_edge/checks.py", "ousif_edge/scaffold.py", "ousif_edge/schema.py",
+INSIDE = ["ousif_edge/__init__.py", "ousif_edge/__main__.py", "ousif_edge/cli.py", "ousif_edge/checks.py", "ousif_edge/scaffold.py", "ousif_edge/schema.py", "ousif_edge/verify.py",
           "ousif_edge/testing.py", "ousif_edge/schemas/device-state.schema.json", "ousif_edge/schemas/binding.schema.json",
           "ousif_edge/schemas/device-profile.schema.json", "ousif_edge/templates/adapters/example/README.md",
           "ousif_edge/templates/adapters/example/profiles/rover.device-profile.json", "ousif_edge/templates/adapters/example/edge/rover_readonly.py",
@@ -85,7 +85,11 @@ def main() -> None:
             fail("the check of a new vendor must list the open points of the template")
         run(command, "example", cwd=work)
         run(command, "check", "--vendor", "example", cwd=work)
-    print(f"PASS {wheel.name} and {source.name}: built, installed into a fresh environment, and new (every kind of interface), example and check tried outside the repository")
+        # The desk check loads the reader in a process of its own, which has to find the installed package too.
+        desk = run(command, "verify", "adapters/example/edge/rover_readonly.py", "--config", "adapters/example/edge/config/rover.example.json", "--stage", "0", cwd=work)
+        if desk.count("通过  S0-") != 4 or "自动检查全部通过" not in desk:
+            fail(f"the desk check of the example device did not pass:\n{desk}")
+    print(f"PASS {wheel.name} and {source.name}: built, installed into a fresh environment, and new (every kind of interface), example, check and the desk check of verify tried outside the repository")
 
 
 if __name__ == "__main__":

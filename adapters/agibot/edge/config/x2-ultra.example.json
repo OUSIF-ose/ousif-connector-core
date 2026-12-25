@@ -4,7 +4,7 @@
   "profile": "/etc/ousif/x2-ultra.device-profile.json",
   "report_interval_ms": 1000,
   "x2": {
-    "max_age_s": 5,
+    "max_age_s": 3,
     "connect_timeout_s": 20
   }
 }

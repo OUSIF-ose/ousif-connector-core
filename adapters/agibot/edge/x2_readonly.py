@@ -59,7 +59,9 @@ class X2Reader(Reader):
     def __init__(self, config: dict):
         super().__init__(config)
         self.settings = config.get("x2", {})
-        self.max_age_s = float(self.settings.get("max_age_s", 5))
+        # The battery topic comes once per second. A robot that falls silent is lost after this time; the connector shows it offline
+        # 15 seconds later, and test stage 1 allows 20 seconds in all.
+        self.max_age_s = float(self.settings.get("max_age_s", 3))
         self.drain_s = 0.2
         self.latest: dict[str, tuple[float, object]] = {}
         self.rclpy = self.node = None

@@ -26,8 +26,9 @@ Inside this repository: `npm run edge -- check` needs no installation; it runs t
 | `ousif-edge new` | Creates `adapters/<vendor>/` for a new vendor or a new model: a Device Profile, an interface binding, a reader, a configuration and tests, which run with a stand-in for the device. `--interface` says which kind of interface the device has. Existing files are never overwritten |
 | `ousif-edge example` | Creates the complete example vendor in `adapters/example/`. Without a robot, rehearse the whole way with it |
 | `ousif-edge check` | Checks every vendor: runs the tests; checks the format of the Profiles, bindings and configurations; every state name must be in the common list or start with the name of the vendor; lists every `TODO` that is still open. Returns 0 when everything fits and 1 when something has to change |
+| `ousif-edge verify` | Runs the self-check of stages 0 and 1 for **one device** and writes a test report. See [Self-check of stages 0 and 1](#self-check-of-stages-0-and-1) below |
 
-All three work in `adapters/` of the current folder; `--dir` names another folder. `--help` lists every argument.
+The first three work in `adapters/` of the current folder; `--dir` names another folder. `--help` lists every argument.
 
 ## Connect a new vendor or a new model
 
@@ -110,6 +111,54 @@ python3 adapters/example/edge/rover_readonly.py --config adapters/example/edge/c
 
 When the device cannot be read, the program does not repeat old values; after 15 seconds without a new state the connector shows the device as offline.
 
+## Self-check of stages 0 and 1
+
+`ousif-edge check` checks the adapter files; it runs in a repository, and CI runs it too. `ousif-edge verify` checks **one particular device** and runs on the computer next to it: it goes through stage 0 (desk check) and stage 1 (read-only link) of the [device onboarding manual](https://github.com/OUSIF-ose/ousif-docs/blob/main/devices/README.en.md) and writes a test report.
+
+```bash
+# Stage 0: checks the files only; needs neither the device nor a connector
+ousif-edge verify adapters/acme/edge/r2_readonly.py --config /etc/ousif/r2.json --stage 0
+
+# Stages 0 and 1: needs the device, the connector of the lab and a person who can reach the device; about 12 minutes
+export OUSIF_API_KEY=key-of-the-lab-connector
+ousif-edge verify adapters/acme/edge/r2_readonly.py --config /etc/ousif/r2.json --operator zhangsan --operator lisi --place lab-2
+```
+
+`--operator` names an operator and can be given several times; `--place` names the place. Both go into the report as written.
+
+| Number | Check | Passes when |
+| --- | --- | --- |
+| S0-01 to S0-04 | Configuration, Device Profile and reader | The files can be read; the Profile fits the format and registers a read-only physical test device; no `TODO` is left; the reader and the Profile are for the same model |
+| S1-01 | Connector | It can be reached and accepts physical devices; no other program is reporting for this device |
+| S1-02, S1-03 | One reading | It succeeds, and names, units and the Profile agree; what was read is not a stand-in of this package |
+| S1-04 | Reports begin | Shown online within 60 seconds; the connector lists a read-only physical device with the Profile digest of the desk check |
+| S1-05, S1-06 | A stop command and a control lease are requested from the connector. Before that the program waits until you confirm that someone is watching the device | Both return 409 `LIVE_CONTROL_UNAVAILABLE`. If either is not refused, the self-check stops the reports at once |
+| S1-07 | Ten minutes of reports | The connector shows the device online all the time and the agent does not end |
+| S1-08, S1-09 | The program asks you to disconnect the device and to connect it again | Shown offline within 20 seconds; online again without a restart of the agent |
+| S1-10 | The reports stop | Shown offline within 20 seconds |
+
+Only a person can do S1-08: a reader that goes on reporting old values after the device is gone keeps the device online in the connector, and only a real disconnection shows that.
+
+Some devices react to being connected; an SDK may take the control away from the remote controller, for example. The reader of such a model defines `confirm`, and a given argument must be typed to start it. For these readers the self-check pauses between the single reading and the reports until you have put the device back as the model manual says; after a disconnection such a reader does not reconnect by design, so S1-09 is only recorded and is no criterion.
+
+The report is written to a new folder `ousif-verify-<device id>-<time>/` in the current folder; `--report` names another place:
+
+| File | Content |
+| --- | --- |
+| `report.md` | The report for people: device and environment, the criterion and the finding of every check, the state that was read, and the table that the people on site fill in and sign |
+| `report.json` | The same content for programs |
+| `once.json`, `samples.jsonl`, `agent.log` | The state of the single reading, every state read while reporting, the output of the agent |
+
+What a program cannot see is left to people: whether the device at the other end is the one in the Profile, whether battery and mode match it, whether it moved when the stop command was sent, whether the firmware version is the one in the Profile, whether the safety lead was present. These rows of the report are empty; stage 1 has a conclusion only when the people on site have filled them in and signed.
+
+| Return value | `result` in the report | Meaning |
+| --- | --- | --- |
+| 0 | `PASS` | Every automatic check passed, the values did not come from a stand-in for the device, and the reports lasted at least 10 minutes |
+| 1 | `FAIL` | A check did not pass; the output and the report say which one |
+| 3 | `REHEARSAL` | Every automatic check passed, but it was only a rehearsal: the values came from a stand-in for the device, or `--minutes` was less than 10. The first line of the report gives the reason; it is no evidence that a device passed stage 1 |
+
+The access key is never written to the report. The report holds the address of the device and the names of people; keep it internal by default. Arguments for the reader itself follow `--`, for example `ousif-edge verify … -- --robot-is-lying-down`.
+
 ## What is in the package
 
 | File | Purpose |
@@ -117,7 +166,8 @@ When the device cannot be read, the program does not repeat old values; after 15
 | `ousif_edge/__init__.py` | The edge agent: configuration, registration, reporting, recovery and the check of the state |
 | `ousif_edge/cli.py` | The command line `ousif-edge` |
 | `ousif_edge/scaffold.py` | Creates the files of a new vendor or a new model |
-| `ousif_edge/checks.py` | The checks before a device is registered |
+| `ousif_edge/checks.py` | The checks of the adapter files before a device is registered |
+| `ousif_edge/verify.py` | The self-check of stages 0 and 1 for one device, with its test report |
 | `ousif_edge/schema.py` | Checks files against the format definitions, without a third-party library |
 | `ousif_edge/schemas/device-state.schema.json` | The common state fields: every vendor uses the same names, units and meanings |
 | `ousif_edge/schemas/binding.schema.json` | The format of the interface binding files |
@@ -136,6 +186,6 @@ npm test --workspace @ousif/edge
 
 The ROS 2 reader has a further set of tests that only run on a computer with ROS 2: `source` the `setup.bash` of ROS 2, then run `python3 -m unittest packages/edge/test/test_ros2_real.py`. It starts a real ROS 2 node in place of a robot.
 
-The command above runs the tests of the package and then checks **every vendor** of this repository and the example vendor with `ousif-edge check`; it also checks that the format validator gives the verdicts of Ajv. At the end each of the four models of the example vendor goes the whole way with a real connector process: registration, reports and refused commands. A new vendor folder in `adapters/` is checked automatically. CI also builds the package, installs it into a fresh environment and runs each of the three commands above.
+The command above runs the tests of the package and then checks **every vendor** of this repository and the example vendor with `ousif-edge check`; it also checks that the format validator gives the verdicts of Ajv. At the end each of the four models of the example vendor goes the whole way with a real connector process: registration, reports and refused commands; and `ousif-edge verify` goes through stages 0 and 1 twice with a real connector process, once with a stand-in for the device and once with the test in the role of the person who pulls the cable. A new vendor folder in `adapters/` is checked automatically. CI also builds the package, installs it into a fresh environment and runs `new`, `example`, `check` and stage 0 of `verify`.
 
 The [Chinese document](https://github.com/OUSIF-ose/ousif-connector-core/blob/main/packages/edge/README.md) is the working source of truth; both language versions must be updated in the same change.
