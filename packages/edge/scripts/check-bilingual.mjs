@@ -8,7 +8,7 @@ const failures = [];
 const count = (text, pattern) => (text.match(pattern) || []).length;
 const commands = (text) => [...text.matchAll(/^```bash\n([\s\S]*?)^```/gm)].map(([, code]) => code.split('\n').map((line) => line.replace(/(^|\s+)#\s.*$/, '').trim()).filter(Boolean));
 const names = (text) => [...new Set([...text.matchAll(/`([^`\n]+)`/g)].map(([, name]) => name).filter((name) => /^[\w./@-]+(\(\))?$/.test(name)))].sort();
-for (const folder of ['packages/edge', 'adapters/example']) {
+for (const folder of ['packages/edge', 'packages/edge/ousif_edge/templates/adapters/example']) {
   const zh = fs.readFileSync(path.join(root, folder, 'README.md'), 'utf8').split('<!-- OUSIF-ENGLISH-SECTION -->')[0];
   const en = fs.readFileSync(path.join(root, folder, 'README.en.md'), 'utf8');
   const same = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) failures.push(`${folder}/README.md and README.en.md: ${what} differ\n  zh ${JSON.stringify(a)}\n  en ${JSON.stringify(b)}`); };

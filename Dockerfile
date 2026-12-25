@@ -7,13 +7,17 @@ WORKDIR /src/apps/console
 COPY apps/console/package.json apps/console/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY apps/console/ ./
-COPY packages/edge/device-state.schema.json /src/packages/edge/
+COPY packages/edge/ousif_edge/schemas/device-state.schema.json /src/packages/edge/ousif_edge/schemas/
 ARG VITE_BASE=/ousif-lab/
 ENV VITE_BASE=${VITE_BASE}
 RUN npm run build
 
 # 2. Runtime: connector core, risk-reduction library and simulated adapters.
 FROM node:24-alpine
+LABEL org.opencontainers.image.title="OUSIF Connector" \
+      org.opencontainers.image.description="Reference implementation of the OUSIF connector: core, risk-reduction library, simulated adapters and console" \
+      org.opencontainers.image.source="https://github.com/OUSIF-ose/ousif-connector-core" \
+      org.opencontainers.image.licenses="Apache-2.0"
 RUN addgroup -S ousif && adduser -S -G ousif ousif
 WORKDIR /app
 COPY package.json package-lock.json ./

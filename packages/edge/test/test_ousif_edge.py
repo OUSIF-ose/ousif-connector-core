@@ -7,14 +7,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-EXAMPLE = ROOT / "adapters/example"
-sys.path[:0] = [str(ROOT / "packages/edge"), str(EXAMPLE / "edge"), str(EXAMPLE / "edge/fake_sdk")]
+EDGE = Path(__file__).resolve().parents[1]
+EXAMPLE = EDGE / "ousif_edge/templates/adapters/example"
+sys.path[:0] = [str(EDGE), str(EXAMPLE / "edge"), str(EXAMPLE / "edge/fake_sdk")]
 
 import example_sdk as sdk  # noqa: E402
 import ousif_edge as edge  # noqa: E402
+from ousif_edge.testing import ReaderTest  # noqa: E402
 from rover_readonly import RoverReader  # noqa: E402
-from testing import ReaderTest  # noqa: E402
 
 
 class AgentTest(ReaderTest):
@@ -131,7 +131,7 @@ class StateTest(unittest.TestCase):
 class CommandLineTest(unittest.TestCase):
     def run_example(self, *arguments, config=EXAMPLE / "edge/config/rover.example.json"):
         return subprocess.run([sys.executable, EXAMPLE / "edge/rover_readonly.py", "--config", config, *arguments],
-                              capture_output=True, encoding="utf-8", timeout=30, env={"PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"})
+                              capture_output=True, encoding="utf-8", timeout=30, env={"PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(EDGE)})
 
     def test_reading_once_prints_the_state_and_checks_it(self):
         result = self.run_example("--once")

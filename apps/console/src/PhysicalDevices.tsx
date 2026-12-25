@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge'
-import stateSchema from '../../../packages/edge/device-state.schema.json'
+import stateSchema from '../../../packages/edge/ousif_edge/schemas/device-state.schema.json'
 import type { Device } from './types'
 
 // Names and units come from the common state fields, so a device of any vendor is shown without code of its own.
