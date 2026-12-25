@@ -95,7 +95,9 @@ class Subscriber:
     def open(self) -> socket.socket:
         link = socket.create_connection((self.host, self.port), timeout=5)
         if self.secure:
-            link = ssl.create_default_context(cafile=self.ca_file).wrap_socket(link, server_hostname=self.host)
+            context = ssl.create_default_context(cafile=self.ca_file)  # checks the certificate and the name of the broker
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
+            link = context.wrap_socket(link, server_hostname=self.host)
         flags = 0x02 | (0x80 if self.username else 0) | (0x40 if self.password else 0)  # a clean session; no will
         body = text("MQTT") + bytes([4, flags]) + self.keepalive_s.to_bytes(2, "big") + text(f"ousif-edge-{uuid.uuid4().hex[:12]}")
         body += (text(self.username) if self.username else b"") + (text(self.password) if self.password else b"")
