@@ -1,5 +1,10 @@
 # OUSIF Connector
 
+[![CI](https://github.com/OUSIF-ose/ousif-connector-core/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OUSIF-ose/ousif-connector-core/actions/workflows/ci.yml)
+[![ROS 2](https://github.com/OUSIF-ose/ousif-connector-core/actions/workflows/ros2.yml/badge.svg?branch=main)](https://github.com/OUSIF-ose/ousif-connector-core/actions/workflows/ros2.yml)
+[![Release](https://img.shields.io/github/v/release/OUSIF-ose/ousif-connector-core?label=release)](https://github.com/OUSIF-ose/ousif-connector-core/releases/latest)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 > Reference implementation of the OUSIF connector: the core, the risk-reduction library, adapters, the console and deployment manifests live in one repository and are tested, built and released together.
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
