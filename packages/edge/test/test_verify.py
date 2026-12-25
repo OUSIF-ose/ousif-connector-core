@@ -51,18 +51,27 @@ class VerifyTest(unittest.TestCase):
         change(value)
         file.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    def a_device(self, notices_a_loss: bool = True) -> None:
+    def a_device(self, notices_a_loss: bool = True, resumes: bool = True) -> None:
         """Turns the stand-in for the SDK into what the SDK of a vendor looks like to the agent: without the mark of a stand-in.
 
         Its connection is lost while the file `unplugged` exists. With `notices_a_loss=False` the SDK goes on answering
-        with the last values, as a careless reader does.
+        with the last values, as a careless reader does. With `resumes=False` a connection that was lost once stays
+        lost, and only a new connection reads again.
         """
         sdk = self.adapter / "edge/fake_sdk/example_sdk.py"
         text = sdk.read_text(encoding="utf-8").replace("SIMULATED = True", "SIMULATED = False")
+        unplugged = '__import__("pathlib").Path(__file__).with_name("unplugged").exists()'
         if notices_a_loss:
-            text = text.replace('return STATE["connected"]', 'return not __import__("pathlib").Path(__file__).with_name("unplugged").exists()')
+            text = text.replace('        return STATE["connected"]', f"        return not {unplugged}" if resumes else
+                                f'        self.lost = getattr(self, "lost", False) or {unplugged}\n        return not self.lost')
         self.assertNotIn("SIMULATED = True", text)
+        self.assertEqual("unplugged" in text, notices_a_loss)
         sdk.write_text(text, encoding="utf-8")
+
+    def change_the_reader(self, old: str, new: str) -> None:
+        text = self.program.read_text(encoding="utf-8")
+        self.assertEqual(text.count(old), 1, old)
+        self.program.write_text(text.replace(old, new), encoding="utf-8")
 
     def person(self, message: str) -> bool:
         """The person at the device: pulls the cable when asked to, and plugs it in again."""
@@ -250,6 +259,30 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual((code, self.failed(report), results["S1-09"], results["S1-10"]), (1, ["S1-08"], "NOT_RUN", "PASS"), output)
         self.assertIn("仍然显示在线：读取程序没有发现设备已经断开", output)
         self.assertIn("请把设备接回", output)
+
+    def test_a_reader_that_does_not_come_back_after_the_device_is_connected_again_fails(self):
+        self.a_device(resumes=False)
+        self.change_the_reader("    reconnect = True\n", "    reconnect = False\n")  # says that the SDK reconnects by itself, and this one does not
+        verify.Verification.recover_within_s = 2.0
+        code, report, output = self.run_verify()
+        self.assertEqual((code, self.failed(report), self.results(report)["S1-10"]), (1, ["S1-09"], "PASS"), output)
+        self.assertIn("2 秒内没有恢复在线", output)
+
+    def test_a_reader_whose_connection_makes_the_device_react_gets_time_between_its_two_connections_and_need_not_come_back(self):
+        """Such as a robot dog whose SDK takes the control away from the remote: a person has to confirm every connection."""
+        self.a_device(resumes=False)
+        self.change_the_reader("from ousif_edge import ConfigError, DeviceLost, ReadOnly, Reader, main", "from ousif_edge import Confirm, ConfigError, DeviceLost, ReadOnly, Reader, main")
+        self.change_the_reader("    robot = None\n", '    confirm = Confirm("--rover-is-parked", "确认车已经停稳", "连接会接管这台车。请先停稳，再加上参数 --rover-is-parked")\n    robot = None\n')
+        verify.Verification.recover_within_s = 2.0
+        code, report, output = self.run_verify()
+        self.assertEqual((code, self.failed(report), self.asked), (1, ["S1-02"], []), output)
+        self.assertIn("请先停稳，再加上参数 --rover-is-parked", output)
+        code, report, output = self.run_verify(extra=["--rover-is-parked"])
+        self.assertEqual((code, report["result"], self.failed(report), self.results(report)["S1-09"]), (0, "PASS", [], "NOTED"), output)
+        self.assertEqual(report["reader"]["confirm"], "--rover-is-parked")
+        self.assertEqual(["再连接一次" in message for message in self.asked], [True, False, False, False], "first the pause between the reading and the reports")
+        self.assertIn("记录  S1-09 接回设备后，不重启边缘代理就恢复在线：2 秒内没有恢复在线", output)
+        self.assertIn("只作记录：这个读取程序每次连接都要现场确认，断线后按设计不自动重连", (self.folder / "report/report.md").read_text(encoding="utf-8"))
 
     def test_without_a_person_at_the_terminal_the_disconnection_is_not_passed(self):
         self.a_device()

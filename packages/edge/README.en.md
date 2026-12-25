@@ -139,6 +139,8 @@ ousif-edge verify adapters/acme/edge/r2_readonly.py --config /etc/ousif/r2.json 
 
 Only a person can do S1-08: a reader that goes on reporting old values after the device is gone keeps the device online in the connector, and only a real disconnection shows that.
 
+Some devices react to being connected; an SDK may take the control away from the remote controller, for example. The reader of such a model defines `confirm`, and a given argument must be typed to start it. For these readers the self-check pauses between the single reading and the reports until you have put the device back as the model manual says; after a disconnection such a reader does not reconnect by design, so S1-09 is only recorded and is no criterion.
+
 The report is written to a new folder `ousif-verify-<device id>-<time>/` in the current folder; `--report` names another place:
 
 | File | Content |

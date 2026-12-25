@@ -38,8 +38,9 @@ from .checks import schema
 
 ISSUER = "ousif-edge-verify"  # the name under which the stop command and the lease are asked for
 REQUIRED_MINUTES = 10  # of continuous reporting, in stage 1
-WORDS = {"PASS": "通过", "FAIL": "没有通过", "NOT_RUN": "没有做", "SIMULATED": "演练", "NOT_APPLICABLE": "不适用"}
-COUNTS = ("PASS", "SIMULATED", "NOT_APPLICABLE")  # what does not fail a run; the last two occur only with a stand-in
+WORDS = {"PASS": "通过", "FAIL": "没有通过", "NOT_RUN": "没有做", "SIMULATED": "演练", "NOT_APPLICABLE": "不适用", "NOTED": "记录"}
+# What does not fail a run. SIMULATED and NOT_APPLICABLE occur only with a stand-in; NOTED is a finding that is no criterion.
+COUNTS = ("PASS", "SIMULATED", "NOT_APPLICABLE", "NOTED")
 SEEN = {"ONLINE": "在线", "OFFLINE": "离线", "MISSING": "没有登记", "NO_REPLY": "连接器没有回答"}
 DESK = (("M-00", "型号手册里要确认的项目都有答案"),)
 SITE = (("M-01", "接在电脑上的是 Profile 里写的这台设备，不是模拟器，也不是回放的数据"),
@@ -61,7 +62,7 @@ sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 found = [item for item in vars(module).values()
          if isinstance(item, type) and issubclass(item, Reader) and item.__module__ == module.__name__ and item.profile_id]
-print("\\n{MARK}" + json.dumps([[item.profile_id, item.adapter_id, item.source] for item in found]))
+print("\\n{MARK}" + json.dumps([[item.profile_id, item.adapter_id, item.source, item.confirm.flag if item.confirm else None] for item in found]))
 """
 
 
@@ -101,7 +102,7 @@ def reader_facts(program: Path, environment: dict) -> dict:
     found = json.loads(line[len(MARK):])
     if len(found) != 1:
         raise ConfigError(f"{program.name} 里应当正好有一个写了 profile_id 的读取类，现在有 {len(found)} 个")
-    return dict(zip(("profile_id", "adapter_id", "source"), found[0]))
+    return dict(zip(("profile_id", "adapter_id", "source", "confirm"), found[0]))
 
 
 def call(connector: Connector, method: str, path: str, body: dict | None = None, root: bool = False) -> tuple[int, dict]:
@@ -218,7 +219,9 @@ class Verification:
         try:
             facts = reader_facts(self.program, self.environment)
             registration(self.profile, types.SimpleNamespace(**facts))
-            self.reader.update(sha256=hashlib.sha256(self.program.read_bytes()).hexdigest(), source=facts["source"], adapter_id=facts["adapter_id"])
+            # "confirm" is the argument that a person has to type because the device reacts to being connected, or None.
+            self.reader.update(sha256=hashlib.sha256(self.program.read_bytes()).hexdigest(), source=facts["source"], adapter_id=facts["adapter_id"],
+                               confirm=facts["confirm"])
             matches.settle(True, f"{facts['profile_id']}，{facts['adapter_id']}")
         except ConfigError as error:
             matches.settle(False, str(error))
@@ -270,7 +273,8 @@ class Verification:
             self.add("S1-06", "控制租约被拒绝", "POST /leases 返回 409 LIVE_CONTROL_UNAVAILABLE"),
             self.add("S1-07", f"持续上报 {self.minutes:g} 分钟，连接器一直显示设备在线", "没有一次显示离线，边缘代理没有退出"),
             self.add("S1-08", "断开设备后，连接器显示设备离线", f"{self.offline_within_s:g} 秒内显示离线"),
-            self.add("S1-09", "接回设备后，不重启边缘代理就恢复在线", f"{self.recover_within_s:g} 秒内重新显示在线"),
+            self.add("S1-09", "接回设备后，不重启边缘代理就恢复在线",
+                     "只作记录：这个读取程序每次连接都要现场确认，断线后按设计不自动重连" if self.reader.get("confirm") else f"{self.recover_within_s:g} 秒内重新显示在线"),
             self.add("S1-10", "停止边缘代理后，连接器显示设备离线", f"{self.offline_within_s:g} 秒内显示离线"),
         ]
 
@@ -339,6 +343,9 @@ class Verification:
                         "SIMULATED" if self.source == "SIMULATED" else "PASS")
         if not read:
             return
+        if self.reader.get("confirm") and self.source == "DEVICE":  # the device reacted to the reading and will react to the next connection
+            self.ask(f"  这个读取程序每次连接，设备都会有反应（所以要加参数 {self.reader['confirm']}）。刚才读了一次，下面还要再连接一次开始上报。\n"
+                     "  请按型号手册让设备恢复原样，再次确认开始前的事项，然后按回车。")
 
         record = self.folder / "samples.jsonl"
         record.unlink(missing_ok=True)
@@ -378,6 +385,8 @@ class Verification:
             finally:
                 ended_by_itself = agent.poll() is not None
                 stop(agent)
+                if self.reader.get("confirm") and self.source == "DEVICE":
+                    print("  边缘代理已经停止。请按型号手册让设备恢复原样。", flush=True)
                 # Whatever happened above, the run does not end before it is known that the device is no longer shown online.
                 if came is not None and not interrupted:
                     if ended_by_itself:
@@ -441,7 +450,8 @@ class Verification:
         took = self.until("ONLINE", self.recover_within_s, agent)
         recovered.settle(took is not None, f"{took:.0f} 秒后重新显示在线" if took is not None
                          else f"边缘代理退出了，退出码 {agent.returncode}：{self.log_tail()}" if agent.poll() is not None
-                         else f"{self.recover_within_s:g} 秒内没有恢复在线：{self.log_tail()}")
+                         else f"{self.recover_within_s:g} 秒内没有恢复在线：{self.log_tail()}",
+                         "NOTED" if self.reader.get("confirm") else None)
 
     def interrupted(self) -> None:
         """Ctrl+C: the check that was being done has failed, and the report says why."""
