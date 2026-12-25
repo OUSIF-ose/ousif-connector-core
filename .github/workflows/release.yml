@@ -3,6 +3,11 @@ name: Release
 # An Owner runs this from the Actions tab (Run workflow on main), or pushes a version tag.
 # The tag v<package.json version> and the release are created only if every check and
 # every case of the declared conformance-suite version pass.
+#
+# The release carries the conformance reports and the package of the edge agent (ousif-edge).
+# Two further steps are off until an Owner sets a repository variable to "true":
+#   OUSIF_PUBLISH_IMAGE   push the tested image to ghcr.io/ousif-ose/ousif-connector
+#   OUSIF_PUBLISH_PYPI    start pypi.yml, which uploads the package to PyPI
 on:
   workflow_dispatch:
   push:
@@ -22,6 +27,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
+      # The same Python as in CI.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
       - name: Work out the tag and the declared versions
         id: versions
         run: |
@@ -38,6 +47,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:adapters
+      - name: Build the edge agent package, install it into a fresh environment and try its commands
+        run: |
+          python -m pip install --quiet "build>=1.2,<2"
+          python packages/edge/scripts/build-package.py --outdir edge-package
+      - name: Keep the edge agent package
+        uses: actions/upload-artifact@v7
+        with:
+          name: edge-package
+          path: edge-package/
+          if-no-files-found: error
       - name: Console lint and build
         run: |
           npm ci --prefix apps/console
@@ -85,6 +104,20 @@ jobs:
         with:
           name: conformance-report
           path: reports/
+      - name: Save the image that passed, for the container registry
+        if: vars.OUSIF_PUBLISH_IMAGE == 'true'
+        run: |
+          set -o pipefail
+          docker save ousif-connector:release | gzip > "$RUNNER_TEMP/ousif-connector-image.tar.gz"
+      - name: Keep the image that passed
+        if: vars.OUSIF_PUBLISH_IMAGE == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: connector-image
+          path: ${{ runner.temp }}/ousif-connector-image.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
 
   publish:
     name: Create the tag and the GitHub Release
@@ -93,17 +126,28 @@ jobs:
     permissions:
       contents: write
       actions: write
+      packages: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: conformance-report
           path: reports
-      - name: Create the release with the conformance report attached
+      - uses: actions/download-artifact@v8
+        with:
+          name: edge-package
+          path: edge-package
+      - name: Create the release with the conformance report and the edge agent package attached
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.verify.outputs.tag }}
         run: |
+          # Only when this job is run again after a later step failed: the release of this commit is there already.
+          if made_from=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .target_commitish 2> /dev/null); then
+            if [ "$made_from" != "$GITHUB_SHA" ]; then echo "The release $TAG exists and was made from $made_from, not from $GITHUB_SHA"; exit 1; fi
+            echo "The release $TAG of this commit exists; it is not created again."
+            exit 0
+          fi
           prerelease=""
           case "$TAG" in *-*) prerelease="--prerelease" ;; esac
           {
@@ -120,7 +164,36 @@ jobs:
           cp reports/physical-devices/conformance-report.json physical-devices-report.json
           gh release create "$TAG" --target "$GITHUB_SHA" $prerelease \
             --title "ousif-connector-core $TAG" --notes-file release-notes.md \
-            reports/conformance-report.json reports/conformance-report.md physical-devices-report.json
+            reports/conformance-report.json reports/conformance-report.md physical-devices-report.json \
+            edge-package/ousif_edge-*.whl edge-package/ousif_edge-*.tar.gz
+      - uses: actions/download-artifact@v8
+        if: vars.OUSIF_PUBLISH_IMAGE == 'true'
+        with:
+          name: connector-image
+          path: image
+      - name: Push the image that passed to the GitHub container registry
+        if: vars.OUSIF_PUBLISH_IMAGE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ousif-connector"
+          docker load --input image/ousif-connector-image.tar.gz
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag ousif-connector:release "$image:${TAG#v}"
+          docker push "$image:${TAG#v}"
+          # "latest" follows full releases only, never a pre-release.
+          case "$TAG" in
+            *-*) ;;
+            *) docker tag ousif-connector:release "$image:latest"; docker push "$image:latest" ;;
+          esac
+      - name: Start the upload of the edge agent package to PyPI
+        # The upload runs in a workflow of its own, pypi.yml: PyPI trusts exactly that file.
+        if: vars.OUSIF_PUBLISH_PYPI == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: gh workflow run pypi.yml --ref main --field tag="$TAG"
       - name: Copy the new tag to the Gitee mirror
         # A tag created with the workflow token does not start other workflows, so start the
         # mirror explicitly. When an Owner pushed the tag, the mirror already ran for that push.
