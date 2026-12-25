@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import math
 import os
@@ -17,6 +18,7 @@ import signal
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from datetime import datetime, timezone
@@ -227,6 +229,13 @@ def unfinished(value, path: str = "") -> list[str]:
 
 class Connector:
     def __init__(self, url: str, tenant: str, api_key: str, timeout_s: float = 3.0):
+        try:
+            parts = urllib.parse.urlsplit(str(url))
+            usable = parts.scheme in ("http", "https") and bool(parts.hostname) and (parts.port or 1) > 0
+        except ValueError:  # a port that is not a number
+            usable = False
+        if not usable:
+            raise ConfigError(f"connector_url 写成 http://地址:端口，例如 http://127.0.0.1:18080，现在是 {url!r}")
         self.base = f"{url.rstrip('/')}/connector/v1/{tenant}"
         self.api_key = api_key
         self.timeout_s = timeout_s
@@ -248,6 +257,8 @@ def describe(error: Exception) -> str:
             return f"连接器返回 {error.code}"
     if isinstance(error, ValueError):
         return "连接器地址返回的不是连接器的内容，核对 connector_url"
+    if isinstance(error, http.client.HTTPException):
+        return f"连接器的回应不完整：{type(error).__name__}"
     return f"连不上连接器：{getattr(error, 'reason', error)}"
 
 
@@ -303,7 +314,7 @@ class Agent:
                 self.registered = True
                 log(f"已登记真机 {self.body['device_id']}（只读）")
             self.connector.post("/telemetry", sample)
-        except (OSError, ValueError) as error:  # URLError, HTTPError and timeouts are OSErrors
+        except (OSError, ValueError, http.client.HTTPException) as error:  # URLError, HTTPError and timeouts are OSErrors
             if isinstance(error, urllib.error.HTTPError) and error.code == 404:
                 self.registered = False  # the connector was reset; register again
             self.problem(describe(error))

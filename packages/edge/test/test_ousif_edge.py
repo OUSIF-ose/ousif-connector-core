@@ -90,6 +90,21 @@ class AgentTest(ReaderTest):
         self.assertFalse(agent.step())
         self.assertIn("连不上连接器", self.output.getvalue())
 
+    def test_the_agent_survives_a_reply_that_breaks_off(self):
+        agent = self.agent(self.reader, "rover")
+        agent.run(samples=1)
+        for broken in ("garbage", "cut"):
+            self.stub.answers = [broken]
+            self.assertFalse(agent.step(), broken)
+            self.assertTrue(agent.step(), broken)
+        self.assertIn("连接器的回应不完整", self.output.getvalue())
+
+    def test_an_address_of_the_connector_that_cannot_be_one_is_named(self):
+        for wrong in ("127.0.0.1:18080", "http://127.0.0.1:port", "ftp://127.0.0.1", "http://", ""):
+            with self.assertRaisesRegex(edge.ConfigError, "connector_url 写成", msg=wrong):
+                edge.Connector(wrong, "demo", "lab-key")
+        self.assertEqual(edge.Connector("https://lab.example:8443/", "demo", "k").base, "https://lab.example:8443/connector/v1/demo")
+
     def test_samples_are_recorded_even_when_the_connector_is_away(self):
         with tempfile.TemporaryDirectory() as folder:
             record = Path(folder) / "samples.jsonl"
