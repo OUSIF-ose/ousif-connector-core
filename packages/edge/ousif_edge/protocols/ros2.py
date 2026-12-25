@@ -72,7 +72,8 @@ class Ros2Reader(ProtocolReader):
 
     def __init__(self, config: dict):
         super().__init__(config)
-        self.max_age_s = float(self.setting("max_age_s", 5))
+        # A robot that falls silent is lost after this time. The connector shows it offline 15 seconds later, and test stage 1 allows 20 in all.
+        self.max_age_s = float(self.setting("max_age_s", 3))
         self.drain_s = 0.2
         self.kinds = {**TYPES, **self.more_topics}
         topics = self.setting("topics")
