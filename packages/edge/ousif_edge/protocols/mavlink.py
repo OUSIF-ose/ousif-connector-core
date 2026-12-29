@@ -8,12 +8,20 @@ Have the telemetry forwarded to the lab computer, for example by mavlink-router,
 
     "listen": "udp://0.0.0.0:14550"     waits for datagrams on this port
     "listen": "tcp://192.168.1.10:5760" connects to a telemetry server and only reads
+
+On Linux a serial radio can be read directly instead:
+
+    "listen": "serial:///dev/ttyUSB0?baud=57600"
 """
 from __future__ import annotations
 
 import math
+import os
+import re
+import select
 import socket
 import struct
+import sys
 import threading
 import time
 from urllib.parse import urlsplit
@@ -123,14 +131,59 @@ class Parser:
 
 
 def endpoint(text: str) -> tuple[str, str, int]:
-    """("udp" or "tcp", host, port) of a setting such as udp://0.0.0.0:14550."""
+    """(kind, host, port) for a network source or ("serial", device path, baud rate)."""
     try:
         parts = urlsplit(text)
         if parts.scheme in ("udp", "tcp") and parts.hostname and parts.port and not parts.path.strip("/"):
             return parts.scheme, parts.hostname, parts.port
+        if parts.scheme == "serial" and not parts.netloc and not parts.fragment:
+            baud = re.fullmatch(r"baud=([1-9][0-9]{0,6})", parts.query)
+            if baud and parts.path.startswith("/dev/") and not parts.path.endswith("/") and ".." not in parts.path.split("/"):
+                return "serial", parts.path, int(baud[1])
     except ValueError:
         pass
-    raise ConfigError(f"listen 写成 udp://地址:端口（在本机这个端口上等待遥测）或 tcp://地址:端口（连接遥测服务器），现在是 {text!r}")
+    raise ConfigError(f"listen 写成 udp://地址:端口、tcp://地址:端口 或 serial:///dev/ttyUSB0?baud=57600（Linux），现在是 {text!r}")
+
+
+class SerialPort:
+    """A read-only byte stream with the same half-second receive timeout as the sockets."""
+
+    def __init__(self, path: str, baud: int):
+        if sys.platform != "linux":
+            raise ConfigError("只有 Linux 支持直接读取串口。请用转发程序将遥测转到 UDP 或 TCP 端口")
+        import termios
+
+        speed = getattr(termios, f"B{baud}", None)
+        if speed is None:
+            raise ConfigError(f"listen 中的串口波特率 {baud} 不受支持")
+        self.fd = os.open(path, os.O_RDONLY | os.O_NOCTTY | os.O_NONBLOCK)
+        try:
+            self.original = termios.tcgetattr(self.fd)
+            cc = self.original[6].copy()
+            cc[termios.VMIN], cc[termios.VTIME] = 1, 0
+            # Raw 8N1. In particular, no terminal echo, line editing or software flow control.
+            flags = termios.CS8 | termios.CLOCAL | termios.CREAD
+            termios.tcsetattr(self.fd, termios.TCSANOW, [0, 0, flags, 0, speed, speed, cc])
+        except termios.error as error:
+            os.close(self.fd)
+            raise DeviceLost(f"无法设置串口 {path}：{error}") from None
+        self.poller = select.poll()
+        self.poller.register(self.fd, select.POLLIN)
+
+    def recv(self, size: int) -> bytes:
+        if not self.poller.poll(500):
+            raise socket.timeout
+        return os.read(self.fd, size)
+
+    def close(self) -> None:
+        import termios
+
+        try:
+            termios.tcsetattr(self.fd, termios.TCSANOW, self.original)
+        except termios.error:
+            pass  # the radio may have been unplugged
+        finally:
+            os.close(self.fd)
 
 
 def body_velocity(north: float, east: float, down: float, roll: float, pitch: float, yaw: float) -> list[float]:
@@ -166,18 +219,24 @@ class MavlinkReader(ProtocolReader):
         else:
             kind, host, port = endpoint(self.setting("listen"))
         try:
-            if kind == "udp":
+            if kind == "serial":
+                self.reconnect = True  # after unplugging, the agent reopens the device by path
+                self.transport = SerialPort(host, port)
+            elif kind == "udp":
                 self.transport = socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET, socket.SOCK_DGRAM)
                 self.transport.bind((host, port))
             else:
                 self.transport = socket.create_connection((host, port), timeout=float(self.setting("connect_timeout_s", 10)))
         except OSError as error:
+            if kind == "serial":
+                raise DeviceLost(f"打不开串口 {host}：{error}") from None
             if kind == "udp":
                 self.transport.close()
                 self.transport = None
                 raise ConfigError(f"不能在 {host}:{port} 上接收遥测：{error}。端口可能被地面站或另一个代理占用") from None
             raise DeviceLost(f"连不上遥测服务器 {host}:{port}：{error}") from None
-        self.transport.settimeout(0.5)
+        if kind != "serial":
+            self.transport.settimeout(0.5)
         if kind == "udp":
             port = self.transport.getsockname()[1]
         if self.setting("simulate", False):
@@ -185,10 +244,14 @@ class MavlinkReader(ProtocolReader):
             self.vehicle = Vehicle((host, port))
         self.thread = threading.Thread(target=self.receive, args=(kind, (host, port)), name="ousif-mavlink", daemon=True)
         self.thread.start()
-        deadline = time.monotonic() + float(self.setting("connect_timeout_s", 10))
+        timeout_s = float(self.setting("connect_timeout_s", 10))
+        deadline = time.monotonic() + timeout_s
         while not self.vehicles():
-            if self.failure or time.monotonic() > deadline:
-                raise DeviceLost(self.failure or f"{self.setting('connect_timeout_s', 10):g} 秒内没有收到飞控的心跳。核对遥测是否转发到了 {host}:{port}，以及 system_id、component_id")
+            if self.failure:
+                raise DeviceLost(self.failure)
+            if time.monotonic() > deadline:
+                check = f"串口 {host} 和波特率 {port}" if kind == "serial" else f"遥测是否转发到了 {host}:{port}"
+                raise DeviceLost(f"{timeout_s:g} 秒内没有收到飞控的心跳。核对{check}，以及 system_id、component_id")
             time.sleep(0.05)
 
     def receive(self, kind: str, address: tuple) -> None:
@@ -202,11 +265,14 @@ class MavlinkReader(ProtocolReader):
                 else:
                     data = self.transport.recv(65535)
                     if not data:
-                        raise ConnectionError("遥测服务器关闭了连接")
+                        raise ConnectionError("串口已断开" if kind == "serial" else "遥测服务器关闭了连接")
             except socket.timeout:
                 continue
             except OSError as error:
                 if self.stopping.is_set():
+                    return
+                if kind == "serial":
+                    self.failure = f"读取串口 {address[0]} 出错：{error}"
                     return
                 if kind == "udp":
                     self.failure = f"接收遥测出错：{error}"
@@ -315,9 +381,12 @@ class MavlinkReader(ProtocolReader):
         if self.vehicle is not None:
             self.vehicle.close()
             self.vehicle = None
-        if self.transport is not None:
+        serial = isinstance(self.transport, SerialPort)
+        if self.transport is not None and not serial:
             self.transport.close()
         if self.thread is not None:
             self.thread.join(timeout=3)
+        if serial:  # do not release a file descriptor while the reader might still poll it
+            self.transport.close()
         self.transport = self.thread = None
         self.latest.clear()
