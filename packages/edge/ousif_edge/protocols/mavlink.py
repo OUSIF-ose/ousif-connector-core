@@ -220,7 +220,9 @@ class MavlinkReader(ProtocolReader):
             kind, host, port = endpoint(self.setting("listen"))
         try:
             if kind == "serial":
-                self.reconnect = True  # after unplugging, the agent reopens the device by path
+                # Reopen the configured path on lost heartbeats too. A replacement
+                # radio may already be there while the old descriptor is silent.
+                self.reconnect = True
                 self.transport = SerialPort(host, port)
             elif kind == "udp":
                 self.transport = socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET, socket.SOCK_DGRAM)
@@ -229,6 +231,8 @@ class MavlinkReader(ProtocolReader):
                 self.transport = socket.create_connection((host, port), timeout=float(self.setting("connect_timeout_s", 10)))
         except OSError as error:
             if kind == "serial":
+                if isinstance(error, PermissionError):
+                    raise ConfigError(f"没有权限读取串口 {host}。请检查设备的访问权限和当前用户的组（如 dialout）") from None
                 raise DeviceLost(f"打不开串口 {host}：{error}") from None
             if kind == "udp":
                 self.transport.close()

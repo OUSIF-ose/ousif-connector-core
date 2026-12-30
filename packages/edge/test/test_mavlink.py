@@ -11,13 +11,13 @@ import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 EDGE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(EDGE))
 
-from ousif_edge import ConfigError, DeviceLost  # noqa: E402
-from ousif_edge.protocols.mavlink import MESSAGES, MavlinkReader, Parser, body_velocity, checksum, endpoint  # noqa: E402
+from ousif_edge import Agent, ConfigError, DeviceLost  # noqa: E402
+from ousif_edge.protocols.mavlink import MESSAGES, MavlinkReader, Parser, SerialPort, body_velocity, checksum, endpoint  # noqa: E402
 from ousif_edge.sim.mavlink import Vehicle  # noqa: E402
 
 REFERENCE = json.loads((EDGE / "test/fixtures/mavlink-frames.json").read_text(encoding="utf-8"))["frames"]
@@ -102,6 +102,60 @@ class SerialTest(unittest.TestCase):
         with patch("os.open") as opening, self.assertRaisesRegex(ConfigError, "12345"):
             Drone({"x1": {"listen": "serial:///dev/ttyUSB0?baud=12345"}}).connect()
         opening.assert_not_called()
+
+    @unittest.skipUnless(sys.platform == "linux", "requires Linux serial settings")
+    def test_denied_access_is_a_configuration_error_but_a_missing_radio_can_return(self):
+        path = "/dev/serial/by-id/test-radio"
+        reader = Drone({"x1": {"listen": f"serial://{path}?baud=57600"}})
+        with patch("os.open", side_effect=PermissionError()), self.assertRaisesRegex(ConfigError, f"{path}.*dialout"):
+            reader.connect()
+        with patch("os.open", side_effect=FileNotFoundError()), self.assertRaisesRegex(DeviceLost, path):
+            reader.connect()
+
+    @unittest.skipUnless(sys.platform == "linux", "requires Linux pseudo-terminals")
+    def test_agent_reopens_the_same_path_without_reporting_the_previous_battery(self):
+        path = "/dev/serial/by-id/test-radio"
+        opened = []
+
+        class Radio(SerialPort):
+            # A stable device link can point at a different port after replugging.
+            def __init__(self, device, baud):
+                opened.append(device)
+                if radio.closed:
+                    raise FileNotFoundError(device)
+                super().__init__(os.ttyname(slave), baud)
+                radio.write(frames)
+
+        messages = [item for item in REFERENCE if item["version"] == 2 and not item["signed"]]
+        heartbeat = next(bytes.fromhex(m["hex"]) for m in messages if m["name"] == "HEARTBEAT" and m["fields"]["type"] != 6)
+        status = next(bytes.fromhex(m["hex"]) for m in messages if m["name"] == "SYS_STATUS" and m["fields"]["battery_remaining"] == 63)
+        frames = status + heartbeat
+        reader = Drone({"x1": {"listen": f"serial://{path}?baud=57600", "connect_timeout_s": 3, "max_age_s": 30}})
+        self.addCleanup(reader.close)
+        connector = Mock()
+        agent = Agent(connector, {"device_id": "test-radio"}, reader, 0.1)
+        with patch("ousif_edge.protocols.mavlink.SerialPort", Radio):
+            master, slave = os.openpty()
+            self.addCleanup(os.close, slave)
+            with os.fdopen(master, "wb", buffering=0) as radio:
+                reader.connect()
+                self.assertTrue(agent.step())
+                self.assertEqual(connector.post.call_args.args[1]["payload"]["battery_percent"], 63.0)
+            reader.thread.join(timeout=2)
+            self.assertFalse(agent.step())  # unplugged
+            self.assertFalse(agent.step())  # path still missing
+            self.assertTrue(agent.lost)
+            frames = heartbeat
+            master, slave = os.openpty()
+            self.addCleanup(os.close, slave)
+            with os.fdopen(master, "wb", buffering=0) as radio:
+                self.assertTrue(agent.step())
+                self.assertFalse(agent.lost)
+                reader.close()
+        self.assertEqual(opened, [path, path, path])
+        samples = [call.args[1] for call in connector.post.call_args_list if call.args[0] == "/telemetry"]
+        self.assertEqual([sample["sequence"] for sample in samples], [1, 2])
+        self.assertNotIn("battery_percent", samples[-1]["payload"])
 
     @unittest.skipUnless(sys.platform == "linux", "requires Linux pseudo-terminals")
     def test_silent_radio_reports_the_path_and_baud_and_restores_the_terminal(self):

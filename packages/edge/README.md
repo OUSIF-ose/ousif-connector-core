@@ -65,7 +65,7 @@ ousif-edge new acme m1 --interface ros2
 | `ros2` | 发布标准消息的 ROS 2 机器人 | 建一个只有订阅的节点，读电池、里程计、定位、关节、诊断和急停 | `topics`，需要时加 `joints` | 在真实的 ROS 2 环境里读过用节点代替的机器人，CI 在 Humble 和 Jazzy 里重复这项测试；还没有接过真机器人 |
 
 - 生成的配置里 `simulate` 是 `true`：读取程序不连接设备，而是启动包里的模拟设备，所以马上能运行和测试。这时上报的每一条状态都带有提醒 `SIMULATED_SOURCE`，启动时也会提示。接真机的配置里要改成 `false`。
-- MAVLink 的 `listen` 可以写 `udp://0.0.0.0:14550` 或 `tcp://192.168.1.10:5760`。Linux 还可以写 `serial:///dev/ttyUSB0?baud=57600` 直接读取数传电台，按电台实际情况改设备路径和波特率（8N1）。程序以只读方式打开串口，断开后代理会重试同一路径。串口只用伪终端测过，还没有接过真实的数传电台。其他系统请把遥测转发到 UDP 或 TCP。
+- MAVLink 的 `listen` 可以写 `udp://0.0.0.0:14550` 或 `tcp://192.168.1.10:5760`。Linux 上用 `serial:///dev/ttyUSB0?baud=57600` 直接读取数传电台时，请按电台设置填写波特率（8N1）。如果 `/dev/serial/by-id/` 下有这台电台的唯一链接，优先用它替换 `/dev/ttyUSB0`，避免重插后端口编号改变。程序只读串口。连接后如果拔掉电台或心跳超时，代理会重开同一路径，每次最多等 `connect_timeout_s` 秒接收心跳。只用伪终端测过，还没有接过真实电台。其他系统请把遥测转发到 UDP 或 TCP。
 - MQTT 代理要用户名和密码时，放在环境变量 `OUSIF_MQTT_USERNAME` 和 `OUSIF_MQTT_PASSWORD` 里，不写进配置文件。代理用自己签发的证书时，用 `tls_ca` 指明证书文件。
 - `ros2` 需要实验室电脑上装有 ROS 2，运行前先 `source` 它的 `setup.bash`；另外两种只用 Python 标准库。
 - 协议里没有的状态，在生成的读取类的 `vendor_state()` 里补充，名称以厂商名开头。
