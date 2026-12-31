@@ -2,18 +2,22 @@
 import importlib.util
 import json
 import math
+import os
+import select
 import socket
 import sys
 import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 EDGE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(EDGE))
 
-from ousif_edge import ConfigError, DeviceLost  # noqa: E402
-from ousif_edge.protocols.mavlink import MESSAGES, MavlinkReader, Parser, body_velocity, checksum, endpoint  # noqa: E402
+from ousif_edge import Agent, ConfigError, DeviceLost  # noqa: E402
+from ousif_edge.protocols.mavlink import MESSAGES, MavlinkReader, Parser, SerialPort, body_velocity, checksum, endpoint  # noqa: E402
 from ousif_edge.sim.mavlink import Vehicle  # noqa: E402
 
 REFERENCE = json.loads((EDGE / "test/fixtures/mavlink-frames.json").read_text(encoding="utf-8"))["frames"]
@@ -75,9 +79,139 @@ class DecoderTest(unittest.TestCase):
     def test_the_place_to_listen_is_written_as_an_address(self):
         self.assertEqual(endpoint("udp://0.0.0.0:14550"), ("udp", "0.0.0.0", 14550))
         self.assertEqual(endpoint("tcp://192.168.1.10:5760"), ("tcp", "192.168.1.10", 5760))
+        self.assertEqual(endpoint("serial:///dev/ttyUSB0?baud=57600"), ("serial", "/dev/ttyUSB0", 57600))
         for wrong in ("14550", "udp://0.0.0.0", "serial:///dev/ttyUSB0", "udpout://10.0.0.1:14550", "udp://0.0.0.0:14550/x", "udp://host:port"):
             with self.assertRaisesRegex(ConfigError, "listen", msg=wrong):
                 endpoint(wrong)
+
+
+class SerialTest(unittest.TestCase):
+    def test_the_port_needs_a_local_path_and_one_positive_baud_rate(self):
+        for wrong in ("serial://host/dev/ttyUSB0?baud=57600", "serial:///?baud=57600", "serial:///dev/ttyUSB0",
+                      "serial:///dev/../tmp/radio?baud=57600", "serial:///dev/ttyUSB0?baud=57600#extra",
+                      "serial:///dev/ttyUSB0?baud=0", "serial:///dev/ttyUSB0?baud=57k", "serial:///dev/ttyUSB0?baud=9600&baud=57600"):
+            with self.assertRaisesRegex(ConfigError, "listen", msg=wrong):
+                endpoint(wrong)
+
+    def test_other_platforms_suggest_a_forwarder(self):
+        with patch.object(sys, "platform", "win32"), self.assertRaisesRegex(ConfigError, "Linux.*转发"):
+            Drone({"x1": {"listen": "serial:///dev/ttyUSB0?baud=57600"}}).connect()
+
+    @unittest.skipUnless(sys.platform == "linux", "requires Linux pseudo-terminals")
+    def test_unknown_baud_is_a_configuration_error_before_opening(self):
+        with patch("os.open") as opening, self.assertRaisesRegex(ConfigError, "12345"):
+            Drone({"x1": {"listen": "serial:///dev/ttyUSB0?baud=12345"}}).connect()
+        opening.assert_not_called()
+
+    @unittest.skipUnless(sys.platform == "linux", "requires Linux serial settings")
+    def test_denied_access_is_a_configuration_error_but_a_missing_radio_can_return(self):
+        path = "/dev/serial/by-id/test-radio"
+        reader = Drone({"x1": {"listen": f"serial://{path}?baud=57600"}})
+        with patch("os.open", side_effect=PermissionError()), self.assertRaisesRegex(ConfigError, f"{path}.*dialout"):
+            reader.connect()
+        with patch("os.open", side_effect=FileNotFoundError()), self.assertRaisesRegex(DeviceLost, path):
+            reader.connect()
+
+    @unittest.skipUnless(sys.platform == "linux", "requires Linux pseudo-terminals")
+    def test_agent_reopens_the_same_path_without_reporting_the_previous_battery(self):
+        path = "/dev/serial/by-id/test-radio"
+        opened = []
+
+        class Radio(SerialPort):
+            # A stable device link can point at a different port after replugging.
+            def __init__(self, device, baud):
+                opened.append(device)
+                if radio.closed:
+                    raise FileNotFoundError(device)
+                super().__init__(os.ttyname(slave), baud)
+                radio.write(frames)
+
+        messages = [item for item in REFERENCE if item["version"] == 2 and not item["signed"]]
+        heartbeat = next(bytes.fromhex(m["hex"]) for m in messages if m["name"] == "HEARTBEAT" and m["fields"]["type"] != 6)
+        status = next(bytes.fromhex(m["hex"]) for m in messages if m["name"] == "SYS_STATUS" and m["fields"]["battery_remaining"] == 63)
+        frames = status + heartbeat
+        reader = Drone({"x1": {"listen": f"serial://{path}?baud=57600", "connect_timeout_s": 3, "max_age_s": 30}})
+        self.addCleanup(reader.close)
+        connector = Mock()
+        agent = Agent(connector, {"device_id": "test-radio"}, reader, 0.1)
+        with patch("ousif_edge.protocols.mavlink.SerialPort", Radio):
+            master, slave = os.openpty()
+            self.addCleanup(os.close, slave)
+            with os.fdopen(master, "wb", buffering=0) as radio:
+                reader.connect()
+                self.assertTrue(agent.step())
+                self.assertEqual(connector.post.call_args.args[1]["payload"]["battery_percent"], 63.0)
+            reader.thread.join(timeout=2)
+            self.assertFalse(agent.step())  # unplugged
+            self.assertFalse(agent.step())  # path still missing
+            self.assertTrue(agent.lost)
+            frames = heartbeat
+            master, slave = os.openpty()
+            self.addCleanup(os.close, slave)
+            with os.fdopen(master, "wb", buffering=0) as radio:
+                self.assertTrue(agent.step())
+                self.assertFalse(agent.lost)
+                reader.close()
+        self.assertEqual(opened, [path, path, path])
+        samples = [call.args[1] for call in connector.post.call_args_list if call.args[0] == "/telemetry"]
+        self.assertEqual([sample["sequence"] for sample in samples], [1, 2])
+        self.assertNotIn("battery_percent", samples[-1]["payload"])
+
+    @unittest.skipUnless(sys.platform == "linux", "requires Linux pseudo-terminals")
+    def test_silent_radio_reports_the_path_and_baud_and_restores_the_terminal(self):
+        import termios
+
+        master, slave = os.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        path, previous = os.ttyname(slave), termios.tcgetattr(slave)
+        reader = Drone({"x1": {"listen": f"serial://{path}?baud=115200", "connect_timeout_s": 0.1}})
+        try:
+            with self.assertRaisesRegex(DeviceLost, f"串口.*{path}.*115200"):
+                reader.connect()
+        finally:
+            reader.close()
+        self.assertEqual(termios.tcgetattr(slave), previous)
+
+    @unittest.skipUnless(sys.platform == "linux", "requires Linux pseudo-terminals")
+    def test_serial_matches_udp_sends_nothing_and_reports_unplug(self):
+        import termios
+
+        # Send the heartbeat last so that connect() waits for the other measurements too.
+        items = [item for item in REFERENCE if item["version"] == 2 and not item["signed"]]
+        frames = b"".join(bytes.fromhex(item["hex"]) for item in sorted(items, key=lambda item: item["name"] == "HEARTBEAT"))
+
+        def datagram(address):
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
+                sender.sendto(frames, address)
+
+        udp = Drone({"x1": {"simulate": True}})
+        self.addCleanup(udp.close)
+        with patch("ousif_edge.sim.mavlink.Vehicle", side_effect=datagram):
+            udp.connect()
+        expected = udp.read()
+        self.assertEqual(expected["battery_percent"], 63.0)
+
+        master, slave = os.openpty()
+        self.addCleanup(os.close, slave)
+        reader = Drone({"x1": {"listen": f"serial://{os.ttyname(slave)}?baud=57600", "connect_timeout_s": 3, "max_age_s": 30}})
+        self.addCleanup(reader.close)
+        with os.fdopen(master, "wb", buffering=0) as radio:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                connection = pool.submit(reader.connect)
+                while not connection.done() and termios.tcgetattr(slave)[4] != termios.B57600:
+                    time.sleep(0.01)
+                if not connection.done():
+                    radio.write(frames[:5])
+                    radio.write(frames[5:])
+                connection.result()
+            self.assertEqual(termios.tcgetattr(slave)[4:6], [termios.B57600, termios.B57600])
+            self.assertEqual(reader.read(), expected)
+            self.assertFalse(select.select([radio], [], [], 0)[0], "the radio received data")
+        reader.thread.join(timeout=2)
+        with self.assertRaisesRegex(DeviceLost, "串口"):
+            reader.read()
+        self.assertTrue(reader.reconnect)
 
 
 WAIT_S = 0.5  # long enough for every message of the stand-in, which is made to send all of them five times per second
