@@ -16,6 +16,6 @@
   "license": "Apache-2.0",
   "devDependencies": {
     "aedes": "^2.2.1",
-    "ajv": "^8.20.0"
+    "ajv": "^8.21.0"
   }
 }
